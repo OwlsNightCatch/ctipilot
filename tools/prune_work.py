@@ -59,6 +59,16 @@ _DAY = re.compile(r"(?<!\d)(\d{4})-(\d\d)-(\d\d)(?!\d)")
 _WEEK = re.compile(r"^(\d{4})-W(\d\d)(?!\d)")
 
 
+def _deepen_hint(n: int) -> str:
+    """The command that fetches more history of the main branch, on the remote and branch in force."""
+    try:
+        import gitconf  # noqa: PLC0415
+        s = gitconf.resolve(ROOT)
+        return f"git fetch --deepen {n} {s.remote()} {s.main_branch}"
+    except Exception:  # noqa: BLE001: a hint never stops the tool
+        return f"git fetch --deepen {n} origin main"
+
+
 class Row(NamedTuple):
     name: str
     files: int
@@ -163,7 +173,7 @@ def plan(now: datetime) -> tuple[datetime | None, list[Row]]:
             touched = last_commit(name)
             at = max(filter(None, (at, touched)), default=None)
         size = sum(os.lstat(ROOT / p).st_size for p in paths if os.path.lexists(ROOT / p))
-        why = ("no fire on record" if limit is None else "its age is not known here (`git fetch --deepen 200 origin main`)"
+        why = ("no fire on record" if limit is None else f"its age is not known here (`{_deepen_hint(200)}`)"
                if at is None else "" if at < limit else "in the kept days")
         why = why or stays(name, paths, at, now, dirty)
         rows.append(Row(name, len(paths), size, at, not why, why or "older"))

@@ -175,7 +175,7 @@ def commands() -> list[tuple[str, str, str, bool]]:
                     found.append((rel, "fetch_source", cmd, True))
         for span in spans:
             for m in _CMD_RE.finditer(span):
-                tool, args = m.group(1), m.group(2).strip()
+                tool, args = m.group(1), _inside_substitution(m.group(2)).strip()
                 if tool.startswith("test_") or "PH:subcommand" in args:
                     continue
                 # A trailing ellipsis means "and the rest of the arguments".
@@ -186,6 +186,20 @@ def commands() -> list[tuple[str, str, str, bool]]:
                         seen.add((tool, cmd))
                         found.append((rel, tool, cmd, partial))
     return found
+
+
+def _inside_substitution(args: str) -> str:
+    """The arguments up to the bracket that closes a `$(...)` the command stands in:
+    `REF=$(python3 tools/ci.py config --ref)` calls the tool with `config --ref`."""
+    depth = 0
+    for i, ch in enumerate(args):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            if depth == 0:
+                return args[:i]
+            depth -= 1
+    return args
 
 
 def tokens(cmd: str) -> tuple[list[str], set[int]]:

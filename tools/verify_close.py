@@ -182,7 +182,7 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
     import claim_ledger  # noqa: PLC0415, row hygiene
     problems += [f"verification.{tag}.claims.yaml: {h}" for h in claim_ledger.row_hygiene(rows, surfaces)]
     model = _one_line(notes.get("model") or "")
-    if not model:
+    if not model and rr.launcher_model(sub_agent=True) is None:
         problems.append(f"verification.{tag}.notes.yaml: model missing (the line your system prompt gives)")
     if not str(notes.get("coverage") or "").strip():
         problems.append(f"verification.{tag}.notes.yaml: coverage missing (\"no missed angle found\" or the F10 count)")
@@ -200,7 +200,7 @@ def _lines(value) -> list[str]:
 
 def render(run_id: str, tag: str, d: dict, started: str, ended: str, findings_text: str) -> tuple[str, list[str]]:
     notes, items = d["notes"], d["findings"]
-    model = rr.model_line(_one_line(notes["model"]))
+    model = rr.model_line(_one_line(notes.get("model") or ""))
     stamps = rr.parse_timestamps(f"started_at={started} ended_at={ended}")
     dur = stamps.get("duration_seconds", "unknown")
     counts = {"truth": 0, "editorial": 0, "advisory": 0}

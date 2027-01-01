@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
+for _name in [k for k in os.environ if k.startswith("CTIPILOT_")]:
+    del os.environ[_name]  # a runner's own settings never reach these cases
 spec = importlib.util.spec_from_file_location("wait_agents_under_test", _HERE / "wait_agents.py")
 wa = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wa)
@@ -82,6 +84,32 @@ def test_stall_is_called_on_inactivity_only():
         touch(w / "S2.progress", "fresh\n")  # another agent's write does not keep S4 alive
         rc, out = call("S4", "--max-wait", "0")
     assert rc == 0 and "STALLED" in out and "stalled: S4" in out, out
+
+
+def test_the_stall_rule_follows_the_runners_setting_and_the_option_wins():
+    """A runner with slow inference sets CTIPILOT_STALL_MINUTES once. Without it nothing changes."""
+    saved = os.environ.get(wa.STALL_VAR)
+    try:
+        for setting, option, want in (("", (), "stalled"), ("90", (), "running"), ("90", ("--stall-minutes", "60"), "stalled"),
+                                      ("30", (), "stalled"), ("soon", (), "stalled"), ("0", (), "stalled"), ("-5", (), "stalled")):
+            os.environ[wa.STALL_VAR] = setting
+            if not setting:
+                del os.environ[wa.STALL_VAR]
+            with run_dir() as w:
+                touch(w / "spawn.S4.md", age_s=7200)
+                touch(w / "S4.progress", "x\n", age_s=3700)  # silent for 61 minutes and 40 seconds
+                rc, out = call("S4", "--max-wait", "0", *option)
+            assert (f"S4: {want}" in out or f"{want}: S4" in out) and rc == (0 if want == "stalled" else 3), (setting, option, rc, out)
+        os.environ[wa.STALL_VAR] = "90"
+        with run_dir() as w:
+            touch(w / "spawn.S4.md", age_s=7200)
+            touch(w / "S4.progress", "x\n", age_s=5460)  # 91 minutes
+            rc, out = call("S4", "--max-wait", "0")
+        assert rc == 0 and "stalled: S4" in out, out
+    finally:
+        os.environ.pop(wa.STALL_VAR, None)
+        if saved is not None:
+            os.environ[wa.STALL_VAR] = saved
 
 
 def test_continuation_brief_resets_a_returned_agent():

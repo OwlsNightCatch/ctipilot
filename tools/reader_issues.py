@@ -4,7 +4,8 @@
 Reader feedback arrives as issues of the site's own repository (operator
 decision of 2026-12-27). A routine's container ships no `gh`, so this reads
 GitHub's public API, without a token. The repository is `site.github_repo` in
-config/branding.yaml.
+config/branding.yaml (CTIPILOT_GITHUB_REPO wins). Without one, as on another
+host, reader issues are off: one line says so and nothing is read.
 
     python3 tools/reader_issues.py list
         # each open issue: number, day, labels, title and its text: each field
@@ -51,12 +52,9 @@ class Unread(Exception):
 
 
 def repository() -> str:
-    """`site.github_repo`, "" when the site names none."""
+    """The repository the site links to, "" when it names none."""
     import branding_config  # noqa: PLC0415
-    repo = str(branding_config.load_branding()["site"].get("github_repo") or "").strip()
-    if repo and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
-        raise ValueError(f"site.github_repo {repo!r} is no <owner>/<name>")
-    return repo
+    return branding_config.github_repo()
 
 
 def fetch(url: str) -> object:
@@ -143,11 +141,12 @@ def main(argv: list[str] | None = None, get=None) -> int:
     try:
         repo = repository()
     except Exception as exc:  # noqa: BLE001 - a broken config is one line here, the build says the rest
-        print(f"reader_issues: config/branding.yaml: {' '.join(str(exc).split())[:300]}", file=sys.stderr)
+        print(f"reader_issues: the repository is not known: {' '.join(str(exc).split())[:300]}", file=sys.stderr)
         return 2
     if not repo:
         print(json.dumps({"repo": "", "note": NOTE, "cut": False, "issues": []}) if a.json else
-              "reader_issues: config/branding.yaml names no repository (site.github_repo), so there is no feedback to read")
+              "reader_issues: reader issues are off for this deployment: config/branding.yaml names no repository on GitHub "
+              "(site.github_repo), so there is no feedback to read")
         return 0
     try:
         issues, cut = open_issues(repo, get or fetch)

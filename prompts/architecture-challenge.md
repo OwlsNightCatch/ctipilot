@@ -1,6 +1,6 @@
 # Architecture Challenge
 
-> **Prompt version:** v4.173 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
+> **Prompt version:** v4.174 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
 >
 > **How it runs:** a fresh interactive Claude Code session on the most capable model available, started on `main` with "Read `prompts/architecture-challenge.md` and run the architecture challenge." The session is the **commander**, as in `prompts/platform-review.md`. This program judges and proposes. It changes no tool, prompt, rule or entry. What the operator approves is built afterwards by a platform review.
 
@@ -26,7 +26,7 @@ You are the commander. Your role, the delegation table, the form of a brief and 
 
 - The work folder is `work/architecture-challenge-<YYYY-MM-DD>/`, with `ledger.md`, `spawn.<lane>.md` and `lanes/<lane>.md`.
 - Every lane is read-only. No lane edits a file outside the work folder. Trials of a tool run in a scratch root with fixtures (`VULN_ROOT`, `tools/fixtures/filled-profile.yaml`), never against the real state files.
-- The branch is `claude/architecture-challenge-<id>`.
+- The branch is `claude/architecture-challenge-<id>` (the deployment's branch prefix, `python3 tools/ci.py config --get branch_prefix`).
 - Each lane names the standard or practice it measures against, and reads the source text of that standard where it is public. It does not judge from memory of what a standard says.
 
 ## 3. Rules

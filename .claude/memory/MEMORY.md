@@ -54,7 +54,7 @@ Operations:
 - [Classifier trips on spawns](classifier-trips-on-spawns.md): framing, checkpointing, quiet output is not a dead spawn
 - [State-file serialization](state-file-serialization.md): derive the JSON format from the live file, check the diff
 - [Permission rules](permission-rules-edit-covers-write.md): only Edit(path) matches file tools
-- [Build session traps](build-session-traps.md): sandboxed merges of agent files, gates on the merged tree, browser tests, shared scratch
+- [Build session traps](build-session-traps.md): sandboxed merges of agent files, gates on the merged tree, browser tests, shared scratch, number collisions
 - [Customization framework](customization-framework.md): identity lives in branding.yaml and org-profile.yaml only
 - [Intel providers](intel-providers-composed-lines.md): before touching a `tools:` line, a rule about providers or a file under `intel/`
 

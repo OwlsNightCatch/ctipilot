@@ -298,9 +298,11 @@ REFUSED = json.loads((DATA / "feed-github-refused.json").read_text(encoding="utf
 
 @contextlib.contextmanager
 def github_answers(answer, **env):
-    """One layer lower: `urlopen` gives `answer(request)`. Yields the requests. No token but those in `env`."""
+    """One layer lower: `urlopen` gives `answer(request)`. Yields the requests. No token but those in `env`, and
+    this deployment is on GitHub unless `env` says otherwise."""
     asked, before = [], urllib.request.urlopen
-    had = {k: os.environ.pop(k, None) for k in ("GITHUB_TOKEN", "GH_TOKEN")}
+    env = {"CTIPILOT_GITHUB_REPO": "owner/name", **env}
+    had = {k: os.environ.pop(k, None) for k in {"CTIPILOT_GITHUB_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", *env}}
 
     def urlopen(req, timeout=0):
         asked.append(req)
@@ -361,13 +363,40 @@ def test_the_token_goes_to_github_and_nowhere_else():
         assert sent(on) is None and on.get_header("User-agent") == vs.AGENT, "a redirect leaves it behind"
 
 
+def test_our_own_name_wins_and_theirs_count_on_github_only():
+    own, theirs = "CTIPILOT_GITHUB_TOKEN", {"GITHUB_TOKEN": "theirs", "GH_TOKEN": "theirs-too"}
+    for env, want in (({own: SECRET}, SECRET), ({own: SECRET, **theirs}, SECRET), ({own: "", **theirs}, "theirs"),
+                      ({own: "a\r\nX-Other: b", **theirs}, None),   # a broken one is seen, not replaced
+                      ({"CTIPILOT_GITHUB_REPO": "none", **theirs}, None), ({"CTIPILOT_GITHUB_REPO": "none", own: SECRET, **theirs}, SECRET),
+                      ({"CTIPILOT_GITHUB_REPO": "no repository", **theirs}, None)):   # a config nobody can read is no yes
+        with github_answers(advisories, **env) as asked:
+            got = vf.github(CURSOR, NOW)
+        assert got and [q.get_header("Authorization") for q in asked] == [want and f"Bearer {want}"], sorted(env)
+        assert SECRET not in json.dumps(got) and "theirs" not in json.dumps(got)
+
+
+def test_the_config_decides_whether_theirs_count():
+    import branding_config
+    saved = branding_config.load_branding
+    try:
+        for repo, want in (("owner/name", "Bearer theirs"), ("", None)):
+            branding_config.load_branding = lambda *a, v=repo, **k: {"site": {"github_repo": v}}
+            with github_answers(advisories, CTIPILOT_GITHUB_REPO="", GITHUB_TOKEN="theirs") as asked:
+                vf.github(CURSOR, NOW)
+            assert [q.get_header("Authorization") for q in asked] == [want], repo
+        shipped = saved(Path(__file__).resolve().parents[1] / "nowhere.yaml")
+        assert shipped["site"]["github_repo"], "by default the watch of GitHub's runner sends the token of its job"
+    finally:
+        branding_config.load_branding = saved
+
+
 def test_the_other_sources_never_get_the_token():
     page = {"euvdservices.enisa.europa.eu": lambda q: euvd_page("", q), "api.msrc.microsoft.com": lambda q: MSRC}
 
     def answer(req):
         at = urllib.parse.urlsplit(req.full_url)
         return Answer(json.dumps(page[at.hostname](dict(urllib.parse.parse_qsl(at.query)))).encode())
-    with github_answers(answer, GITHUB_TOKEN=SECRET, GH_TOKEN=SECRET) as asked:
+    with github_answers(answer, CTIPILOT_GITHUB_TOKEN=SECRET, GITHUB_TOKEN=SECRET, GH_TOKEN=SECRET) as asked:
         assert vf.euvd(CURSOR, NOW) and vf.msrc(CURSOR, NOW)
     assert len(asked) == 4 and not any(q.get_header("Authorization") for q in asked)
 
@@ -375,10 +404,11 @@ def test_the_other_sources_never_get_the_token():
 def test_the_token_is_in_no_error():
     def broken(req):
         raise ValueError(f"Invalid header value {req.get_header('Authorization')!r}")
-    assert "[masked]" in str(failure(broken, GITHUB_TOKEN=SECRET)[0])
-    for answer in (broken, *map(refusing, REFUSED)):
-        exc, asked = failure(answer, GITHUB_TOKEN=SECRET)
-        assert asked[0].get_header("Authorization") and SECRET not in str(exc) and SECRET not in repr(exc)
+    for name in ("GITHUB_TOKEN", "CTIPILOT_GITHUB_TOKEN"):
+        assert "[masked]" in str(failure(broken, **{name: SECRET})[0])
+        for answer in (broken, *map(refusing, REFUSED)):
+            exc, asked = failure(answer, **{name: SECRET})
+            assert asked[0].get_header("Authorization") and SECRET not in str(exc) and SECRET not in repr(exc)
 
 
 def test_github_not_reachable_from_a_cloud_container():

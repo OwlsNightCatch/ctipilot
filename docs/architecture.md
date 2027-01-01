@@ -235,6 +235,7 @@ means for safety: [security.md](security.md#who-can-publish).
 | `prompts/` | What the routines load, see [below](#prompts-and-agents) | Platform sessions, routines under the versioning rule | Both routines, `/about/` |
 | `.claude/` | Agents, hooks, rules, memory, settings, see [below](#claude-code-setup) | Platform sessions, memory by every session | Claude Code |
 | `CLAUDE.md` | The rules every main session starts with. Sub-agents do not load it | Platform sessions | Claude Code |
+| `.opencode/`, `opencode.jsonc` | What OpenCode needs for a fire on the operator's own hardware: the two sub-agent definitions (generated copies), the platform part of its configuration (generated), the tool-name map and a plugin. Claude Code reads none of it, see [local-runner.md](local-runner.md) | `tools/harness_files.py`, platform sessions | OpenCode, gate (drift check) |
 | `tools/` | The command line tools and their tests, see [below](#tools) | Platform sessions | Both routines, workflows, operator |
 | `site/` | The static site generator, see [below](#the-site) | Platform sessions | `deploy-site.yml`, gate |
 | `docs/` | Documentation ([index](README.md)), decision records, audit reports, measurements | Platform sessions, the audit (`docs/audits/`) | People, `/about/` (without the audit reports). The routines read `pipeline.md`, the audit also earlier reports |
@@ -350,7 +351,12 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 | `.claude/agents/cti-research.md` | Mission and audience, attack surface, `org-certs`, `org-policy-watch` |
 | `.claude/agents/cti-verification.md` | Organization context |
 
-Nobody edits a block by hand. The rules around the blocks name no
+The same command then runs `tools/harness_files.py`, which writes the OpenCode
+copies of the two definitions (`.opencode/agents/`, the same body under
+OpenCode's own header) and `opencode.jsonc`. The gate fails when a copy differs
+from its source.
+
+Nobody edits a block or a copy by hand. The rules around the blocks name no
 organization. The shipped values are the example profile "Swiss Government
 Entities". Attack surface, scope exclusions, triage scheme and
 layer settings ship empty, and empty means the default. All options:
@@ -445,7 +451,11 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
 | `lookup.py` | One question to the store: CVE, product, actor, technique or words | Analyst, triage agent | Nothing |
-| `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The four composed files |
+| `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The four composed files, and the OpenCode layer through `harness_files.py` |
+| `harness_files.py` | Generates the OpenCode layer from `.claude/agents/` and checks it for drift | `compose_prompts.py`, platform sessions | `.opencode/agents/`, `opencode.jsonc`, one line of `.opencode/plugins/ctipilot.ts` |
+| `gitconf.py` | The one place that says which remote, main branch, branch prefix, commit identity and publish mode hold: `deployment` of the profile, the `CTIPILOT_*` variables win | Every tool that runs git | Library |
+| `ci.py` | The pipeline steps as commands, the same on every host: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git` | Intel, audit (Phase 0), the launcher, a pipeline of any host | The main branch (`merge`, `cve-watch`), the site directory (`site`) |
+| `fire.sh`, `fire.py` | The launcher of a fire on the operator's own hardware: checks the container, prepares the clone, starts Claude Code or OpenCode without a terminal, watches for a stall, and merges afterwards in publish mode `merge` | A timer or a pipeline job | Nothing itself. The session it starts writes the fire |
 | `prompt_section.py` | Prints one section of a prompt, after a compaction | Intel, audit | Nothing |
 | `adr.py` | Creates, indexes and checks decision records | Platform session | `docs/adr/` |
 | `fork_sync.py` | Makes a copy into an instance and later brings the platform's changes | Operator of an instance | The instance's files |
@@ -546,6 +556,12 @@ operator applies it.
 
 `deploy-site.yml` follows `auto-merge-claude.yml`, and `cve-watch.yml` starts
 it after a commit. The others are independent.
+
+What the first four do is also a command of `tools/ci.py` (`merge`, `site`,
+`fire-watch`, `cve-watch`), so the same steps run on another host or from a
+timer: [local-runner.md](local-runner.md#another-host-or-ci). The workflows
+call the commands once the operator applies item 11 of
+[operator-patches.md](operator-patches.md).
 
 ## The site
 

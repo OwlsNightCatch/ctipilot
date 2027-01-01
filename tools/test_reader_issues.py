@@ -5,8 +5,10 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -112,14 +114,38 @@ def test_a_failed_read_is_one_line_and_exit_3():
 
 
 def test_no_repository_means_no_feedback():
-    rc, out, _ = _run("list", repo="", get=lambda url: 1 / 0)
-    assert rc == 0 and "names no repository" in out, out
+    rc, out, err = _run("list", repo="", get=lambda url: 1 / 0)
+    assert rc == 0 and "are off for this deployment" in out and "names no repository" in out and out.count("\n") == 1 and not err, out + err
     assert json.loads(_run("list", "--json", repo="", get=lambda url: 1 / 0)[1])["issues"] == []
+
+
+def test_the_configuration_alone_switches_it_off():
+    """From the file to the exit code, with the real reader: nothing is asked. A variable of a runner names no repository."""
+    import branding_config
+    saved, before, asked = branding_config.load_branding, urllib.request.urlopen, []
+    had = {k: os.environ.get(k) for k in ("CTIPILOT_GITHUB_REPO", "GITHUB_REPO", "GITHUB_REPOSITORY")}
+    urllib.request.urlopen = lambda req, **k: asked.append(req.full_url) or io.BytesIO(b"[]")
+    try:
+        os.environ.update(GITHUB_REPO="stray/value", GITHUB_REPOSITORY="stray/value")
+        for conf, mine, want in (("", "", []), ("owner/name", "none", []), ("owner/name", "", ["owner/name"]), ("", "o/n", ["o/n"])):
+            branding_config.load_branding = lambda *a, v=conf, **k: {"site": {"github_repo": v}}
+            os.environ["CTIPILOT_GITHUB_REPO"] = mine
+            asked.clear()
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                assert ri.main(["list"]) == 0
+            assert [u.split("/repos/")[1].split("/issues")[0] for u in asked] == want, (conf, mine, asked)
+            assert ("are off" in out.getvalue()) == (not want), out.getvalue()
+    finally:
+        branding_config.load_branding, urllib.request.urlopen = saved, before
+        for k, v in had.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
 
 
 def test_the_repository_comes_from_the_branding_config():
     import branding_config
-    saved = branding_config.load_branding
+    saved, had = branding_config.load_branding, os.environ.pop("CTIPILOT_GITHUB_REPO", None)
     try:
         for value, want in (("owner/name", "owner/name"), ("", ""), (None, "")):
             branding_config.load_branding = lambda *a, v=value, **k: {"site": {"github_repo": v}}
@@ -130,6 +156,8 @@ def test_the_repository_comes_from_the_branding_config():
         assert "is no <owner>/<name>" in err.getvalue(), err.getvalue()
     finally:
         branding_config.load_branding = saved
+        if had is not None:
+            os.environ["CTIPILOT_GITHUB_REPO"] = had
 
 
 def main() -> int:

@@ -39,6 +39,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from html import unescape
@@ -70,6 +71,7 @@ trends:
 """)
     _brand.flush()
     os.environ["BRANDING_YAML"] = _brand.name
+os.environ.pop("CTIPILOT_GITHUB_REPO", None)  # a runner's own repository is not what the suite tests
 
 sys.path.insert(0, str(SITE))
 import components  # noqa: E402
@@ -1182,8 +1184,7 @@ assert_match("the margin: priority, kind, the day it changed",
              r'<div class="name meta"><p><span class="label">Critical</span></p><p>Vulnerability</p><p><a href="#revision-history">Changed <time [^>]*>3 Jul 2026', epage)
 assert_in("the newest change stands under the facts, with the anchor of its record", f'<section class="sec" id="update-{UPD_AT}"', epage)
 # Contract 2.7: the feedback links. The template name and the field id are those of .github/ISSUE_TEMPLATE/entry-feedback.yml.
-_gh_env = os.environ.get("GITHUB_REPO")
-os.environ["GITHUB_REPO"] = "acme/brief"
+os.environ["CTIPILOT_GITHUB_REPO"] = "acme/brief"
 _fb_page = _entry_html(E_CRIT, {RUN["run_id"]: RUN})
 _fb = [unescape(u) for u in re.findall(r'href="([^"]*/issues/new[^"]*)"', _fb_page)]
 assert_eq("a finding page has its own feedback link and the footer has one", _fb, [
@@ -1196,13 +1197,11 @@ assert_eq("the address opens the form with the entry id and carries nothing else
 assert_eq("both links open like every link to GitHub and send no referrer",
           len(re.findall(r'href="[^"]*/issues/new[^"]*" target="_blank" rel="noopener noreferrer"', _fb_page)), 2)
 assert_eq("an id cannot leave its parameter", build.entry_feedback_url({"id": "2026-07-03/a&b=c#d"}).split("entry=")[-1], "2026-07-03%2Fa%26b%3Dc%23d")
-os.environ["GITHUB_REPO"] = ""
+os.environ["CTIPILOT_GITHUB_REPO"] = "none"
 _fb_none = _entry_html(E_CRIT, {RUN["run_id"]: RUN})
 assert_eq("without a repository there is no feedback link and no address",
           ("issues/new" in _fb_none, "Report a problem" in _fb_none, "Give feedback" in _fb_none, build.entry_feedback_url(E_CRIT)), (False, False, False, ""))
-os.environ.pop("GITHUB_REPO")
-if _gh_env is not None:
-    os.environ["GITHUB_REPO"] = _gh_env
+os.environ.pop("CTIPILOT_GITHUB_REPO")
 assert_eq("the parts of a finding, in one order for every width", [re.sub(r" <span.*", "", x) for x in _secs(epage)],
           ["Do now", "Facts", "Changed 3 Jul", "What happened", "Affected", "Hand over", "Sources", "Rating", "History", "Record"])
 assert_true("the reference part is one block that the phone closes", '<details class="ref" open data-fold><summary>Rating, record</summary>' in epage)
@@ -2591,6 +2590,47 @@ with tempfile.TemporaryDirectory() as _td:
         except branding_config.BrandingError as _exc:
             assert_in(f"analytics.{_key} takes on or off alone", f"analytics.{_key}", str(_exc))
 
+    # The repository on GitHub: the config names it, one variable of our own wins, and no variable of a runner counts.
+    for _conf, _set, _want in (("acme/brief", {}, "acme/brief"), ("", {}, ""), ("none", {}, ""), ("acme/brief", {"CTIPILOT_GITHUB_REPO": ""}, "acme/brief"),
+                               ("acme/brief", {"CTIPILOT_GITHUB_REPO": "None"}, ""), ("", {"CTIPILOT_GITHUB_REPO": " o/n "}, "o/n"),
+                               ("", {"GITHUB_REPO": "o/n", "GITHUB_REPOSITORY": "o/n", "GITHUB_ACTIONS": "true"}, "")):
+        _had = {k: os.environ.get(k) for k in _set}
+        os.environ.update(_set)
+        assert_eq(f"site.github_repo {_conf!r} with {_set or 'no variable'}", branding_config.github_repo({"site": {"github_repo": _conf}}), _want)
+        for k, v in _had.items():
+            os.environ.pop(k) if v is None else os.environ.update({k: v})
+    for _conf in ("https://gitlab.example/a/b", "a/b/c", "a"):
+        try:
+            branding_config.github_repo({"site": {"github_repo": _conf}})
+            assert_true(f"{_conf} is no repository on GitHub", False)
+        except branding_config.BrandingError as _exc:
+            assert_in(f"{_conf} is no repository on GitHub", "is no <owner>/<name>", str(_exc))
+
+    # The star count is the one call of a build, and has a switch of its own.
+    _tmp.write_text('site:\n  github_stars: "no"\n', encoding="utf-8")
+    try:
+        branding_config.load_branding(_tmp)
+        assert_true("site.github_stars takes on or off alone", False)
+    except branding_config.BrandingError as _exc:
+        assert_in("site.github_stars takes on or off alone", "site.github_stars", str(_exc))
+    _asked, _open, _had = [], urllib.request.urlopen, build.BRANDING["site"]["github_stars"]
+
+    class _Stars(io.BytesIO):
+        status = 200
+
+    def _count(req, timeout=0):
+        _asked.append(req.full_url)
+        return _Stars(b'{"stargazers_count": 7, "html_url": "https://github.com/acme/brief"}')
+    urllib.request.urlopen = _count
+    try:
+        for _switch, _repo, _want in (("", "acme/brief", 7), ("on", "acme/brief", 7), ("off", "acme/brief", None), ("", "", None)):
+            build.BRANDING["site"]["github_stars"] = _switch
+            _asked.clear()
+            assert_eq(f"github_stars {_switch!r} with the repository {_repo!r}: the count and the calls",
+                      (build.fetch_github_metadata(_repo).get("stars"), _asked), (_want, ["https://api.github.com/repos/acme/brief"] if _want else []))
+    finally:
+        urllib.request.urlopen, build.BRANDING["site"]["github_stars"] = _open, _had
+
     # What each switch leaves on a page: the tags, the policy and the footer line.
     _probe = ("import build; print(build.umami_snippet(pfx='', cachebust='x')); print('=='); print(build._FOOTER_PRIVACY); print(build.CSP_META);"
               "h = build.base_template(title='t', description='d', body='', canonical='https://x.example/', site_url='https://x.example/', cachebust='x');"
@@ -2853,6 +2893,40 @@ assert_eq("ml: both vague → unknown (the env-var gap)",
           _ml("Anthropic Claude (Opus-tier)", "opus-tier"), "unknown")
 assert_eq("ml: id alone recovers an empty friendly", _ml("", "claude-sonnet-5"), "Claude Sonnet 5")
 assert_eq("ml: friendly alone still works", _ml("Sonnet 5"), "Claude Sonnet 5")
+# A model that is not Claude (a local run) keeps its own name. The evidence is
+# the id of the record, and the harness that only a local run names.
+for _n, _i, _h, _want in (
+        ("Qwen3 Coder 30B", "qwen3-coder:30b", "opencode", "Qwen3 Coder 30B"),
+        ("GLM 4.6", "glm-4.6", "opencode", "GLM 4.6"),                      # the friendly form of a Claude name
+        ("GLM 4.6", "glm-4.6", None, "GLM 4.6"),                            # a local run without the launcher
+        ("deepseek-chat", "deepseek-chat", "claude-code", "deepseek-chat"), # an id without a digit
+        ("Mistral Large", "unknown", "opencode", "Mistral Large"),          # only the name configured
+        ("", "openai/gpt-oss-120b", "opencode", "openai/gpt-oss-120b"),
+        ("Claude Sonnet 4", "qwen3-coder:30b", None, "qwen3-coder:30b"),    # what a local model says when asked
+        ("Claude Sonnet 4", "qwen3-coder:30b", "opencode", "qwen3-coder:30b"),
+        ("Qwen3 8B distill", "someone/claude-distill-qwen3-8b", "opencode", "Qwen3 8B distill"),
+        ("Sonnet 5.5", "claude-sonnet-5-5", "claude-code", "Claude Sonnet 5.5"),  # Claude started by the launcher
+        ("anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5-5", "opencode", "Claude Sonnet 5.5"),
+        ("unknown", "unknown", "opencode", "unknown"),
+        ("Anthropic Claude (specific model not determined)", "unknown", "opencode", "unknown"),
+        ("manual full-source audit session", "unknown", None, "unknown"),
+        ("Anthropic Claude (Opus-tier)", "opus-tier", None, "unknown")):
+    assert_eq(f"ml: {_n or 'no name'} / {_i} / {_h}", _ml(_n, _i, _h), _want)
+assert_eq("ml: a long name is cut and loses its line breaks and code marks",
+          _ml("`Qwen3`\n" + "very " * 30, "qwen3:30b", "opencode"), "Qwen3 very very very very very very very very very very…")
+_local_run = mk_run(harness="opencode", model="Qwen3 <Coder> 30B", model_id="qwen3-coder:30b",
+                    sub_agents={"S1": {"model": "GLM 4.6", "model_id": "glm-4.6", "returned": True, "items_returned": 2}},
+                    verification={"iterations": [{"n": 1, "verdict": "CLEAN", "model": "GLM 4.6", "model_id": "glm-4.6"}]})
+_local_helpers = build._run_helpers(_local_run)
+assert_in("a local run names its model and harness", "<p>The main agent ran on Qwen3 &lt;Coder&gt; 30B in OpenCode.</p>", _local_helpers)
+assert_in("and the model of a helper", ">GLM 4.6</td>", _local_helpers)
+assert_in("and of a check", ">GLM 4.6</td>", build._run_checks(_local_run, prefix="../../", names={}))
+_local_models = build._models_section([_local_run])
+assert_in("the table of the models counts them by name", "Qwen3 &lt;Coder&gt; 30B", _local_models)
+assert_in("both of them are named", "<p>2 models since the first run.</p>", _local_models)
+assert_in("the list of the runs names the model", "Research run, Qwen3 &lt;Coder&gt; 30B, v3.0", build._runs_table([_local_run], prefix="../", caption="x"))
+assert_true("no Claude and no gap on any of it", not re.search(r"Claude|Not stated|unknown", _local_helpers + _local_models))
+assert_in("a cloud run names no harness", "<p>The main agent ran on Fable 5.</p>", build._run_helpers(mk_run()))
 
 # ---------------------------------------------------------------------
 # MITRE ATT&CK mapping — dataset-driven derivation, aggregation, exports
@@ -4372,6 +4446,28 @@ assert_in("cost table states the median", "costs about <b>$34.77</b>", _ct)
 assert_not_in("a run without usage has no row", "2026-12-06T0355Z-intel", _ct)
 assert_in("no usage at all says so", "No run has a measured cost yet.",
           build.render_ops_cost_table(_cost_runs, {}, prefix="../"))
+assert_not_in("priced runs only: nothing about a missing price", "without a price", _ct)
+# A local model has no price. The run stands in the table with its work, and never as free.
+with tempfile.TemporaryDirectory() as _td:
+    _rd = Path(_td) / "retros" / "2026-12-06"
+    _rd.mkdir(parents=True)
+    (_rd / "2026-12-06T0355Z-intel.md").write_text(
+        "---\nrun_id: 2026-12-06T0355Z-intel\nfacts:\n  usage:\n    cost_usd_est: null\n    calls: 412\n"
+        "    cache_read_tokens: 0\n    output_tokens: 90000\n    by_agent:\n      - name: main\n        peak: 90000\n"
+        "        cost_usd_est: null\n      - name: S1\n        cost_usd_est: null\n---\nbody\n", encoding="utf-8")
+    _free = build.load_retro_usage(Path(_td))
+_cf = build.render_ops_cost_table(_cost_runs, _free, prefix="../")
+assert_in("a run without a price says so", ">Not priced</td>", _cf)
+assert_in("and shows its work", "412 calls, 90 K written", _cf)
+assert_true("and claims no cost, no median and no cache", "$" not in _cf and "dollars" not in _cf and "read again</div>" not in _cf)
+_cm2 = build.render_ops_cost_table(_cost_runs, {**_free, **_usage}, prefix="../")
+assert_in("the median leaves the run without a price out", "costs about <b>$34.77</b>, the median of the last 1 with", _cm2)
+assert_in("the page says why one has no cost", "1 run used a model without a price: the work is counted, the cost is not known.", _cm2)
+_part = {"2026-12-05T0355Z-intel": {"cost_usd_est": 9.9, "calls": 10, "by_agent": [
+    {"name": "main", "cost_usd_est": 9.9}, {"name": "S1", "cost_usd_est": None}]}}
+_cp = build.render_ops_cost_table(_cost_runs, _part, prefix="../")
+assert_in("a run with a priced and an unpriced model says that its cost is a part", "$9.90<div class=\"sub\">and a part without a price</div>", _cp)
+assert_not_in("and the unpriced helper is not the dearest at no cost", "$0.00", _cp)
 
 print("== hunt backlog ==")
 _h_body = ("Body.\n\n**Detection:** proxy logs for the login path.\n\n"
@@ -5709,8 +5805,15 @@ zebra_block_nobody_knows:
     if "github_repo:" not in _by:
         _by = 'site:\n  github_repo: ""\n' + _by
     (_r / "config" / "branding.yaml").write_text(_by, encoding="utf-8")
-    _env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REPO", "BRANDING_YAML", "SITE_URL")}
-    _res = subprocess.run([sys.executable, str(_r / "site" / "build.py")], capture_output=True, text=True, env=_env)
+    # A runner's own variables stand in the environment and change nothing. The build runs with every look-up of a host written down.
+    _env = {k: v for k, v in os.environ.items() if k not in ("BRANDING_YAML", "SITE_URL")} | {
+        "GITHUB_REPO": "stray/value", "GITHUB_REPOSITORY": "stray/value", "GITHUB_ACTIONS": "true"}
+    _res = subprocess.run([sys.executable, "-c", (
+        "import runpy, socket, sys\n"
+        "def asked(host, *a, **k):\n    open(sys.argv[2], 'a').write(f'{host}\\n')\n    raise OSError('no network in a test')\n"
+        "socket.getaddrinfo = asked\nsys.path[0] = sys.argv[1]\nrunpy.run_path(sys.argv[1] + '/build.py', run_name='__main__')\n"),
+        str(_r / "site"), str(_r / "asked.txt")], capture_output=True, text=True, env=_env)
+    assert_true("without a GitHub repository the build asks no host for anything", not (_r / "asked.txt").exists())
     assert_eq("the small repository builds", (_res.returncode, _res.stderr[-600:] if _res.returncode else ""), (0, ""))
     _site = _r / "site" / "_site"
     assert_match("the build prints its size and file count", r"(?m)^site size: \d+\.\d MiB in \d+ files$", _res.stdout)
@@ -6160,6 +6263,12 @@ zebra_block_nobody_knows:
               ["RFI-2026-004" in _files.get(f"entries/{_e['id']}/index.html", "") for _e in _TM_ENTRIES[:2]], [False, True])
     assert_eq("without a GitHub repository no page allows a call to its API",
               [n for n, t in _files.items() if re.search(r"connect-src[^;\"]*github", t)], [])
+    _self_link = re.compile(rf"github\.com/(?:{re.escape(branding_config.DEFAULTS['site']['github_repo'])}(?![\w-])|stray/value|[^\s\"'<>]*/(?:issues/new|security/advisories/new))", re.I)
+    assert_eq("and no file of the site, the documents included, names the platform's own or asks for an issue there",
+              sorted(n for n, t in _files.items() if _self_link.search(t)), [])
+    assert_in("a command of a document says what to fill in instead", "git clone &lt;address of the upstream repository&gt;", _files.get("about/docs/private-deployment/index.html", ""))
+    assert_true("with a repository the document keeps the address, so the check above can fail", _self_link.search(
+        build.doc_html((ROOT / "docs" / "private-deployment.md").read_text(encoding="utf-8"), prefix="", src_dir="docs", site_url="https://x.example/")))
     assert_eq("and no page links it", [n for n, t in _files.items() if n.endswith((".html", ".txt", ".json"))
                                        and not n.startswith("about/") and re.search(r"github\.com/[\"/]", t)], [])
     assert_eq("and no page asks for feedback there", [n for n, t in _files.items() if n.endswith(".html") and 'class="foot"' in t
@@ -6328,9 +6437,8 @@ assert_not_in("llms.txt carries no em dash", "\u2014", _lt)
 # Agents that want everything are sent to the repository. Search engines keep full access.
 _BULK = "For bulk access, clone https://github.com/acme/brief instead of crawling this site."
 _DIRECTIVES = ["User-agent: *", "Allow: /", "Sitemap: https://x.example/sitemap.xml"]
-_gh_env = os.environ.get("GITHUB_REPO")
 for _repo in ("acme/brief", ""):
-    os.environ["GITHUB_REPO"] = _repo
+    os.environ["CTIPILOT_GITHUB_REPO"] = _repo or "none"
     with tempfile.TemporaryDirectory() as _td:
         _lp, _rob = Path(_td) / "llms.txt", Path(_td) / "robots.txt"
         build.write_llms_txt(_lp, site_url="https://x.example/", counts={}, latest_day=None, generated="now")
@@ -6341,9 +6449,7 @@ for _repo in ("acme/brief", ""):
               (_BULK in _lt.split("\n## ")[0].splitlines(), "bulk access" in _lt), (bool(_repo), bool(_repo)))
     assert_eq(f"robots.txt {_label}: one comment line at most, the same directives, nothing disallowed", _rl,
               ([f"# {_BULK}"] if _repo else []) + _DIRECTIVES)
-os.environ.pop("GITHUB_REPO")
-if _gh_env is not None:
-    os.environ["GITHUB_REPO"] = _gh_env
+os.environ.pop("CTIPILOT_GITHUB_REPO")
 
 print("== source_health load warning ==")
 import contextlib  # noqa: E402

@@ -136,7 +136,7 @@ Both files come from upstream. You may change them: each pull then merges them a
 
 ## 4. Choose how a fire confirms its publication
 
-Every fire pushes a `claude/**` branch and something else merges it. That stays the same everywhere. What differs is how the fire learns that it worked:
+Every fire pushes a `claude/**` branch and something else merges it: a merge job, or the launcher after the session where no merge job exists ([local-runner.md](local-runner.md#publish-mode-branch-or-merge), which also has the settings for another remote, branch prefix or main branch). No fire pushes the main branch. What differs is how the fire learns that it worked:
 
 ```yaml
 deployment:
@@ -198,7 +198,7 @@ server {
 
 ### Another host or another CI
 
-[docs/deploy-examples/](deploy-examples/README.md) has one example for copying the built site to another host from GitHub, and one for a CI that is not GitHub.
+[docs/deploy-examples/](deploy-examples/README.md) has one example for copying the built site to another host from GitHub, and one for a CI that is not GitHub. Each job there is one command of `tools/ci.py`. The settings, the commands and the rights each job needs stand in [local-runner.md](local-runner.md#another-host-or-ci).
 
 ### No site
 
@@ -210,7 +210,7 @@ Set up the GitHub App, the workflow permissions and the routines as in [docs/ope
 
 The first fire starts from an empty store. It has no covered stories and looks back about one day.
 
-The platform has only been run with Claude Code routines on GitHub. With another code host you need an agent runner that can clone and push there.
+The platform has run only as Claude Code routines on GitHub. The tools now take the remotes, the branches and the pipeline steps from configuration, and a launcher (`tools/fire.sh`) starts a fire on a runner of your own, under Claude Code or OpenCode and in a container only. Both were tested against local repositories and a mock inference server only, never on another git host or with a real local model: [local-runner.md](local-runner.md) has every setting, each job's command and the list of what is not proven.
 
 ## 7. Take upstream's improvements
 
@@ -280,5 +280,5 @@ These questions make sense only once an organization runs its own instance. No r
 - Give scripts that drop documents into `intel/` a deploy key for this one repository.
 - Going public later publishes the whole history. Review every entry, the profile, the threat model records and everything under `intel/`, and start a new history if anything there must stay inside.
 - Never run `git merge upstream/main`. It brings upstream's entries and its history. If it happened, drop the merge before you push. A fork that did this for a long time adopts, see step 2.
-- With an empty `site.github_repo` in `config/branding.yaml` the built site shows no GitHub link and no feedback link, and makes no GitHub API call. `init` fills it from `origin` and leaves it empty when that is not on GitHub. For an internal site, empty it.
+- With an empty `site.github_repo` in `config/branding.yaml` nothing ties the instance to GitHub as its host: the built site shows no link to its own repository and no feedback link, the build calls no GitHub API, `reader_issues.py` reads nothing, and `GITHUB_TOKEN` and `GH_TOKEN` are not used. `init` fills it from `origin` and leaves it empty when that is not on GitHub. For an internal site, empty it. An instance on GitHub that empties it and runs the CVE watch passes the token as `CTIPILOT_GITHUB_TOKEN`. Each extra and its switch: [local-runner.md](local-runner.md#github-only-extras-and-how-each-switches-off).
 - The site renders the platform's decision records under `docs/adr/` as documentation. It does not render your own under `docs/decisions/`.

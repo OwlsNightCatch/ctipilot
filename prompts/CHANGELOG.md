@@ -4,6 +4,47 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.174 — 2026-12-31 (a fire on the operator's own hardware, and no remote or branch name in a prompt)
+
+### Why
+
+The operator's two briefs of 2026-12-28. A fire should run on local hardware through one launcher, under Claude Code or OpenCode, from the same prompts. And where a fire reads and pushes should be a setting, so that the pipeline runs on another git host or from another scheduler. The prompts named `origin`, `main` and `claude/` in 31 places, the cloud's web search as the only search, and the harness model line as the only source of the model name. Records: [0087](../docs/adr/0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) (the local runner) and [0088](../docs/adr/0088-remotes-branches-and-the-publish-mode-are-deployment.md) (git settings and the publish mode, amends 0003).
+
+### What changed
+
+| New text | Replaces |
+|---|---|
+| `cti-run.md` Phase 0 step 0: `python3 tools/ci.py prepare --keep --branch …`, `python3 tools/ci.py sync`, `MAIN_REF=$(python3 tools/ci.py config --ref)` | `git fetch origin main`, the merge that aborted on any conflict, the `case` that switched to a `claude/` branch, `origin/main` in two lines |
+| Guards 7 and 9, § Environment, Phase 6 and 7: "the main branch", "the merge job", and what holds with `deployment.publish: merge` (no wait for a merge during the session, `live` looks once and reports `pending`) | `origin/main`, `main`, "auto-merge" as the only merger |
+| Phase 6, the by-hand fallback: `python3 tools/ci.py sync` and `python3 tools/ci.py git -- push <remote> <branch>` | Four git lines with `origin` |
+| The runtime line of both master prompts and § Environment name the launcher `tools/fire.sh` beside the cloud routine | "Claude Code routine on Anthropic-managed cloud infrastructure" alone |
+| Tools line: `python3 tools/fetch_source.py search "<query>"` stands in where the harness has no web search. Phase 6: the record's `Coverage gaps:` line names `web-search (<reason>)` once | Nothing. No text covered a fire without `WebSearch` |
+| § Self-identification, first sentence: on a local runner the launcher's `CTIPILOT_MODEL_NAME` / `CTIPILOT_MODEL_ID` name the model, and `run_record.py` writes them whatever is passed | Nothing. The harness line stays the source everywhere else |
+| Guard 2: a runner with slow inference sets the stall rule's number in `CTIPILOT_STALL_MINUTES`, and `tools/wait_agents.py` reads it | Nothing. The 60 minutes stay the rule everywhere else |
+| `quality-audit.md` bound 1 and Phase 0: `ci.py sync --fetch-only`, `ci.py prepare --keep --branch "audit-…"`, `"$MAIN_REF"` in eight commands, `ci.py git -- push <remote> <branch>` for the claim | `git fetch origin main`, the `case` line, `origin/main`, `git push origin …` |
+| `platform-review.md` § 1 and § Publishing, `architecture-challenge.md`: the branch prefix and the main branch come from `ci.py config` | `git fetch origin main`, `claude/…` from `origin/main` |
+| `cti-research.md` § `WebSearch`, a first paragraph: the `search` subcommand, its exit codes 1 and 4, one `coverage_gaps` row `web-search` | Nothing. The rules below it hold for both routes |
+| `cti-research.md` ladder rung 4: the walled hosts were measured from the cloud container, on another network try `extract` first | Nothing. One sentence |
+| `CLAUDE.md`: rows for `tools/ci.py` and `tools/fire.sh`, `search` in the row "Read a page", session start is `python3 tools/ci.py sync`, the branching section names the merge job and `deployment.publish` | Two git lines with `origin main`, "`main` is owned by `auto-merge-claude.yml`" as the only case |
+
+**In the tools** (each with a test)
+
+- `tools/gitconf.py` resolves the remotes, the main branch, the branch prefix, the commit identity and the publish mode from `deployment` of the profile and the `CTIPILOT_*` variables. Every key ships empty, and empty is `origin`, `main`, `claude/`, git's own identity and `branch`. `publish_run.py`, `run_record.py`, `check_run.py`, `entry_record.py`, `fire_changes.py`, `fork_sync.py`, `prune_work.py` and `run_summary.py` read it.
+- `tools/ci.py` holds the pipeline steps as commands: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git`. `merge` and `cve-watch` end with `main_changed=true` or `false` when they exit 0. `prepare` switches to the fire branch before any check that can fail.
+- `tools/fetch_source.py search` asks the backend the environment names (`CTIPILOT_SEARCH_BACKEND`, `CTIPILOT_SEARCH_URL`). Exit 4 without one.
+- `tools/run_record.py init` writes `harness:` when `CTIPILOT_HARNESS` is set and takes the model from the launcher's variables. `tools/session_usage.py` counts a model without a price and reports nothing to measure under OpenCode, with exit 0. The site shows a model that is not Claude by its name.
+- `tools/harness_files.py` writes the OpenCode layer from the agent definitions (`.opencode/agents/`, `opencode.jsonc`), and `compose_prompts.py --check` fails when a copy differs.
+- `tools/fire.sh` and `tools/fire.py` are the launcher. In publish mode `merge` it merges with `CTIPILOT_MERGE_TOKEN`, which the session never gets.
+- The site reads its repository from `CTIPILOT_GITHUB_REPO`. **`GITHUB_REPO` is no longer read**, and there is no compatibility rule: a deployment that set it renames the variable. `site.github_stars: off` in `config/branding.yaml` skips the star count. The advisory feed reads `CTIPILOT_GITHUB_TOKEN` first.
+
+An intel provider of the profile (v4.173) is not connected under OpenCode: `tools/harness_files.py` reads the grant `mcp__<server>__*` on a `tools:` line and writes no rule for it, so the tool stays denied and the agent writes the provider's `skipped` line.
+
+### What stays
+
+One text of every prompt and one gate for both harnesses. `model: sonnet` in the agent definitions ([0018](../docs/adr/0018-models-by-alias-at-high-effort.md)). The cloud routine: with every new key empty, the tools hand git the names they handed it before, and the workflow files are not touched (item 11 of `docs/operator-patches.md` is the operator's). No agent session pushes the main branch. The verifier loop, the double CLEAN and the capability ceiling of the sub-agents.
+
+---
+
 ## 4.173 — 2026-12-31 (an organization names intel providers in its profile, and the agents of a fire may ask them over MCP)
 
 ### Why

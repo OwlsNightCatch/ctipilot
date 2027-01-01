@@ -523,7 +523,7 @@ def _unsure(since: str | None) -> list[str]:
 
 
 PROMPT_HEAD = """You are working in the ctipilot repo, an autonomous CTI pipeline. Read CLAUDE.md first.
-Work on a claude/<adjective>-<name>-<id> feature branch and never push to main. Any edit to
+Work on a feature branch (claude/<adjective>-<name>-<id> unless the deployment names another prefix) and never push to the main branch. Any edit to
 prompts/ or .claude/agents/ ships a banner bump and a prompts/CHANGELOG.md entry in the same
 commit (.claude/rules/prompt-editing.md). Do not weaken any hard invariant in CLAUDE.md.
 
@@ -615,10 +615,10 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
                            else " (estimate within 1%)")
             report += ","
         line = (f"- {path.stem} ({fm.get('run_kind')}, {fm.get('prompt_version')}): "
-                f"${cost if cost is not None else '?'} est,{report} {u.get('calls')} calls, "
+                f"{'not priced' if cost is None else f'${cost} est'},{report} {u.get('calls')} calls, "
                 f"{(u.get('cache_read_tokens') or 0) / 1e6:.1f}M cache reads, "
                 f"main {main.get('calls', '?')} calls peaking at {(main.get('peak') or 0) // 1000}K")
-        if top:
+        if top and top.get("cost_usd_est") is not None:
             line += f", costliest sub-agent {top.get('name')} ${top.get('cost_usd_est')}"
         # A fire's total follows its window, so the line carries the cost
         # per entry it wrote or updated. The 2026-12-13 03:56Z fire cost $23

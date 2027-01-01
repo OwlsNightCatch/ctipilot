@@ -2,10 +2,17 @@
 """Stdlib tests for tools/session_usage.py: python3 tools/test_session_usage.py"""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
+
+# The gate of a local run starts this suite with the launcher's variables set.
+for _k in [k for k in os.environ if k.startswith("CTIPILOT_")] + ["CLAUDE_CONFIG_DIR"]:
+    os.environ.pop(_k, None)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import session_usage as su  # noqa: E402
@@ -237,6 +244,90 @@ def test_write_saves_usage_json_and_no_transcript_is_not_an_error():
         rc = su.main([RUN, "--write", "--session", SID, "--projects", str(empty), "--root", str(root)])
         assert rc == 0
         assert su.main([RUN, "--since", "yesterday", "--projects", str(projects), "--root", str(root)]) == 2
+
+
+@contextlib.contextmanager
+def _env(**env):
+    os.environ.update(env)
+    try:
+        yield
+    finally:
+        for k in env:
+            del os.environ[k]
+
+
+def _main(*args) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = su.main([RUN, *args])
+    return rc, out.getvalue()
+
+
+def _local(tmp: Path, model="qwen3-coder:30b"):
+    """A session of Claude Code against a local server: the first call has the
+    two plain counters, the second no usage, the third no message id either."""
+    projects, root = tmp / "projects", tmp / "repo"
+    (root / "work" / RUN).mkdir(parents=True)
+
+    def call(uuid, message):
+        return {"type": "assistant", "uuid": uuid, "timestamp": "2026-12-02T18:23:05Z", "message": {"model": model, **message}}
+    bash = [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "ls"}}]
+    _write(projects / "-home-user" / f"{SID}.jsonl", [
+        {"type": "user", "timestamp": "2026-12-02T18:22:30Z", "message": {"content": "Read the prompt"}},
+        call("u1", {"id": "m1", "usage": {"input_tokens": 9_000, "output_tokens": 70}, "content": bash}),
+        call("u2", {"id": "m2", "content": None}),
+        call("u3", {"usage": {"input_tokens": None, "output_tokens": "n/a", "cache_creation": 0}, "content": []})])
+    return projects, root
+
+
+def test_a_local_model_is_counted_and_never_priced():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _local(Path(t))
+        where = ("--session", SID, "--projects", str(projects), "--root", str(root))
+        rc, out = _main("--write", *where)
+        assert rc == 0 and "not priced: no price for qwen3-coder:30b" in out and "USD" not in out, out
+        total = next(ln for ln in out.splitlines() if ln.startswith("TOTAL"))
+        assert total.split()[1] == "3" and total.split()[-1] == "-", total
+        doc = json.loads((root / "work" / RUN / "usage.json").read_text())
+        main = doc["agents"][0]
+        assert (main["calls"], main["tool_calls"], main["input"], main["output"]) == (3, 1, 9_000, 70), main
+        assert main["cost_usd_est"] is None and doc["totals"]["cost_usd_est"] is None, doc["totals"]
+        view = su.facts_view(doc)
+        assert view["cost_usd_est"] is None and view["by_agent"][0]["cost_usd_est"] is None, view
+
+
+def test_a_claude_alias_of_a_local_server_gets_no_price():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _local(Path(t), model="claude-sonnet-5-5")
+        with _env(CTIPILOT_HARNESS="claude-code", CTIPILOT_MODEL_ID="qwen3-coder:30b"):
+            doc = su.collect(RUN, root, projects, SID)
+            assert doc["totals"]["calls"] == 3 and doc["totals"]["cost_usd_est"] is None, doc["totals"]
+        # A launcher can start Claude too, and without one nothing changes: a call without usage is no call
+        with _env(CTIPILOT_HARNESS="claude-code", CTIPILOT_MODEL_ID="claude-sonnet-5-5"):
+            assert su.collect(RUN, root, projects, SID)["totals"]["cost_usd_est"] == 0.02
+        doc = su.collect(RUN, root, projects, SID)
+        assert doc["totals"]["cost_usd_est"] == 0.02 and doc["totals"]["calls"] == 1, doc["totals"]
+    assert su.family("qwen3-opus-distill:8b") is None and su.family("claude-opus-5-5[1m]") == "opus"
+
+
+def test_opencode_has_nothing_to_measure():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _fixture(Path(t))
+        with _env(CTIPILOT_HARNESS="opencode"):
+            rc, out = _main("--write", "--projects", str(projects), "--root", str(root))
+            assert rc == 0 and out.count("\n") == 1 and "nothing measured" in out, out
+            assert su.collect(RUN, root, projects) is None, "another session's transcript is not this fire's"
+        assert not (root / "work" / RUN / "usage.json").exists()
+
+
+def test_the_transcripts_follow_the_configuration_directory():
+    home = Path.home() / ".claude" / "projects"
+    assert su.projects_dir() == home
+    with tempfile.TemporaryDirectory() as t:
+        with _env(CLAUDE_CONFIG_DIR=t):
+            assert su.projects_dir() == home, "no transcripts there yet"
+            (Path(t) / "projects").mkdir()
+            assert su.projects_dir() == Path(t) / "projects"
 
 
 if __name__ == "__main__":

@@ -27,10 +27,15 @@ audit's truth passes (`truth-TA.ended_at`, `truth-TA.yaml`). An agent has
 Exit 0 when no agent is still running (every one returned or stalled), 3
 when `--max-wait` seconds passed with agents still running: call it again.
 2 on a usage error. Stdlib only, read-only.
+
+Without `--stall-minutes` the rule is 60 minutes, or what CTIPILOT_STALL_MINUTES
+says: a runner with slow inference sets it once for the launcher
+(tools/fire.py) and for this command. An option on the command line wins.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import time
@@ -100,14 +105,33 @@ def status(work: Path, name: str, stall_s: float, now: float) -> tuple[str, str]
     return "running", f"{name}: running, last write {_ago(idle)} ago" + (f" · {note}" if note else "")
 
 
+STALL_MINUTES = 60.0  # guard #2
+STALL_VAR = "CTIPILOT_STALL_MINUTES"
+
+
+def stall_default() -> float:
+    """The stall rule when the command line gives none: the runner's setting, else 60 minutes."""
+    raw = os.environ.get(STALL_VAR, "").strip()
+    if not raw:
+        return STALL_MINUTES
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 0.0
+    if not 0 < value < float("inf"):
+        print(f"wait_agents: {STALL_VAR} is no number of minutes above 0, the rule stays {STALL_MINUTES:g} minutes", file=sys.stderr)
+        return STALL_MINUTES
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("run_id")
     ap.add_argument("names", nargs="+", help="agent names: S1, DR2, G1, truth-TA, verify.iter2, verify.iter2.s1 …")
     ap.add_argument("--max-wait", type=int, default=540,
                     help="seconds to wait before exiting 3 with agents still running (default 540)")
-    ap.add_argument("--stall-minutes", type=float, default=60.0,
-                    help="inactivity after which an agent counts as stalled (default 60, guard #2)")
+    ap.add_argument("--stall-minutes", type=float, default=stall_default(),
+                    help=f"inactivity after which an agent counts as stalled (default 60 or {STALL_VAR}, guard #2)")
     args = ap.parse_args(argv)
     work = ROOT / "work" / args.run_id
     if not work.is_dir():

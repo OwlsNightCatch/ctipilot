@@ -1557,7 +1557,8 @@ date: "2026-07-03"
 started: "2026-07-03T04:12:03Z"
 completed: "2026-07-03T04:31:40Z"
 duration_seconds: 1177
-model: "…"                     # main-agent friendly name (self-ID: harness prompt line; env vars as marked fallback)
+harness: opencode              # only on a local run (claude-code | opencode), from CTIPILOT_HARNESS. A record without it is the cloud routine on Claude Code
+model: "…"                     # main-agent friendly name (self-ID: harness prompt line; env vars as marked fallback). On a local run model and model_id are the launcher's CTIPILOT_MODEL_* values
 model_id: "…"
 prompt_version: "v4.17"
 window_hours: 24               # recency window this run covered: gap_hours + 2, at least 24 (tools/cadence.py)

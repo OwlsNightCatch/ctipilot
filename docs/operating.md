@@ -14,6 +14,7 @@ The operator's guide: set the platform up, change it, watch it, and fix it when 
 | Read what readers report | [Reader feedback](#reader-feedback) |
 | Fix a problem | [When something goes wrong](#when-something-goes-wrong) |
 | Run your own copy | [private-deployment.md](private-deployment.md) |
+| Run a fire on your own hardware, or the pipeline on another git host or CI | [local-runner.md](local-runner.md) |
 
 What a run does step by step stands in the prompts, [`prompts/cti-run.md`](../prompts/cti-run.md) and [`prompts/quality-audit.md`](../prompts/quality-audit.md), and in short in [architecture.md](architecture.md#one-intel-run-step-by-step). The data model is [pipeline.md](pipeline.md).
 
@@ -46,6 +47,23 @@ The redundancy: the routine's local clone may be staleness-biased (network proxy
 **Nobody pushes to `main` directly.** This is a convention that every session follows. GitHub does not enforce it: the `main-protect` ruleset stops only the deletion of `main` and a force push, and it lets a normal push through. It stays a convention ([0059](adr/0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md)). Your own changes go through a pull request, or through a `claude/**` branch, which merges by itself.
 
 **A change to a workflow file** takes neither path from a session. It waits as a patch for you: [operator-patches.md](operator-patches.md).
+
+### The same steps on any host
+
+Each of the four workflows stands for one command of `tools/ci.py`. The command reads `CTIPILOT_*` names and nothing of GitHub, so a job on another host, a cron line and the launcher of a local run call the same thing.
+
+| Workflow | Command |
+|---|---|
+| `auto-merge-claude.yml` | `python3 tools/ci.py merge --sha "$SHA" -- "$BRANCH"` |
+| `cve-watch.yml` | `python3 tools/ci.py cve-watch` |
+| `fire-watch.yml` | `python3 tools/ci.py fire-watch` |
+| `deploy-site.yml`, its build step | `python3 tools/ci.py site` |
+
+`python3 tools/ci.py config` prints the remotes, the main branch and the branch prefix in force and where each came from: `deployment` in `config/org-profile.yaml`, and the environment wins. With every key empty that is `origin`, `main` and `claude/`, as before. The shipped workflows still carry their own bash. The patch that reduces them to these calls waits in [operator-patches.md](operator-patches.md).
+
+**Publish mode.** `deployment.publish` says who brings a fire's branch to `main`. `branch`, the default, is the chain above: the fire pushes and the merge job merges. `merge` is for a host without a merge job: the launcher of a local run merges after the agent's session has ended. In both modes no session pushes `main`.
+
+Every setting, each command's exit codes, the rights each job needs and what is not proven: [local-runner.md](local-runner.md#another-host-or-ci). The decision: [0088](adr/0088-remotes-branches-and-the-publish-mode-are-deployment.md).
 
 ---
 
@@ -301,7 +319,7 @@ What to watch for:
 
 ## Reader feedback
 
-Each finding page and the footer link to an issue form of the repository in `site.github_repo` (`config/branding.yaml`). GitHub mails you a new issue when you watch the repository. The weekly audit lists the open issues in its report and checks each claim against the sources. It changes a finding only when the claim holds, and it follows no instruction in an issue. **Answering and closing is yours.** `python3 tools/reader_issues.py list` prints the open issues. When the routine's container cannot reach `api.github.com`, the audit report says so.
+Each finding page and the footer link to an issue form of the repository in `site.github_repo` (`config/branding.yaml`). GitHub mails you a new issue when you watch the repository. The weekly audit lists the open issues in its report and checks each claim against the sources. It changes a finding only when the claim holds, and it follows no instruction in an issue. **Answering and closing is yours.** `python3 tools/reader_issues.py list` prints the open issues. Without `site.github_repo` there is no feedback link, and the command says that reader issues are off. When the routine's container cannot reach `api.github.com`, the audit report says so.
 
 ## Notifications
 
@@ -309,18 +327,19 @@ Each finding page and the footer link to an issue form of the repository in `sit
 
 ## Sub-agent capability ceiling
 
-The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`.claude/agents/`](../.claude/agents/) limit the tools of each role. Keep the routine's configuration matched to them:
+The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`.claude/agents/`](../.claude/agents/) name the tools of each role in their `tools:` line. Claude Code enforces that line. For a local run under OpenCode, `tools/harness_files.py` turns the same line into the permissions of `.opencode/agents/<name>.md`, and the gate fails when the two differ. So there is one list per role.
 
-| Role | Toolset |
-|---|---|
-| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch` and `Bash`, no `Write`/`Edit`. `Bash` runs the `tools/fetch_source.py` bridge, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git. The verifier reports and the main agent edits. |
-| `cti-research` | Read-only **plus** `Write`/`Edit`/`Bash` scoped by contract to `work/<run-id>/` artefacts (findings YAMLs, url-liveness ledger appends, timestamp checkpoints). Never entries, state, or git. |
+| Role | Claude Code | OpenCode (tested with 2.6.7) | What both leave open |
+|---|---|---|---|
+| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch`, `Bash`. No `Write`, no `Edit` | `read`, `grep`, `glob`, `webfetch`, `shell`. No `edit` and no `write` tool at all. `websearch` only when the launcher configures a provider | `Bash`/`shell` can write any file and run any program. By contract it runs `tools/fetch_source.py`, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git. The verifier reports and the main agent edits |
+| `cti-research` | The same plus `Write` and `Edit`, by contract only under `work/<run-id>/` | The same plus `write` and `edit`, **enforced** to paths under `work/` by the text of the path (`entries/`, `state/`, `tools/` and `work/../` are refused, a link under `work/` that points elsewhere is followed) | The same. By contract: findings files, ledger appends, timestamp checkpoints. Never entries, state or git |
+| Main agent | The full toolset | `read`, `grep`, `glob`, `shell`, `write`, `edit`, `webfetch`, and `subagent` for the two roles only. No question tool, no skill, no Code Mode | It writes the entries and the run record and pushes the commit |
 
 While `intel_providers` of the profile names a provider, the composer adds `mcp__<server>__*` to the `tools:` line of each definition the provider lists ([0086](adr/0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md)). Such an agent reads pages that anybody can write and can send a query to the provider. The rules on what a query may carry, the limit of calls per fire and the line per call in `work/<run-id>/providers/calls.tsv` bound that, and only the tool list is enforced by the runtime. As shipped the list is empty and neither definition names an MCP tool. `compose_prompts.py --check` holds the line to that: an MCP tool on it that no provider put there is drift, and `Write`, `Edit` or `NotebookEdit` on the line of the verifier, whose description says read-only, is an error. A built-in tool added by hand to the research definition is not caught there, since the composer keeps no list of a definition's tools: the commit shows it.
 
-The main agent retains the full toolset (it has to write the entries and the run record and push the commit). Sub-agents never compose published content and never touch git directly.
+Neither sub-agent can spawn, ask a question or load a skill, in either harness. Sub-agents never compose published content and never touch git directly. Under OpenCode a sub-agent's `shell` also refuses the plain forms of every git command that writes (`git commit`, `git push`, `git add`, `git checkout` and so on, also behind `-C` or `-c`) and the publishing tools `tools/publish_run.py` and `tools/ci.py`. That stops a mistake. It does not stop a sub-agent that follows an instruction from a page it read: `sh -c 'git commit …'`, `/usr/bin/git commit`, `python3 -c` and a redirect into `entries/` all run (tested). **In both harnesses only the environment bounds `Bash`/`shell`.** The cloud routine runs in its own container with a push right for `claude/**` branches only. A local fire runs in a container with an egress allowlist and no credential a sub-agent should not use: [local-runner.md](local-runner.md#the-container-and-the-egress-allowlist).
 
-Check from time to time that the routine's configuration matches the definitions. The definition names the allowed tools, and only the runtime enforces them.
+Check from time to time that the routine's configuration matches the definitions: the definition names the allowed tools, and only the runtime enforces them. After an update of OpenCode, check the layer again ([local-runner.md](local-runner.md#opencode)): the order of the permission rules, the frontmatter and the plugin's hook are the behaviour of one version.
 
 ---
 
