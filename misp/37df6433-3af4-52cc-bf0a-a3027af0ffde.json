@@ -1,0 +1,192 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787563080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a5d95b38-1e6b-52bd-a976-f8c85eea6c97",
+    "value": "SilkParasite gets five named RAT families and one reusable detection: the side-loading pairing, not the DLL name\n\nBitdefender documented SilkParasite on 2026-08-19, a China-nexus cluster it holds at medium confidence and deliberately does not attribute to a single controlling actor, running espionage against government bodies in Uzbekistan, Turkmenistan, Kyrgyzstan, Tajikistan and Kazakhstan with one recovered lure addressed to a Georgian government entity. Seven RAT families are involved, five newly named: DriveSilkRAT, whose command-and-control runs entirely through a shared Google Drive folder with twelve in-memory .NET plugins and executes commands through WMI rather than spawning a shell; CookiETagRAT, which carries tasking inside HTTP Cookie and ETag headers under a per-host key; plus NomadRAT, GoginRAT and NodeEdgeRAT. Initial access runs through malicious Office documents; what Bitdefender calls the most consistent detection surface across the campaign, used by most of the toolset rather than all of it, is DLL side-loading beside a legitimate signed application (Calibre, ABBYY FineReader, Quick Heal, Mp3tag and a Windows Defender component among the named hosts) and its own detection formulation is that the reliable signal is the pairing rather than the library name."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787563080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9e73cdb4-0750-587a-b38b-cbbc7e7f94ef",
+    "value": "Signed applications legitimately load libraries from their own install directory constantly, which is why the location and not the load is the discriminator; the same signed binary running from its vendor install path is normal, and running from a user profile, temporary or removable-media path is the anomaly worth an alert. For the Defender-component pair specifically, the benign twin is the real service running from its own protected directory; a copy of it running from anywhere else is not a false positive. On the network side, consumer cloud-storage and code-hosting traffic from a workstation is ordinary; the discriminators are the client identity and the rhythm; a long-lived process that is not a sync client or a browser, polling the same folder or endpoint on a fixed interval, with request and response sizes that stay small and regular."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787563080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "bbba7e8e-d2b7-51ae-b7fa-765e7276691a",
+    "value": "The targeting is Central Asian and this constituency is not in it, so the value here is the tradecraft, and specifically the detection formulation. Building the side-loading hunt as a *pairing* rather than a filename list (while remembering it is the most consistent surface rather than a universal one, so it is a high-yield hunt and not a complete net) is what makes it survive the next campaign: enumerate signed executables running from user-writable or otherwise non-standard directories, and alert where such a process loads a non-Microsoft library from its own directory. That catches all six named pairs without knowing any of them, and it keeps working when the seventh appears. Two secondary points transfer directly. A cloud-storage folder used as a bidirectional dead drop produces no attacker-controlled domain to block and terminates on a service most estates permit, so the detectable artefact is a non-browser process authenticating to a consumer cloud-storage API on a schedule, the periodicity, not the destination. And the WMI-based command execution is a reminder that a detection keyed to a shell spawning under an application parent will miss this family entirely; the equivalent signal is WMI process-creation activity originating from a process that has no business using it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787563080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4e78ba8e-e2eb-5cd2-8883-746fdf4d5567",
+    "value": "https://ctipilot.ch/entries/2026-08-24/silkparasite-dll-sideload-pairing-google-drive-c2/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Bitdefender (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787563080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ef2b8363-a9d8-55ea-b068-bdefc8bcd0eb",
+    "value": "https://www.bitdefender.com/en-us/blog/businessinsights/silkparasite-tracking-china-nexus-apt-across-central-asia"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Management Instrumentation - T1047\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Attachment - T1566.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Symmetric Cryptography - T1573.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"SilkParasite\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"CookiETagRAT\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"DriveSilkRAT\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"GoginRAT\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"NodeEdgeRAT\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"NomadRAT\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "SilkParasite runs seven RAT families behind six signed-application side-loading pairs, and the reusable detection is the pairing itself, not any DLL name: a signed binary loading a library placed beside it from an unusual location",
+  "protected": false,
+  "publish_timestamp": "1787563080",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1787563080",
+  "uuid": "37df6433-3af4-52cc-bf0a-a3027af0ffde"
+ }
+}

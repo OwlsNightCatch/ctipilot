@@ -1,0 +1,198 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779771606",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3e35eac9-0f77-55e6-9127-431577771cd7",
+    "value": "Lazarus \"RemotePE\": a three-stage memory-only RAT that unhooks EDR and blinds ETW\n\nDeep dive: Fox-IT/NCC Group dissects \"RemotePE\", a three-stage memory-only Lazarus RAT that DPAPI-keys its loader to one host, fetches its final stage into memory only (never on disk), and pairs HellsGate/TartarusGate syscall unhooking with an ETW patch to blind userland EDR telemetry, product-agnostic detection-engineering content for hunters (§ 5) (Fox-IT, 2026-05-22)."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779771606",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c1fcbc8a-b6f0-59cb-959c-006dc6986739",
+    "value": "This chain is built to defeat disk forensics and static signatures, so the detection surface is behavioural and largely in memory:\n- **Service-DLL anomaly.** Alert on service-creation (Windows EID `7045`) or service-DLL registration pointing at `Iassvc.dll`; the legitimate IAS DLL is `iassvcs.dll`; the missing `s` is the tell. Compare all service DLLs against a blessed-DLL allowlist.\n- **ETW-write tampering.** Monitor for in-process patching of `ntdll!EtwEventWrite`; EDRs that place kernel callbacks on writes to mapped `ntdll` regions will surface this; a sudden cessation of ETW events from a service process is a secondary signal.\n- **Syscall-unhooking / KnownDlls remap.** Surfaces as PEB module-list traversal and `\\KnownDlls` section-object mapping from a non-loader context, visible via memory-integrity callbacks or process-tampering telemetry.\n- **Memory-only payload.** Hunt for HTTP(S) beacons from processes that have no backing PE on disk at the beacon origin, and periodically scan service-process memory for reflective-PE characteristics; disk imaging alone will not recover RemotePE.\n- **Decoy-store writes.** Sysmon EID `11` for files written under `DeviceMetadataStore\\en-US\\` whose extensions are not the expected Cabinet/metadata types."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779771606",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9e05276b-a1c2-5211-8fee-b4320a97a169",
+    "value": "https://ctipilot.ch/entries/2026-05-26/lazarus-remotepe-a-three-stage-memory-only-rat-that-unhooks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Fox-IT, 2026-05-22 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779771606",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3b70153e-c413-539d-b426-878bf2be46c0",
+    "value": "https://blog.fox-it.com/2026/05/22/remotepe-the-lazarus-rat-that-lives-in-memory/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News, 2026-05-25 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779771606",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "beb27c31-3259-5b92-a39e-c85da638bdce",
+    "value": "https://thehackernews.com/2026/05/lazarus-deploys-remotepe-memory-only.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Injection - T1055\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Portable Executable Injection - T1055.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Indicator Removal - T1070\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Layer Protocol - T1071\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Native API - T1106\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Execution Guardrails - T1480\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Environmental Keying - T1480.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Create or Modify System Process - T1543\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Phishing - T1566\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"RemotePE\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:verification=\"legacy-not-re-verified\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-26",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Lazarus \"RemotePE\": a three-stage memory-only RAT that unhooks EDR and blinds ETW",
+  "protected": false,
+  "publish_timestamp": "1779771606",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1779771606",
+  "uuid": "0eeda877-2125-5bc4-8f9f-4223e584303a"
+ }
+}

@@ -1,0 +1,186 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0bda064e-ebe2-537e-af57-ac93bc13b924",
+    "value": "SOGo file read, reported exploited: update mailcow to 2026-12b, standalone SOGo to 5.12.15\n\nA SOGo flaw lets anyone read server files without logging in and may reach mailboxes (in mailcow, every mailbox); exploitation is reported. Update mailcow to 2026-12b, standalone SOGo and SOPE to 5.12.15."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tasks",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "13943942-2d1d-58d3-a820-2b1ca8bbf9f0",
+    "value": "Update mailcow to 2026-12b or SOGo to 5.12.15: mailcow reports exploitation of a SOGo flaw that gives access to every mailbox in mailcow. Update to 2026-12b now, or set SKIP_SOGO=y and run docker compose up -d until you can; update standalone SOGo and SOPE to 5.12.15.\n1. mailcow: update to 2026-12b on every installation with SOGo enabled, 2026-12 and 2026-12a included, confirm the sogo 5.12.14-2 and dovecot 2.3.21.1-7 images run, and if you set DOVECOT_MASTER_PASS by hand change it and run docker compose up -d.\n2. A mailcow server that cannot update now: set SKIP_SOGO=y and run docker compose up -d (turns off webmail, CalDAV, CardDAV and ActiveSync), or add the project's nginx rules and run docker compose restart. Standalone SOGo: make the sogod port unreachable from outside and add the advisory's Apache or nginx block rules.\n3. Standalone SOGo: update SOGo and SOPE to 5.12.15 and restart. On every exposed server, mailcow included, check web logs for the forms the nginx rules block, Dovecot logs (mailcow) for master-user logins not from SOGo or localhost, and database, LDAP and mail logs for unknown addresses; after a status 200 hit or a log gap, change sogo.conf secrets and the mail master password."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9e3db96a-7707-5ba4-ac15-34ee1e0c5d6e",
+    "value": "Mailcow before 2026-12b with SOGo enabled, including 2026-12 and 2026-12a ([The Hacker News, 2026-12-29](https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html)), and SOGo 5.12.14 and earlier where the web server passes a raw backslash, such as nginx with a plain `proxy_pass` or Apache with `nocanon`, which SOGo's default Apache configuration uses ([Alinto, 2026-12-29](https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v)). In mailcow a version check does not show the gap, since vulnerable and fixed builds both ship SOGo 5.12.14: compare the sogo and dovecot container images ([The Hacker News, 2026-12-29](https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "176f5a17-a251-5f28-8e49-e8d5b45ffc63",
+    "value": "- Web access logs: request URIs with, before any `?`, a backslash (raw or encoded) or an encoded null byte, a dot-dot segment (plain or encoded), or an encoded slash in the first path segment, which the interim nginx rules reject ([mailcow, 2026-12-28](https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b)). A status 200 on a backslash request to SOGo's resource paths means a file was very probably read ([Alinto, 2026-12-29](https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v)).\n- Dovecot logs: master-user logins from anywhere other than the SOGo container or localhost, apart from your own use of a hand-set master password ([The Hacker News, 2026-12-29](https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e6f45aa4-e747-51ce-8d40-9a4b7a3baa36",
+    "value": "CVE-2026-160795"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "387c9a22-610f-5703-8946-0ae29e734d40",
+    "value": "https://ctipilot.ch/entries/2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "mailcow (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e98ee457-6663-5a14-8c24-9b261d41f488",
+    "value": "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c9cc06a1-ebd5-5fa6-aedd-f38f42e67c41",
+    "value": "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Alinto (SOGo project) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "00c59f7d-249e-5d56-834b-523a66351cd2",
+    "value": "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Alinto (SOGo project) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5247df59-69ad-53e7-8fcd-bd523512b7db",
+    "value": "https://www.sogo.nu/news/2026/sogo-v51215-released.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Alinto (SOGo project) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692288",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "956c8550-bb53-5aad-bc6c-786b8c19fafc",
+    "value": "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-160795, SOGo: unauthenticated file read reported exploited",
+  "protected": false,
+  "publish_timestamp": "1798692288",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1798692288",
+  "uuid": "9fcb1c6d-514a-5919-b43f-81c2769535db"
+ }
+}

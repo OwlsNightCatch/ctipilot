@@ -1,0 +1,198 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "04a4bf99-1870-54f1-89fd-d0e6030fc984",
+    "value": "macOS malware picks up .NET: one downloader codebase now targets Mac and Windows, and the Go payload is Garble-obfuscated to break static analysis\n\nJamf Threat Labs analysed a counterfeit Zoom installer, a macOS ARM64 Mach-O binary named ZoomMeetings built as a self-contained .NET 10 single-file application, the first case Jamf has observed of .NET rather than Go or Rust used as a macOS downloader. Because .NET assemblies keep the Windows PE container for their bytecode even inside a Mach-O wrapper, one codebase targets both platforms; static analysis pulled 34 embedded PE/DLL files, one carrying Zoom product metadata copied from the legitimate installer. The stage-two payload is a Garble-obfuscated Go build of the open-source Overlord framework, reached over an encrypted WebSocket."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "01794c32-2bc3-53b6-a7d8-cc89346be937",
+    "value": "A working Zoom install is not evidence of benignity here, because the downloader fetches and installs the genuine client alongside its payload, so \"the application the user expected is present and functional\" must be treated as consistent with compromise rather than as a clear. Legitimate conferencing clients also connect out over TLS immediately after installation, so egress alone is not the signal either. The discriminators are the temporary-directory staging and the detached second process, the non-standard destination port, and the destination host's age and resemblance to the vendor's real domain; the staging step is the least ambiguous, since a genuine installer places its binaries in an application directory rather than running one from a scratch path."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3815edbd-977c-5b5d-bd4d-eb5a2e989afb",
+    "value": "Two of this chain's properties defeat controls that usually work, and both are checkable. The `.NET`-in-Mach-O structure means a macOS binary that embeds dozens of PE files is itself anomalous, a legitimate self-contained .NET macOS application looks structurally similar, so the discriminating detail Jamf supplies is that the bundled DLL's only plaintext strings imitate a *different* vendor's product metadata. And Garble means that recovering the payload's logic will not come cheap: teams that rely on Go symbol recovery should expect that workflow to fail on this family and plan for behavioural analysis in a detonation environment instead. Detection concepts, telemetry class first: in process-creation telemetry with parent lineage, the sequence to alert on is an installer-named process writing an executable into a temporary directory and launching it detached, which is not something a real Zoom installation does; in egress telemetry, an outbound WebSocket to a non-standard port from a freshly installed conferencing application is the hunt trigger; endpoint policy that blocks execution from temporary directories removes the staging step outright."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "184ca14e-38e6-5460-b53c-828ad53b9517",
+    "value": "https://ctipilot.ch/entries/2026-08-07/fake-zoom-dotnet-downloader-overlord-rat-macos/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Jamf Threat Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1da2dcce-0155-5122-875a-171bbe906713",
+    "value": "https://www.jamf.com/blog/fake-zoom-installer-delivers-overlord-rat-macos/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Encrypted/Encoded File - T1027.013\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Keylogging - T1056.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Screen Capture - T1113\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Audio Capture - T1123\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Video Capture - T1125\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Standard Port - T1571\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Encrypted Channel - T1573\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Overlord\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-07",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "A fake Zoom installer stages Overlord RAT through the first .NET macOS downloader Jamf has observed, PE-format DLLs bundled inside a Mach-O binary",
+  "protected": false,
+  "publish_timestamp": "1786077660",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786077660",
+  "uuid": "e01558e5-1013-53bf-9a56-47dda38d5c43"
+ }
+}

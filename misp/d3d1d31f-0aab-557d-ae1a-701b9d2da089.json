@@ -1,0 +1,208 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c7da1cf8-f696-57d0-92f7-cbf10eb8dbb4",
+    "value": "Dirty Wrap Linux kTLS local root: ENISA lists it exploited since 30 December; patch or livepatch\n\nOne of the discoverers of Dirty Wrap (CVE-2026-145930) published a working exploit on 2026-12-16 for a flaw in the Linux kernel's kTLS path that lets an unprivileged local user change the in-memory contents of a file it can only read and so become root, on every kernel since 4.20. Fixed stable kernels shipped on 2026-12-14, Debian, AlmaLinux, CloudLinux and, for RHEL, Red Hat have fixed kernels, and ENISA has marked the flaw exploited since 30 December; the researcher's interim mitigation is to stop the tls module from loading."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tasks",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9625518a-c503-5c20-8533-2df3934ccc03",
+    "value": "1. Patch or livepatch Linux hosts where unprivileged users or footholds can run code; where that waits and the host uses no bonding, no kTLS and no network driver that depends on tls, add `install tls /bin/false` and run `modprobe -r bonding tls`. Reboot any host you suspect was attacked."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b3a4885e-6a95-569c-bcfb-6ac8afa1e66c",
+    "value": "Any Linux host where an unprivileged account or a foothold can run code and the `tls` module is loaded or loadable, container hosts included; `lsmod | grep -w tls` shows whether it is loaded ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cd1577f9-a9f6-579c-821a-f0da2e3dac38",
+    "value": "The write lands only in the page cache, so nothing touches disk and a reboot or `drop_caches` restores `su` ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap)), and disk-based integrity checks will not see the change on their own ([The Hacker News, 2026-12-17](https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html)). The write-up gives no detection guidance; the mechanism points to syscall and process-execution telemetry for unprivileged processes that enable kTLS on a socket and splice a file into it, and for `su` executing as root from an unexpected parent."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ab5fea27-0694-5128-b91e-54625ca98dfc",
+    "value": "Treat this as a post-foothold amplifier on every Linux host with an affected kernel and move to a fixed kernel as the distribution ships it; where that waits, the researcher's mitigation is an `install tls /bin/false` modprobe entry and `modprobe -r bonding tls`, because `blacklist tls` is not enough as `bonding` loads `tls`, and it disables kernel TLS and `bonding` on that host ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap)), so it is not for hosts with bonded interfaces or a network driver that depends on `tls` ([CloudLinux, 2026-12-25](https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status)). The mitigations of the earlier page-cache flaws do not cover this one ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ffb0d1d6-1ae5-556d-acc0-a3a475fcfefd",
+    "value": "CVE-2026-145930"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bcb6cd48-4303-5800-b3ef-5771b6e9fed9",
+    "value": "https://ctipilot.ch/entries/2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Juan Agustin Niccolini (one of the discoverers) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "09b46e24-a13b-56a4-a464-154c87980b51",
+    "value": "https://agus.red/DirtyWrap"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f4e4233b-c8e9-5026-93db-8b0491ed4359",
+    "value": "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0047361e-c405-50ee-a698-79a47c5c9d70",
+    "value": "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ubuntu (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8e29e3b7-07a6-50f5-b113-9997b87cffa6",
+    "value": "https://ubuntu.com/security/CVE-2026-145930"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-158386) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ae4119e0-1cdb-58c3-af9c-fcdbe566f35c",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-158386"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CloudLinux (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798692655",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b8ed2a1d-b1b7-5147-99ab-589fcbc5fecb",
+    "value": "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Escape to Host - T1611\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-17",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Dirty Wrap, CVE-2026-145930: Linux kTLS page-cache write gives an unprivileged local user root on kernels since 4.20, public exploit",
+  "protected": false,
+  "publish_timestamp": "1798692655",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1798692655",
+  "uuid": "d3d1d31f-0aab-557d-ae1a-701b9d2da089"
+ }
+}

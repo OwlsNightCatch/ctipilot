@@ -1,0 +1,182 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8ae1b8f7-eea8-5257-95d6-55cfd2b4621d",
+    "value": "Nuclei users: move to v3.12.0, which drops a leaked signing key, and check CI job logs from 1 January\n\nProjectDiscovery says its own experimental AI red-team agent went out of scope on 1 January, shipped signed Nuclei test templates and leaked the template signing key. Update to Nuclei v3.12.0 and check CI logs of affected Actions."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tasks",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f4fffe8a-1a66-5293-8f86-969e2f8b3df2",
+    "value": "1. Update Nuclei to v3.12.0 or later and templates to v10.5.7 on every host, CI cache and image, unaffected ones included: older builds still trust the leaked template signing key.\n2. Record run and job IDs, times and resolved commits. Rotate every secret readable by a job that ran `projectdiscovery/nuclei-action@v3` or `nuclei-action/cache@v3` (05:25 to 06:48 UTC), or `projectdiscovery/actions@v1`, including `templates/stats` and `setup/templateman` (04:30 to 05:19 UTC), on 1 January. Then delete the log and pin actions to commit SHAs.\n3. Where Nuclei ran with `-code` on release v10.5.6, or on `main` templates between 04:14 and 06:54 UTC on 1 January, remove that template copy, rotate the secrets on that machine, and delete or restrict the scan results and every uploaded copy."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "60c807ed-de12-5846-ba88-c93a024ade42",
+    "value": "Nuclei runs with `-code` (off by default) on v10.5.6 or on `main` templates of 04:14 to 06:54 UTC, jobs on the affected Actions, and hosts that pulled `projectdiscovery/interactsh-server:v1.3.0` after 05:30 UTC (re-pull it by digest). Nuclei below v3.12.0 still trusts the old key ([ProjectDiscovery, 2027-01-01](https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident)). Templates update automatically unless turned off, so a `-code` scan between 04:44 and 06:12 UTC may have run the v10.5.6 test templates, and a commit pin from before 1 January does not cover nested action references ([StepSecurity, 2027-01-01](https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0c472ae9-64ed-5180-8b29-880bf4041bec",
+    "value": "- File system: v10.5.6 templates, or `main` synced 04:14 to 06:54 UTC on 1 January, in template directories, CI caches and container images ([StepSecurity, 2027-01-01](https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing); [ProjectDiscovery, 2027-01-01](https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident)).\n- Application logs: scan configuration and execution records showing those code templates run with `-code` ([StepSecurity, 2027-01-01](https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing)).\n- Audit logs: run logs of the affected workflows, where secrets were printed as hexadecimal text that GitHub does not mask ([SafeDep, 2027-01-01](https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f51c3297-7bfc-5423-85f5-fd0e24868ffb",
+    "value": "A downloaded copy does not show that a template ran; only a scan with `-code` executes it. For the Actions, ProjectDiscovery limits rotation to logs showing its hex dumps ([ProjectDiscovery, 2027-01-01](https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident)), but StepSecurity says missing markers do not rule out exposure where logs are incomplete ([StepSecurity, 2027-01-01](https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "502ae915-6fc3-5006-8ab7-b850fbf31cd0",
+    "value": "https://ctipilot.ch/entries/2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ProjectDiscovery (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5de1d9c4-00a4-5e38-b229-1ab7b86eca50",
+    "value": "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SafeDep (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fcb214b4-c342-5e09-bd4a-a78367912c8d",
+    "value": "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864604",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d222451b-781a-5448-b19c-e1e5fff6158e",
+    "value": "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Poisoned Pipeline Execution - T1677\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"ProjectDiscovery CI compromise (January 2027)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2027-01-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ProjectDiscovery's own AI test agent broke into its CI and shipped signed Nuclei templates",
+  "protected": false,
+  "publish_timestamp": "1798864604",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1798864604",
+  "uuid": "48ba6ea6-1522-5dc4-9d96-9e90c760edff"
+ }
+}

@@ -1,0 +1,265 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a3ff6b9f-ae33-507b-b952-cc145f91b24a",
+    "value": "HaloPSA Halo2Shell is now exploited: upgrade self-hosted servers and run Halo's compromise checks\n\nHalo reports exploitation of some unpatched self-hosted HaloPSA servers on 28 December 2026. Fixed in 2.250.115 (stable) and 2.264.9 (beta); hosted instances are patched with no evidence of compromise. Upgrading does not remove an attacker."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tasks",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "827bf789-7d72-5f64-86aa-c47fdcd5e4fa",
+    "value": "1. On each self-hosted HaloPSA server, test and UAT included, copy the IIS logs and SentItems folders and back up the database, then upgrade to 2.250.115 (beta 2.264.9 or later); keep any server that cannot be upgraded offline.\n2. After upgrading, run Halo's compromise checks on every server reachable while unpatched; on any hit isolate it, keep the logs and contact Halo support before changing anything, then rebuild where code execution is confirmed and rotate every password, API key and secret stored in HaloPSA from a clean machine."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3d474609-be66-5a8d-8d2a-e8b5661c86f3",
+    "value": "Self-hosted HaloPSA before 2.250.115 (stable) or 2.264.9 (beta), the fixed versions ([Halo, 2026-12-28](https://www.usehalo.com/checking-for-a-halo2shell-exploit)); Halo advises taking offline any still unpatched, or public while unpatched after 08:00 UTC on 28 December, until patched and checked ([Halo status page, 2026-12-28](https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306)). The researcher reported SYSTEM on 2.250.112, a step that depends on database permissions, writable attachment storage and Windows privileges ([The Hacker News, 2026-12-28](https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html)). An IT provider's HaloPSA holds its clients' contacts, device inventory, ticket history and often credentials ([Huntress, 2026-12-28](https://www.huntress.com/blog/halo2shell-halopsa))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4e3a7954-1de5-57fc-b495-dcd94380f83e",
+    "value": "- IIS logs, all retained: any path containing `/Attachments/SentItems/`, or one non-browser client sending several anonymous `POST /api/Tickets`, then `POST /api/EmailStore` and `POST /api/EmailTemplate/preview`, answered 2xx ([Halo, 2026-12-28](https://www.usehalo.com/checking-for-a-halo2shell-exploit)); or, possibly, `POST /api/Tickets` then `POST /api/Tickets?includeallwarnings=true` from one address within seconds, answered 201 ([Huntress, 2026-12-28](https://www.huntress.com/blog/halo2shell-halopsa)).\n- Proxy or WAF logs that keep request bodies: anonymous `POST /api/kbarticle/vote` carrying `extra_actions` or `sqllookup`; a plain vote is normal ([Huntress, 2026-12-28](https://www.huntress.com/blog/halo2shell-halopsa)).\n- HaloPSA: API applications nobody created, changed administrator passwords.\n- Process creation: `cmd.exe`, `powershell.exe` or an unknown executable started by `w3wp.exe` or `wkhtmltoimage.exe`.\n- A clean result does not rule compromise out: the tool can delete what it created and restore settings, though not request logs ([Halo, 2026-12-28](https://www.usehalo.com/checking-for-a-halo2shell-exploit)), and its database, API-key and password-reset stages start no process ([Huntress, 2026-12-28](https://www.huntress.com/blog/halo2shell-halopsa))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cfc5f29d-4288-564e-86d8-75163b918222",
+    "value": "HaloPSA itself runs the renderer for email-template previews; a renderer starting a shell, or the three IIS requests together from one non-browser client, answered 2xx, is the signal ([Halo, 2026-12-28](https://www.usehalo.com/checking-for-a-halo2shell-exploit), [Huntress, 2026-12-28](https://www.huntress.com/blog/halo2shell-halopsa))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9b76acdc-5078-5799-a623-e3f72d2b0488",
+    "value": "If an IT provider runs your tickets on HaloPSA, ask whether it is self-hosted and what it has done, and confirm unexpected password resets, payment changes or software installs arriving through its ticket email by phone ([Huntress, 2026-12-28](https://www.huntress.com/blog/halo2shell-halopsa))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d26b5b35-8f66-5c2d-9e9f-7c49ac7b8160",
+    "value": "CVE-2026-160777"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "8e6af755-e9ea-5029-bef1-c99ca32f9a27",
+    "value": "CVE-2026-160778"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5a80f340-c62b-5f9f-9089-6165e138695e",
+    "value": "https://ctipilot.ch/entries/2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Halo Service Solutions (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f76a777f-3ce5-57e2-8f25-6f0e6e421fc7",
+    "value": "https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a132704e-8fdb-5da8-9d4f-26ea4ce60692",
+    "value": "https://www.huntress.com/blog/halo2shell-halopsa"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aeb08408-820a-5d33-befa-e16db6562176",
+    "value": "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Halo Service Solutions (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc989f6b-235c-5428-8fb3-7e797d2a1392",
+    "value": "https://www.usehalo.com/checking-for-a-halo2shell-exploit"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1b60612b-e776-52e7-86a0-aef7fb867819",
+    "value": "https://www.vulncheck.com/advisories/halopsa-2.250.115-and-beta-2.264.9-unauthenticated-authentication-bypass-via-slack-import-in-api-tickets"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ee2f8917-77bf-5980-80c6-85739e54d06b",
+    "value": "https://www.vulncheck.com/advisories/halopsa-2.250.115-and-beta-2.264.9-missing-authorization-via-knowledge-base-article-vote-in-api-kbarticle-vote"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalogue (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778181",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e2918226-0301-5dc3-8706-1bf7065f6ae9",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Manipulation - T1098\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Token Impersonation/Theft - T1134.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-28",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-160777 and CVE-2026-160778, HaloPSA (Halo2Shell): unauthenticated SQL to SYSTEM code execution, plus missing authorization on article votes",
+  "protected": false,
+  "publish_timestamp": "1798778181",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1798778181",
+  "uuid": "db67ec18-d2f9-5016-afbc-a516546106c7"
+ }
+}

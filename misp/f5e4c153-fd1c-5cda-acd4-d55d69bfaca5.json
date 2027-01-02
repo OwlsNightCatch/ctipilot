@@ -1,0 +1,150 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784694871",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f1862bcc-4f3d-5164-af02-e6d3c2980114",
+    "value": "BitLocker-for-impact extortion via exposed RDP, MSSQL and RMM/GPO; no encryptor ships, and one crew brands itself 'XEntry Team'\n\nKaspersky's GERT team documented two 2026 extortion incidents that abuse native Windows BitLocker for encryption-for-impact instead of a bespoke ransomware family: a June case in Colombia entered via internet-exposed RDP, and a May case in Mexico entered via a misconfigured Microsoft SQL Server (xp_cmdshell) and used legitimate RMM tooling and Group Policy to deploy BitLocker, that second victim's screens displayed \"Hacked by XEntry Team\". Both demanded small ransoms (~USD 3,000) and printed ransom notes on office printers; Kaspersky notes ransom-note wording and delivery similarities that may link the two but does not confirm a clear connection. Detection must target behaviour, not a malware artefact."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784694871",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2593941b-75db-56d5-97a9-f701de2cdb47",
+    "value": "Legitimate administrators do enable BitLocker via GPO and run RMM tools; the discriminators are BitLocker activation on hosts that were never in the encryption baseline, recovery-key changes with no change-ticket, and an RMM agent whose install was preceded by `xp_cmdshell` command execution or an anomalous RDP logon; the sequence, not any single event, is the signal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784694871",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3644f115-0c7d-5944-9dbf-1e6e24666fc0",
+    "value": "Because every stage uses built-in Windows features and off-the-shelf admin tooling, the detection opportunity is the behavioural sequence, not a hash. Highest-value hunt signals, telemetry-class first: in process-creation telemetry with parent lineage, the MSSQL engine process (`sqlservr.exe`) spawning `cmd.exe`/`powershell.exe` via `xp_cmdshell`; new RMM-agent service installs on hosts that had none; GPO or scheduled-task changes invoking `manage-bde`/BitLocker on machines not previously encrypted; and sudden BitLocker recovery-key rotation. Reduce the entry surface by disabling `xp_cmdshell` on any internet-reachable MSSQL instance and enforcing MFA on RDP."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784694871",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b43bab1d-fb06-5a09-80a4-8138ad4cbceb",
+    "value": "https://ctipilot.ch/entries/2026-07-22/xentry-team-bitlocker-lotl-extortion-rmm-gpo/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky (Securelist / GERT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784694871",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5611cd29-36a1-59e8-abf2-9de3688553f6",
+    "value": "https://securelist.com/new-extortion-scheme-printers-bitlocker/120718/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Group Policy Modification - T1484.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SQL Stored Procedures - T1505.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"XEntry Team\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Kaspersky documents living-off-the-land BitLocker extortion across two Latin America incidents; the second self-identifies as 'XEntry Team'",
+  "protected": false,
+  "publish_timestamp": "1784694871",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784694871",
+  "uuid": "f5e4c153-fd1c-5cda-acd4-d55d69bfaca5"
+ }
+}

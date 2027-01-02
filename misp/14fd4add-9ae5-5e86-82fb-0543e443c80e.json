@@ -1,0 +1,165 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "aac63bbd-d144-5c97-b8f5-e1b67eba7367",
+    "value": "A Defender bypass that needs no vulnerability: fill the disk during every update and the engine stays up, stale\n\nLevelBlue SpiderLabs reproduced BigDiskBuster, a proof of concept published on GitHub on 2026-09-19 by the actor known as MSNightmare, which watches the C: volume for Defender update activity and claims the free space so each update fails while the Defender service keeps running and real-time protection stays on. It runs from a standard account and has no CVE or patch; Microsoft says Defender Antivirus detects the proof of concept, and no use in attacks is reported."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "76c5efbd-cd77-5151-b08e-ddd42367f1b5",
+    "value": "Windows endpoints running Defender Antivirus; it ran under a standard user account in LevelBlue's testing ([Dark Reading, 2026-10-06](https://www.darkreading.com/application-security/bigdiskbuster-microsoft-defender-running-blocking-updates)), and an estate shows the effect as endpoints whose security-intelligence age keeps growing ([LevelBlue SpiderLabs, 2026-10-05](https://www.levelblue.com/blogs/spiderlabs-blog/filling-the-well-nightmare-eclipses-bigdiskbuster-and-the-defender-update-that-never-lands))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "63cecc43-87db-51a7-9a7d-710dcc7fdae8",
+    "value": "Monitor whether Defender's content is staying current rather than whether the service runs: repeated update failures with error 0x80070643 and no installer activity, and an abrupt drop of free space on the system volume while the update chain (platform update, signature stub, recovery) runs and fails ([LevelBlue SpiderLabs, 2026-10-05](https://www.levelblue.com/blogs/spiderlabs-blog/filling-the-well-nightmare-eclipses-bigdiskbuster-and-the-defender-update-that-never-lands)). In endpoint file-handle or ETW telemetry, a non-Defender, non-TrustedInstaller process holding a handle on MRT.exe is a high-confidence signal, and the same process also holding a raw handle on the volume device is rated critical; short-lived hidden GUID-named files in the user temp directory during update failures corroborate it ([LevelBlue SpiderLabs, 2026-10-05](https://www.levelblue.com/blogs/spiderlabs-blog/filling-the-well-nightmare-eclipses-bigdiskbuster-and-the-defender-update-that-never-lands))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "45cae2c8-f8c5-5755-8078-944ccd6739c7",
+    "value": "A handle on the volume device alone is low-specificity because svchost, SearchIndexer, dllhost and TiWorker hold the same kind of handle in normal operation; in LevelBlue's tested environment only the Defender service processes and TrustedInstaller legitimately held a handle on MRT.exe ([LevelBlue SpiderLabs, 2026-10-05](https://www.levelblue.com/blogs/spiderlabs-blog/filling-the-well-nightmare-eclipses-bigdiskbuster-and-the-defender-update-that-never-lands))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "048967bc-8429-5a39-a045-77293841bba5",
+    "value": "Add an alert on Defender security-intelligence age and on repeated update failures, since a running service no longer proves current protection, and keep the handle correlation as the hunt for a process that is actively doing it ([LevelBlue SpiderLabs, 2026-10-05](https://www.levelblue.com/blogs/spiderlabs-blog/filling-the-well-nightmare-eclipses-bigdiskbuster-and-the-defender-update-that-never-lands))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "248096cc-08d5-5b82-a9c7-77900289b00d",
+    "value": "https://ctipilot.ch/entries/2026-10-08/bigdiskbuster-defender-update-starvation-disk-exhaustion-poc/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "LevelBlue SpiderLabs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8d7f3f84-50fa-53fb-a594-09f45b967ee4",
+    "value": "https://www.levelblue.com/blogs/spiderlabs-blog/filling-the-well-nightmare-eclipses-bigdiskbuster-and-the-defender-update-that-never-lands"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dark Reading (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791435240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "53de5281-c4d1-529e-877b-815d47b5c12e",
+    "value": "https://www.darkreading.com/application-security/bigdiskbuster-microsoft-defender-running-blocking-updates"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Native API - T1106\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hidden Files and Directories - T1564.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Nightmare Eclipse\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-08",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "BigDiskBuster: a roughly 300-line Windows proof of concept keeps Microsoft Defender from updating by claiming all free disk space, with no CVE and no patch",
+  "protected": false,
+  "publish_timestamp": "1791435240",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791435240",
+  "uuid": "14fd4add-9ae5-5e86-82fb-0543e443c80e"
+ }
+}

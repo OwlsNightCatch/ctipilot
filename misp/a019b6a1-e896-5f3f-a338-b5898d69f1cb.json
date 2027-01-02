@@ -1,0 +1,182 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c40fc1b2-774f-5d04-abd5-ce2074af3c85",
+    "value": "SignDrop: public Windows LPE to SYSTEM through CLFS and Defender; no CVE or patch; check CLFS authentication Mode\n\nCyderes Howler Cell reproduced SignDrop, a Windows local privilege escalation from a standard user to SYSTEM that was published on GitHub on 2026-11-10, the day of Patch Tuesday, with no coordinated disclosure, no CVE and no patch. It makes Defender's signature-update RPC and symbolic links get clfs.sys to write a SYSTEM-owned authentication file where the attacker chooses, so it applies where the CLFS authentication Mode is 0 or 1; no exploitation is reported, Microsoft has not commented, and the researcher's claim that about 80% of Windows installations are exposed is unsubstantiated."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c10f05b8-fc51-5bb0-9d91-9b2702fff507",
+    "value": "Any Windows host on which an attacker can already run code as a standard user and whose CLFS authentication Mode is 0 or 1; Cyderes tells defenders to read the Mode value on every host to size the population ([Cyderes, 2026-11-12](https://www.cyderes.com/howler-cell/signdrop-zero-day))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5f219a43-36ea-5f86-9f4d-6c64b2b992a1",
+    "value": "File-creation telemetry for hid.dll in the ink directory, which Cyderes counts, with the Defender signature-update RPC call, among its two highest-signal observables because the file does not ship in that directory; that RPC called from a process outside the Defender service tree; symbolic-link churn under \\BaseNamedObjects\\Restricted\\ correlated with Defender RPC activity; consent.exe loading a DLL from the ink directory; and a SYSTEM conhost.exe on the interactive desktop right after a hid.dll write. The exploit deletes hid.dll afterwards, so keep file-creation and image-load telemetry rather than relying on a disk sweep ([Cyderes, 2026-11-12](https://www.cyderes.com/howler-cell/signdrop-zero-day))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f51223b3-a494-57c0-98e1-6fcfe93989c6",
+    "value": "Cyderes calls a hid.dll creation in the ink directory and a Defender signature-update RPC from outside the Defender service tree rare enough in a typical estate to alert on rather than hunt, and the first is a successful write whatever the variant ([Cyderes, 2026-11-12](https://www.cyderes.com/howler-cell/signdrop-zero-day))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "367255be-1031-5320-ba96-04708c8b9b8a",
+    "value": "No patch exists, so inventory the Mode value, restrict untrusted local code execution with application and script control, and do not switch CLFS authentication off as a workaround, because that re-exposes the older memory-corruption attacks it blocks; Cyderes counts sixteen public releases from the same researcher in roughly thirty-one weeks, so expect more ([Cyderes, 2026-11-12](https://www.cyderes.com/howler-cell/signdrop-zero-day))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7aec83f1-e461-5a02-bf26-dbda8d1456bb",
+    "value": "https://ctipilot.ch/entries/2026-11-13/signdrop-windows-clfs-authentication-lpe-public-poc-no-patch/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cyderes Howler Cell (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "94f351f7-8990-5566-a7fb-48931b1eaa84",
+    "value": "https://www.cyderes.com/howler-cell/signdrop-zero-day"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "11b9107f-6ae4-503a-88ff-16c777e6d78f",
+    "value": "https://www.bleepingcomputer.com/news/security/new-windows-signdrop-zero-day-gives-hackers-system-privileges/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityOnline (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542580",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "641cfe7e-3f6b-51a4-8a99-11f61dd190a5",
+    "value": "https://securityonline.info/signdrop-windows-clfs-zero-day-poc/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Native API - T1106\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Nightmare Eclipse\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "SignDrop: a public Windows local privilege escalation to SYSTEM that turns Microsoft's CLFS authentication mitigation against itself through Defender's signature-update RPC; proof of concept published 2026-11-10, no CVE and no patch, no exploitation reported",
+  "protected": false,
+  "publish_timestamp": "1794542580",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794542580",
+  "uuid": "a019b6a1-e896-5f3f-a338-b5898d69f1cb"
+ }
+}

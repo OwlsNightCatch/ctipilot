@@ -1,0 +1,204 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "74aae8a7-33a7-5ac4-9ff3-9c7118ad0ca8",
+    "value": "Talos details UAT-11795, ClickFix-delivered Starland RAT with a blockchain dead-drop C2 and a bespoke WLDR PowerShell implant\n\nCisco Talos disclosed UAT-11795, a Russian-speaking, financially motivated actor active since at least June 2025 against victims in the US and Europe (Germany, Romania observed). A ClickFix lure runs mshta.exe to stage a trojanized installer (impersonating MobaXterm, WebEx, Zoom, DBeaver, FACEIT) that XOR-decrypts and runs the in-memory Python \"Starland RAT,\" which persists, harvests crypto-wallet and host data, and (if primary C2 fails) resolves a fallback C2 domain from a Polygon smart contract dead-drop. Starland can inject shellcode (CastleStealer or a Remcos variant) after patching AMSI/ETW, and separately deploys a bespoke PowerShell C2 implant the actor labels \"WLDR.\""
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c4de37bb-1c2f-5623-85ce-cbe839f65fe9",
+    "value": "Legitimate Python tooling does not run `pythonw.exe` against a `LICENSE.txt` file from a Startup shortcut, nor register scheduled tasks under a `PythonLauncher-{3 chars}` name, either, combined with Polygon RPC egress from that process tree, distinguishes this activity from a developer's normal Python use."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "58b9b3e9-aefb-5eed-8654-184a6e93d07b",
+    "value": "The C2-resilience and in-memory-patching tradecraft blunt domain-blocklist and AMSI-based detection, so anchor on the host-side behavioral chain. The strongest, low-false-positive hunt anchors are the fixed persistence pattern (a scheduled task named `PythonLauncher-{3 chars}` and a Startup LNK launching `pythonw.exe` with a `LICENSE.txt` argument) and outbound JSON-RPC to a public Polygon RPC endpoint originating from a non-browser process (the dead-drop resolver). In process-creation telemetry with parent lineage, `mshta.exe` spawned from a ClickFix-style parent and an NSIS installer running `pythonw.exe` against a non-`.py` `LICENSE.txt` argument are the entry-chain signals."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ded45d49-24db-5cbe-be72-ba2e01559180",
+    "value": "https://ctipilot.ch/entries/2026-07-17/talos-uat-11795-starland-rat-wldr-c2/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9117d852-a4ca-55d6-853f-7bc127b95565",
+    "value": "https://blog.talosintelligence.com/uat-11795-deploys-novel-starland-rat-and-bespoke-wldr-c2-implant-in-financially-motivated-campaign/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerading - T1036\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Injection - T1055\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dead Drop Resolver - T1102.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Copy and Paste - T1204.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Mshta - T1218.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UAT-11795\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"CastleStealer\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Starland RAT\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"WLDR\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-17",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Cisco Talos: UAT-11795 deploys the Python-based Starland RAT and a bespoke PowerShell C2 implant (WLDR), resolving fallback C2 through a Polygon blockchain dead-drop",
+  "protected": false,
+  "publish_timestamp": "1784262900",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784262900",
+  "uuid": "b81a3d57-23b5-51a1-9c3c-8027ce0ec1d3"
+ }
+}

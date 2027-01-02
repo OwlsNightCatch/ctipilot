@@ -1,0 +1,191 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9caaaee4-12d4-5ce5-b2f8-f6ae67fd4d54",
+    "value": "Copy Fail turns an unprivileged Linux shell into root with one portable script; CISA lists it as exploited\n\nCVE-2026-31431 (Copy Fail, CVSS 7.8) lets an unprivileged local user make a controlled 4-byte write into the page cache through the kernel's AF_ALG crypto socket interface and splice(), corrupting a setuid binary to gain root. Xint published a portable exploit on 2026-04-29 that works unchanged on Ubuntu, Amazon Linux, RHEL and SUSE; CISA added the flaw to its KEV catalog on 2026-05-01. Until a fixed kernel is installed, blacklisting the algif_aead module blocks it where the module is loadable; on RHEL it is built into the kernel, and Red Hat gives a boot argument that blocks it instead."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b95976bf-c4f0-5051-8862-1f5b13b75ea2",
+    "value": "Any Linux host where an attacker can run code as an unprivileged local user, including inside a container sharing the host kernel, on a kernel without the fix ([Xint, 2026-04-29](https://xint.io/blog/copy-fail-linux-distributions))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "04ddd3f5-2475-5a7f-8770-1dae840dac31",
+    "value": "File-integrity tools comparing on-disk checksums miss the corruption, because the on-disk file is unchanged and only the page cache is modified ([Xint, 2026-04-29](https://xint.io/blog/copy-fail-linux-distributions)). The escalation shows up as an unprivileged process opening AF_ALG sockets and calling `splice()`, followed by a setuid binary such as `su` granting root without a matching authentication event; after patching, look back for root shells spawned from `su` by unexpected accounts since late April ([Xint, 2026-04-29](https://xint.io/blog/copy-fail-linux-distributions)) ([Microsoft Security Blog, 2026-05-08](https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "27ba68cd-c638-5eb5-8129-473a2cf504ee",
+    "value": "A public, distribution-portable root exploit for local users puts every multi-user, container or web-facing Linux host on the patch-now list; where a fixed kernel cannot be deployed immediately, blocking AF_ALG socket creation with seccomp or blacklisting `algif_aead` closes the path ([Xint, 2026-04-29](https://xint.io/blog/copy-fail-linux-distributions)). On RHEL the module is built into the kernel and cannot be blocklisted, so Red Hat gives the boot argument `initcall_blacklist=algif_aead_init` instead, warning that it may affect the performance of functionality that uses kernel cryptographic functions ([Red Hat RHSB-2026-002](https://access.redhat.com/security/vulnerabilities/RHSB-2026-002))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "4fd06f86-12b7-5ddc-a914-69d61a0d62b2",
+    "value": "CVE-2026-31431"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "64f312dd-a3fa-5855-a035-acea743f921e",
+    "value": "https://ctipilot.ch/entries/2026-05-09/cve-2026-31431-copy-fail-cisa-kev-deadline-2026-05-15-approa/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Xint (Theori) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0a1dff81-ad83-5a6f-a544-a17537bd17ae",
+    "value": "https://xint.io/blog/copy-fail-linux-distributions"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-EU (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "23325629-e777-5098-b6bd-91e7b9f40952",
+    "value": "https://cert.europa.eu/publications/security-advisories/2026-005/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7b5a97e9-42e6-555d-96a5-1c3ebaeabc4f",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ubuntu (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "194055c1-1c8a-53c7-a8b4-8aa8f34f715f",
+    "value": "https://ubuntu.com/security/CVE-2026-31431"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aabfa68b-38fb-50d1-8c79-056625f0f4d0",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat RHSB-2026-002 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f11ede37-064a-53fe-b264-d166ebddf960",
+    "value": "https://access.redhat.com/security/vulnerabilities/RHSB-2026-002"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-31431 Copy Fail: Linux kernel AF_ALG page-cache write gives any local user root on mainstream distributions, public exploit, CISA KEV-listed (CVSS 7.8)",
+  "protected": false,
+  "publish_timestamp": "1792584504",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792584504",
+  "uuid": "9957c997-a176-51bb-9c8e-8c1faf2c901e"
+ }
+}

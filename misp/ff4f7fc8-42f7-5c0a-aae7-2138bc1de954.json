@@ -1,0 +1,274 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9cded440-9048-57bb-8c2b-b5ab71feb1f5",
+    "value": "Kaspersky documents a previously undocumented CoolClient rootkit driver, deployed only once the implant already holds SCM access and SeTcbPrivilege\n\nKaspersky's GReAT team published on 2026-08-14 a new CoolClient backdoor variant, attributed to the actor it tracks as HoneyMyte and also known as Mustang Panda, that installs a signed kernel-mode driver as a Windows service. The driver hides processes, files, registry keys and (distinctively) strips the implant's own C2 addresses from the network information Windows returns to user-mode tools. It is deployed only where the implant already holds Service Control Manager access and SeTcbPrivilege, and follows a PlugX foothold."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d525904d-7ac9-5989-8e39-9195fbc9cf84",
+    "value": "Legitimate third-party software loads signed kernel drivers routinely, so a driver load is not by itself the signal. The discriminators here are the certificate and the callback pattern: a driver whose signing certificate expired more than a decade before the load, registering object-handle callbacks, a filesystem minifilter and a registry callback in close succession shortly after a newly installed service appeared, is not an ordinary endpoint agent. On the user-mode side, a Sangfor-branded executable or one named for Windows Defender running from a directory that is not the genuine Defender path (particularly where Defender exclusions were added for that same path moments earlier) is the pre-escalation shape, and it is visible before the kernel component ever loads."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "85488692-57d9-5fa5-9386-a74179b55073",
+    "value": "The escalation gate is the leverage. This rootkit only lands where the implant has already reached Service Control Manager access and `SeTcbPrivilege`, which means the controls that keep ordinary users off local administrator rights are also what keeps this capability out of the kernel, and where they fail, everything downstream becomes invisible to the tools a responder would normally reach for first. Practically, that argues for collecting driver-load and kernel-callback-registration telemetry centrally, because a host that can hide its own C2 connections cannot hide the moment it loaded the driver that lets it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "10d23b29-c534-5c7a-8aee-732e1fb0fe9c",
+    "value": "https://ctipilot.ch/entries/2026-08-15/mustang-panda-coolclient-signed-kernel-driver-rootkit/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (GReAT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a051efa7-0ce1-5443-9363-83299b418478",
+    "value": "https://securelist.com/honeymyte-coolclient-driver-rootkit/121028/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e230630c-853f-5dfd-a034-83a48d7dd581",
+    "value": "https://thehackernews.com/2026/08/mustang-panda-adds-signed-windows.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "IBM X-Force (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787294100",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "786e9560-27b9-5406-bbad-0bc1180de2eb",
+    "value": "https://www.ibm.com/think/x-force/trapping-a-mustang-panda"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Rootkit - T1014\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Owner/User Discovery - T1033\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Network Connections Discovery - T1049\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Injection - T1055\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Modify Registry - T1112\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bypass User Account Control - T1548.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Code Signing - T1553.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Attachment - T1566.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Mustang Panda\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"Claimloader\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"CoolClient\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"Havencode\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"PlugX\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"ToneShell\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-15",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Mustang Panda's CoolClient backdoor gains a kernel driver signed with a 2013 certificate that expired in 2014, and it hides the malware's own C2 traffic by hooking the driver Windows uses to report network state",
+  "protected": false,
+  "publish_timestamp": "1787294100",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1787294100",
+  "uuid": "ff4f7fc8-42f7-5c0a-aae7-2138bc1de954"
+ }
+}

@@ -1,0 +1,202 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b92576df-6ae1-5627-9433-6fe21b5de1c3",
+    "value": "Qilin's October build spreads through vCenter and ESXi, reboots into Safe Mode and prints notes on office printers\n\nSeqrite compares a March 2026 and an October 2026 Qilin (Agenda) sample and reports that the newer build embeds a PowerShell engine that logs in to vCenter, disables HA and DRS and pushes Linux payloads to ESXi hosts over SSH, shuts down the processes that lock files through the Windows Restart Manager instead of brute-force termination, sets a Safe Mode reboot so EDR drivers do not load, and sends ransom notes to TCP 9100 on local subnets. It is a vendor analysis of two samples with no incident confirmation."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "647d5eda-f885-5874-9f25-d42f05048863",
+    "value": "Windows estates with a vCenter and ESXi hosts that a domain-joined host can reach over the network and SSH, since the spreading engine needs a vCenter login and SSH to the hosts; Seqrite names no initial-access route."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3d532cbc-313e-5fac-bffb-72048627c150",
+    "value": "In vCenter audit events, HA or DRS being disabled on a cluster followed by SSH sessions to ESXi hosts and esxcli activity; in process-creation and registry telemetry, bcdedit setting a Safe Mode boot and a Winlogon AutoAdminLogon change outside a change window, DISM installing the RSAT Active Directory component on a host that never had it, and rstrtmgr.dll loaded by a process that is not an installer; in network telemetry, one host sending to TCP 9100 on many hosts of a subnet; and an executable named resmon.exe outside System32 ([Seqrite Labs, 2026-11-03](https://www.seqrite.com/blog/the-evolution-of-qilin-agenda-a-comparative-reverse-engineering-analysis-of-qilin-agenda-ransomware-across-2026/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9ffb9adc-6015-5ab8-a257-a286e4ae66f7",
+    "value": "The Restart Manager and a DISM-installed RSAT component are normal in patching and administration, so each is weak alone; the combination with the print fan-out, the Safe Mode change and the vCenter actions is the signal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "68601173-d5c0-53a9-b4b0-92ef7ed987f2",
+    "value": "Treat HA or DRS being turned off in vCenter, followed by SSH sessions to ESXi hosts, as an incident, and alert on a Safe Mode boot configured by bcdedit outside change windows, which Seqrite names as a detection point ([Seqrite Labs, 2026-11-03](https://www.seqrite.com/blog/the-evolution-of-qilin-agenda-a-comparative-reverse-engineering-analysis-of-qilin-agenda-ransomware-across-2026/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b51284e4-faa2-58cf-947f-fec41d14f948",
+    "value": "https://ctipilot.ch/entries/2026-11-06/qilin-october-2026-build-vcenter-esxi-safe-mode-printers/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Seqrite Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793937000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0f950515-b7c6-52f7-8663-3f65e8d385d2",
+    "value": "https://www.seqrite.com/blog/the-evolution-of-qilin-agenda-a-comparative-reverse-engineering-analysis-of-qilin-agenda-ransomware-across-2026/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"3\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote System Discovery - T1018\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SMB/Windows Admin Shares - T1021.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH - T1021.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Invalid Code Signature - T1036.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Stop - T1489\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Execution - T1569.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Lateral Tool Transfer - T1570\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Safe Mode Boot - T1688\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Qilin\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Seqrite: reverse engineering of two Qilin builds shows the October 2026 variant adding a vCenter and ESXi spreading engine, Restart Manager lock release, a Safe Mode reboot loop and ransom notes printed to office printers",
+  "protected": false,
+  "publish_timestamp": "1793937000",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1793937000",
+  "uuid": "7beef061-8fda-5cef-b3d7-7269ebbd3edc"
+ }
+}

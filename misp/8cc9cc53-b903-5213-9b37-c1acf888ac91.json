@@ -1,0 +1,233 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798706028",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c8d342e9-f1cb-5f30-8c85-db88663c8e9f",
+    "value": "A hack-for-hire group hit 15+ government webmail tenants with one script tag, then escaped the browser via a fake Edge helper\n\nSymantec investigated Jewelbug, a China-based hack-for-hire group that runs government espionage and cryptocurrency fraud from one control panel. It compromised a shared web-hosting platform run by a state telecommunications provider and added one script tag to the common webmail template, a watering hole on more than 15 government tenants at once. Victims who took the fake Adobe Flash lure received the Antino backdoor, which side-loads a malicious \"PDF Viewer\" extension and registers a native-messaging host under a name that imitates Microsoft Edge. That host turns browser access into command execution."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798706028",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "29d1e401-6a3f-5051-9315-7978135756ae",
+    "value": "A native-messaging host registered under `HKCU\\SOFTWARE\\<browser>\\NativeMessagingHosts\\<reverse-domain-name>` is normal on its own, legitimate password managers, document viewers and enterprise agents use this exact mechanism. Three discriminators separate this from that baseline, and they derive from the mechanics the source describes rather than from any indicator: a host name asserting a Microsoft identity while being written per-user under `HKCU` by a downloaded executable, where a genuine Microsoft browser component arrives through a signed machine-wide installer; the command interpreter appearing with a native-messaging host executable as its parent, a process-lineage pair that legitimate browser-helper traffic does not produce; and an extension whose manifest requests native messaging together with debugger access, web-request interception and all-sites cookie access, a permission combination a document reader has no use for. The extension side-loads into the browser profile rather than arriving from a store, so an extension inventory built only from store IDs will not see it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798706028",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2f967774-0efa-5a71-b387-5db2737c6cc4",
+    "value": "The transferable exposure is architectural, not geographic. Any administration that concentrates several independent bodies onto one shared webmail or portal platform has created a single template whose write access is worth more than any one tenant; the Swiss cantonal and communal model of shared e-government hosting has exactly this shape. Two controls follow directly from the mechanics: treat write access to a shared front-end template as a tier-zero privilege with change review and file-integrity monitoring on the template itself, since one `<script>` line in the shared template reached every tenant here, and watch the hosting administrators' accounts, whose stolen credentials gave the group that write access; and inventory native-messaging host registrations across the managed browser estate, because that registry key is the documented seam between a browser extension and the operating system, and nothing about the browser's own sandbox constrains what the helper on the other side of it does."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798706028",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3a033ab1-cdbf-594b-9309-8d1cfeee7fa8",
+    "value": "https://ctipilot.ch/entries/2026-08-16/jewelbug-pdf-viewer-extension-native-messaging-webmail-hole/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Symantec Threat Hunter Team (Broadcom) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798706028",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "021bdf7e-ab4e-5dfd-90ba-381af1d55e89",
+    "value": "https://www.security.com/threat-intelligence/jewelbug-crypto-fraud-espionage"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798706028",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "93d9b8c0-9b0b-5f52-bf62-825c042920b6",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-breach-govt-webmail-while-running-parallel-crypto-fraud/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Rootkit - T1014\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Portal Capture - T1056.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dead Drop Resolver - T1102.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Screen Capture - T1113\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clipboard Data - T1115\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Browser Extensions - T1176.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Browser Session Hijacking - T1185\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Compromise - T1189\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Pluggable Authentication Modules - T1556.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Jewelbug\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"Antino\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"ClientKing\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"PDF Viewer (Jewelbug browser extension)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"XG-Web\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-16",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Jewelbug: one script tag in shared government webmail reached 15+ tenants, and a browser extension escaped the sandbox through native messaging",
+  "protected": false,
+  "publish_timestamp": "1798706028",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1798706028",
+  "uuid": "8cc9cc53-b903-5213-9b37-c1acf888ac91"
+ }
+}

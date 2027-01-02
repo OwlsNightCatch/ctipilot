@@ -1,0 +1,314 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3874b6d3-f3e4-59f1-992d-e8510ea7ab0b",
+    "value": "The fake-CAPTCHA lure now targets a console that can run multi-line scripts, not the one-line Run box\n\nMicrosoft Threat Intelligence documents TerminalFix, a ClickFix variant that tricks users into pasting a malicious command into Windows Terminal or PowerShell via a fake Cloudflare CAPTCHA overlay, then runs a multi-stage chain of DLL sideloading, PNG-steganography payload delivery, domain reconnaissance and a custom Python reverse-tunnel implant that gives the attacker persistent SOCKS-style proxy access into the victim's internal network. Sophos reports the campaign running since March, with TerminalFix lures from late May and 19 pairings of a legitimate executable and a malicious DLL, so a detection keyed to one file name misses most of it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3401df72-f05c-55a7-b909-88b6a27c3a4e",
+    "value": "Legitimate `LockScreenContentServer.exe` only ever runs from `C:\\Windows\\SystemApps`; the same binary name executing from `ProgramData` or a user-writable temp path, with a co-located `dui70.dll` bearing a forged future timestamp, is the discriminator: a benign lock-screen component never side-loads from an application directory. Sophos lists the other pairings as the same DLL sideloading technique ([Sophos X-Ops, 2026-09-30](https://www.sophos.com/en-us/blog/terminalfix-and-lorem-ipsum-loader-enable-covert-tunneling)), so the discriminator generalises beyond the executable's name: a DLL named like a Windows component, such as `dui70.dll`, `faultrep.dll`, `sspicli.dll` or `secur32.dll` in Sophos's table, loading from the executable's own directory instead of System32. Restrict PowerShell execution for standard users via AppLocker or Application Control, enable PowerShell script-block logging, and train users to recognise that a legitimate CAPTCHA never asks them to paste a command into a terminal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0c839905-a6b4-5fc2-be6a-7248a4f39a5a",
+    "value": "Any host found running `LockScreenContentServer.exe` from a path other than `C:\\Windows\\SystemApps` has been compromised by this technique and must be treated as a network pivot point; prioritise credential rotation for anything reachable from that host, including domain admin accounts if it was domain-joined. That file name is one of 19 pairings of a legitimate executable and a malicious DLL that Sophos lists for the same campaign ([Sophos X-Ops, 2026-09-30](https://www.sophos.com/en-us/blog/terminalfix-and-lorem-ipsum-loader-enable-covert-tunneling)), so detections should look for any legitimate executable loading a planted DLL, as in this chain, and not only this file name. Detection concepts: process-creation telemetry for `LockScreenContentServer.exe` executing from a non-standard directory and immediately loading `dui70.dll` from that same directory, and the same pattern for the other pairings Sophos lists; PowerShell logs showing a `cmd.exe`/`LockScreenContentServer.exe` chain launched from a `ProgramData` path shortly after clipboard-paste activity into Terminal or PowerShell; process lineage showing `pythonw.exe` or `python.exe` invoking a script with `client.py` and `--uuid` arguments with no visible console window; and outbound TLS-443 connections from an otherwise-idle host that establish a WebSocket upgrade and sustain long-lived, low-and-slow traffic patterns rather than a normal page-load profile."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4494948d-b481-544e-9f0c-274d68081b93",
+    "value": "https://ctipilot.ch/entries/2026-08-31/microsoft-terminalfix-clickfix-reverse-tunnel-campaign/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5a03fd8-b9b8-5360-b74c-81dcb2eebb5f",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI (Bundesamt für Sicherheit in der Informationstechnik), BITS-2026-287419-1032, v1.0 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b601abdc-89d9-5e46-87da-ca005b93eaa7",
+    "value": "https://www.bsi.bund.de/SharedDocs/Cybersicherheitswarnungen/DE/2026/2026-287419-1032.pdf?__blob=publicationFile"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (Nico Ernst) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "faa08c4c-5355-53d4-988d-d0f83534225e",
+    "value": "https://www.heise.de/news/BSI-erklaert-ersten-Angriffsvektor-auf-Berliner-Behoerden-11444072.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sophos X-Ops (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ce572ab9-1e46-51dd-9bfd-b76a1fd1c6ec",
+    "value": "https://www.sophos.com/en-us/blog/terminalfix-and-lorem-ipsum-loader-enable-covert-tunneling"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI (Mastodon) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791174840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "73500263-f273-5c85-b7ab-f35d3549bd7a",
+    "value": "https://social.bund.de/@bsi/117212729947889443"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steganography - T1001.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote System Discovery - T1018\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steganography - T1027.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Encrypted/Encoded File - T1027.013\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Groups - T1069.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1087.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dead Drop Resolver - T1102.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Compromise - T1189\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Copy and Paste - T1204.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Trust Discovery - T1482\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hidden Files and Directories - T1564.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Code Signing Certificates - T1588.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SEO Poisoning - T1608.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Rhysida\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"STAC4924\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"TerminalFix\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"LoremIpsumLoader\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-31",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "TerminalFix: a ClickFix variant that pastes into Terminal or PowerShell instead of Windows' Run dialog, then chains DLL sideloading, steganographic payload delivery and a custom reverse-tunnel implant",
+  "protected": false,
+  "publish_timestamp": "1791174840",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1791174840",
+  "uuid": "dbb4554e-fe26-5089-b119-adeb780ba187"
+ }
+}

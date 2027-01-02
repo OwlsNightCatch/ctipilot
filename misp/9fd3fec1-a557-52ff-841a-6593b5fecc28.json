@@ -1,0 +1,256 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2b2acf95-9e2b-584e-bd69-532589053e07",
+    "value": "Talos: Antino's traffic ends only at Microsoft's Graph and login endpoints, so network telemetry shows only Microsoft\n\nCisco Talos describes UAT-11587, a cluster it assesses with high confidence as China-nexus, active since September 2025 against government, justice, e-government and policy organizations in eight Asian countries, with about 350 compromised endpoints. Its Antino backdoor takes commands from an Outlook folder and uses OneDrive for heartbeats and file transfer through an Entra application, and the lures pass SPF but fail DMARC against a p=none domain."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2d507080-944c-5e5f-892c-b292adc20c28",
+    "value": "Mail recipients whose organization's domain publishes DMARC p=none (the policy that let the reviewed message through), and endpoints where `mshta.exe` and Windows Script Host can run; Talos names no European victim."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "935f8d7d-46cd-59b7-98c8-2aa6631a0ac6",
+    "value": "In process-creation telemetry, `mshta.exe` or `wscript.exe` loading the .NET runtime and assemblies into the script host itself or writing a three-file bundle to a staging directory, `GatherOsState.exe` loading an unexpected DLL from its own folder, and `sdiagnhost.exe -Embedding` running PowerShell that sets an HKCU Run value; in network telemetry (the Entra application, mailbox and OneDrive belong to the threat actor, so the victim tenant's audit logs will not show them), connections to `graph.microsoft.com` from processes that are not Microsoft 365 clients; in mail flow, DMARC-failing mail from p=none senders that was delivered, and protocol-relative links to `pages.dev` addresses ([Cisco Talos, 2026-09-30](https://blog.talosintelligence.com/china-nexus-uat-11587-targets-government-and-policy-organizations-across-asia-with-antino-backdoor/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d009b984-aa99-55b3-8926-f002963756db",
+    "value": "Microsoft Graph traffic and signed Windows ADK binaries are both normal; the signal is the combination of `GatherOsState.exe` running from a staging directory outside the Windows ADK install, beside an unexpected DLL and that process then holding Graph connections."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6d278519-f098-538b-9f06-d53dfeba76fb",
+    "value": "Network controls cannot separate this command channel from ordinary Microsoft 365 traffic, so hunt on the initiating process, and check whether your own domains publish DMARC p=none, the setting the spoofed lures relied on."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cda0d259-de1b-5ae0-b6dc-7775fb77a1e5",
+    "value": "https://ctipilot.ch/entries/2026-10-02/uat-11587-antino-microsoft-graph-c2-asian-governments/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "59a3e1ab-86ba-52c6-93cf-ab998eac3a43",
+    "value": "https://blog.talosintelligence.com/china-nexus-uat-11587-targets-government-and-policy-organizations-across-asia-with-antino-backdoor/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File and Directory Discovery - T1083\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Mshta - T1218.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Link - T1566.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Services - T1583.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Email Spoofing - T1684.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Jewelbug\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UAT-11587\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"Antino\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "UAT-11587: a China-nexus cluster spear-phishes Asian government and policy bodies with Antino, a Rust backdoor whose only command channel is Microsoft 365 through Microsoft Graph",
+  "protected": false,
+  "publish_timestamp": "1791726736",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791726736",
+  "uuid": "9fd3fec1-a557-52ff-841a-6593b5fecc28"
+ }
+}

@@ -1,0 +1,239 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793764500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "11c84ea4-6945-5dcb-a64f-eb468dfb5d1e",
+    "value": "Bitdefender: a 3AM affiliate joined a school estate's AD domains with new trusts after stealing Veeam credentials\n\nBitdefender MDR describes a September 2026 intrusion by a 3AM ransomware affiliate into a UK school estate that began as several unconnected Active Directory domains: a modified public Veeam script decrypted credentials stored on three backup servers, the attacker created two backdoor domain-administrator accounts, joined three domains with new two-way trusts within about three hours, tried to remove EDR agents (anti-tampering blocked it) and encrypted machines. Initial access is unknown, every attacker action Bitdefender saw came from an unmanaged internal host, and Bitdefender reads the 40 to 101 second retry cadence as a model-driven loop, flagged as its own interpretation; it says a new trust between domains is a rare change that is cheap to alert on."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793764500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ea7cd6c3-8d52-5b79-8731-838231b1e2ff",
+    "value": "A Windows estate that runs Veeam Backup & Replication and has several Active Directory domains or a flat network that an unmanaged internal host can reach; the unmanaged host is the gap, because it ran no agent and sat outside Bitdefender's visibility."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793764500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "17890f11-16ed-50c3-ab01-a2601a932686",
+    "value": "In directory-service change events, new trust relationships between domains, which Bitdefender calls a rare change that is cheap to alert on, and new domain-administrator group members; in backup-server logs, Veeam web-interface calls and credential-store reads from hosts that are not backup administrators'; in endpoint telemetry, saves of the SECURITY, SYSTEM or SAM registry hives by any process that is not a known backup or administration job, LSASS access, a Windows Defender exclusion for the temporary directory, and the same command re-issued with small edits at a steady cadence; across hosts, file contents staged into registry values, which Bitdefender calls an unusual channel and a strong indicator to hunt for, and sent out by HTTP POST to an internal host, and probe or confirmation artifacts such as a scheduled task named for the probe left on production hosts; in authentication logs, unmanaged hosts authenticating to domain controllers ([Bitdefender, 2026-11-03](https://businessinsights.bitdefender.com/3am-ransomware-hybrid-ai-attack))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793764500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7b444204-2d2d-5a04-87b6-74cac24476d8",
+    "value": "Alert on any new domain trust and on additions to the domain-administrator groups, alert on credential-reading access to backup-software databases and on saves of the SECURITY, SYSTEM or SAM hives outside known backup or administration jobs, put an endpoint agent on every machine because the staging host here was unmanaged, and limit remote execution and administrative shares to known management hosts ([Bitdefender, 2026-11-03](https://businessinsights.bitdefender.com/3am-ransomware-hybrid-ai-attack))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793764500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3d926d14-c5d1-577f-ba40-263ff660827d",
+    "value": "https://ctipilot.ch/entries/2026-11-04/threeam-uk-school-veeam-rogue-domain-admins-new-ad-trusts/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Bitdefender Business Insights (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793764500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "118e76ed-cbab-5d49-8961-3611a07a5643",
+    "value": "https://businessinsights.bitdefender.com/3am-ransomware-hybrid-ai-attack"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"LSASS Memory - T1003.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SMB/Windows Admin Shares - T1021.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerading - T1036\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Management Instrumentation - T1047\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Staged - T1074\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Discovery - T1087\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Modify Registry - T1112\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1136.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Trust Discovery - T1482\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trust Modification - T1484.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"UK school estate 3AM ransomware intrusion (September 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"3AM ransomware\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-04",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "3AM ransomware affiliate in a UK school estate: Bitdefender documents backup-credential theft, rogue domain admins and new two-way trusts between Active Directory domains, with a command-retry pattern it reads as a model-driven loop",
+  "protected": false,
+  "publish_timestamp": "1793764500",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1793764500",
+  "uuid": "e3235f3f-2d58-5339-876e-97562b748092"
+ }
+}

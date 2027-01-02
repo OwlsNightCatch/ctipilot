@@ -1,0 +1,250 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "49a919fd-ce59-5a72-a091-10f27427a8f0",
+    "value": "Huntress: a ChatGPT Custom GPT lure feeds a ClickFix chain that ends in a signed-host DLL sideload and a RAT\n\nHuntress describes a September 2026 campaign in which, in some incidents, a sponsored Google result for \"chatgpt\" opens an attacker-built Custom GPT on chatgpt.com, which sends the visitor to a Google Sites page showing a fake CAPTCHA and a ClickFix paste-and-run command. The command installs an MSI that starts a signed Canon application sideloading a malicious DLL, which unpacks a RAT with remote desktop, camera and microphone capture and DNS-over-HTTPS command resolution; Huntress has responded to at least 40 incidents from the Google Sites domain, two confirmed through a Custom GPT."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "71909dbe-af7e-5681-9918-772d175cf72b",
+    "value": "Any Windows endpoint whose user pastes the command; the chain uses no vulnerability, and staff who search for AI assistants are in scope."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3bea9092-18f3-57e2-b545-6cf86ca19cda",
+    "value": "Process-creation telemetry with parent lineage is the most reliable place. Look for PowerShell launching msiexec on a GUID-named MSI in the user temp folder with silent flags; a signed vendor binary started by msiexec from a fake product folder under the user profile; an unsigned DLL next to the signed executable; and an HKCU Run value and scheduled task sharing one name that return after deletion. In proxy and egress logs, look for a decimal-integer download host and, inferred from the RAT's DNS-over-HTTPS command resolution, DNS-over-HTTPS from a non-browser process. Detections keyed on the Canon or Stardock names will miss the next swap, because the behaviors have so far carried over and the names have not ([Huntress, 2026-09-28](https://www.huntress.com/blog/chatgpt-custom-gpts-clickfix-rat))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fb9dcca3-1e86-5b6b-9b0c-792cb6f4278f",
+    "value": "The signed Canon and Stardock host binaries are legitimate (Huntress: do not block globally); the discriminator is the same binary launched by msiexec from a fake product folder under the user profile, beside a same-named Run value and scheduled task that return when deleted ([Huntress, 2026-09-28](https://www.huntress.com/blog/chatgpt-custom-gpts-clickfix-rat))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "48249c22-ef12-5d43-af7a-a74a33c80557",
+    "value": "Add these process-lineage and persistence patterns as hunts or detections now, keyed on behavior, not on the Canon or Stardock names. On an endpoint that matches, kill the implant process before removing its Run value and scheduled task, or the script restores both ([Huntress, 2026-09-28](https://www.huntress.com/blog/chatgpt-custom-gpts-clickfix-rat))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "439db36c-b5af-54a3-856c-6da7514a21c4",
+    "value": "https://ctipilot.ch/entries/2026-10-04/chatgpt-custom-gpt-clickfix-sideloaded-in-memory-rat/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791088740",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fa4b1420-14bf-56a8-b335-ab6f996f6821",
+    "value": "https://www.huntress.com/blog/chatgpt-custom-gpts-clickfix-rat"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Screen Capture - T1113\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Audio Capture - T1123\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Video Capture - T1125\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Copy and Paste - T1204.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Msiexec - T1218.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Virtualization/Sandbox Evasion - T1497\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Mark-of-the-Web Bypass - T1553.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malvertising - T1583.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"ChatGPT Custom GPT ClickFix RAT campaign\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-04",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "A malicious ChatGPT Custom GPT sends users to a Google Sites ClickFix page that installs a sideloaded, in-memory RAT",
+  "protected": false,
+  "publish_timestamp": "1791088740",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791088740",
+  "uuid": "6e4458ae-9a1d-5188-be2d-74cc90eab16d"
+ }
+}

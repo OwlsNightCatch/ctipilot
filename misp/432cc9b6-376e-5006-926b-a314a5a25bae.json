@@ -1,0 +1,192 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ac26697c-0d0e-5842-bb9b-8d1fb91b2086",
+    "value": "Project Zero: one-bit change loads untrusted .NET assemblies past UMCI; fixed in October, PPL bypass expected to remain\n\nGoogle Project Zero's James Forshaw shows that .NET Framework 4 falls back to a flat, non-image mapping when an assembly's executable-image header flag is cleared, so protection code that expects to check the loaded image section never sees the load, and that the code-integrity policy check meant to stop the fallback passes on Windows 11 S Mode, letting an untrusted assembly run under User Mode Code Integrity. Microsoft fixed it as CVE-2026-108398 in October 2026 (Important, CVSS 3.1 8.8, publicly disclosed, not exploited); the same behaviour bypassed VirtualBox's Windows process hardening (CVE-2026-87268) and gives code execution as a protected process light, which Microsoft's servicing criteria treat as out of scope."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c35b3ce3-9d20-5e00-b65f-2ea7551be932",
+    "value": "Windows hosts that rely on App Control for Business or WDAC user-mode code integrity as an application-control boundary without Dynamic Code Security ([Project Zero, 2026-11-23](https://projectzero.google/2026/11/virtualbox-process-hardening.html)), and Windows hosts that run Oracle VM VirtualBox 7.2.16 or likely earlier builds ([Oracle, 2026-09-15](https://www.oracle.com/security-alerts/cspusep2026.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e00b3320-d214-5132-a5f6-824545f31f02",
+    "value": "The post says protection code that checks the loaded image section does not see this load ([Project Zero, 2026-11-23](https://projectzero.google/2026/11/virtualbox-process-hardening.html)); from that and the shown method, look at process creation of the .NET assembly-registration utilities with an unregister option against a file in a user-writable path, current-user COM registrations for the .NET runtime, .NET assembly loads with no matching image load, and managed assemblies whose COFF header lacks the executable-image bit."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1df69642-22a3-5e77-90c0-6763db8d2171",
+    "value": "Developers and installers run the registration utilities legitimately for their own signed COM assemblies from build or Program Files paths; the discriminators are an unsigned or modified assembly, a user-writable path and a current-user COM registration on a host enforcing user-mode code integrity."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fec5d55a-20a0-59a9-9f0d-bc46ebc8292a",
+    "value": "Confirm the October 2026 .NET Framework update (4.8.1 at build 4.8.9363.0, 4.8 at 4.8.4811.0, 4.6.2 to 4.7.2 at 4.7.4150.0) on every host that enforces user-mode code integrity ([Microsoft MSRC, 2026-10-13](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-108398)) and do not treat protected process light as a boundary against local code that can run .NET Framework 4 assemblies; Dynamic Code Security blocks the behaviour but is off by default, disables loading assemblies from byte arrays and can break applications ([Project Zero, 2026-11-23](https://projectzero.google/2026/11/virtualbox-process-hardening.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "456232de-e1ce-5c9e-be61-50da2e7644a4",
+    "value": "CVE-2026-108398"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "dc755c13-3659-54ef-9026-d31c8bbb181f",
+    "value": "CVE-2026-87268"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "daa02943-8c4f-536f-854b-e7b8a0361285",
+    "value": "https://ctipilot.ch/entries/2026-11-24/project-zero-net-code-integrity-bypass-cve-2026-108398/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Project Zero (James Forshaw) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d2d815da-0981-5968-a49b-65289ef4a894",
+    "value": "https://projectzero.google/2026/11/virtualbox-process-hardening.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft MSRC (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b24aa810-1f44-575b-a822-6fa6071a493e",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-108398"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Oracle (Critical Security Patch Update, September 2026) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795494800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "08da7d16-0cb4-56ec-9f79-29e48e18725b",
+    "value": "https://www.oracle.com/security-alerts/cspusep2026.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Regsvcs/Regasm - T1218.009\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Component Object Model Hijacking - T1546.015\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Project Zero: clearing one COFF header flag makes .NET Framework 4 load an untrusted assembly past Windows code-integrity checks (CVE-2026-108398, fixed 2026-10-13); the same behaviour defeated VirtualBox's Windows process hardening (CVE-2026-87268) and is expected to remain a protected-process bypass",
+  "protected": false,
+  "publish_timestamp": "1795494800",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795494800",
+  "uuid": "432cc9b6-376e-5006-926b-a314a5a25bae"
+ }
+}

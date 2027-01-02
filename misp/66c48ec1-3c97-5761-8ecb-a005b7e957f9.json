@@ -1,0 +1,220 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "db5cf9fc-4744-59cc-9eaf-087faa0aa824",
+    "value": "An espionage toolkit that only decrypts its final implant on the target machine, and talks C2 through the Telegram Bot API\n\nZscaler ThreatLabz documents a previously undocumented three-stage toolkit used against government entities, attributed with moderate-to-high confidence to an East-Asia-based actor. The chain is a hunt-relevant combination rather than a novel exploit: an ISO delivers a legitimate ASUSTek binary that side-loads a malicious DLL to execute under a trusted vendor executable; the TELESHIM backdoor persists via scheduled tasks and uses the Telegram Bot API for command-and-control so its traffic resolves to a mainstream service; and the final BINDCLOAK implant decrypts only with a key derived from the victim machine's volume serial number, so it will not run in a sandbox or on an analyst's copy."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d29bdcca-cf8a-5d17-811b-d75929f6c1a0",
+    "value": "The ASUSTek executable is a legitimate vendor file, and DLL side-loading of this kind produces process telemetry that looks legitimate, so the discriminators are location and provenance rather than the executable's identity. Look for that vendor executable running from a mounted-image path or a user-writable directory instead of its installed application tree, loading a same-directory DLL, on a host with no corresponding ASUS software installed; a scheduled task created shortly afterwards under that lineage raises it further. For the C2 leg, traffic to the Telegram Bot API from a server or from a workstation whose user has no Telegram client installed is the reviewable case; Telegram traffic from staff endpoints that legitimately run the app is noise, and the discriminator is the absence of the client, or a non-browser, non-Telegram process making the connection."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "08ba2901-2e84-5065-ab20-92835e6a9064",
+    "value": "The environmental-keying step is the one that changes a defender's workflow. A sample pulled from a targeted host will not execute in a sandbox or on an analyst workstation, so a \"nothing happened when we ran it\" result from dynamic analysis is not evidence of a benign file; the triage decision has to rest on the delivery chain and host artefacts rather than on detonation. For the other two links, the durable controls are boring and effective: treat ISO and other mountable container attachments as a delivery class in mail policy, since the ISO is what allows a legitimate vendor binary and its planted DLL to arrive together with the disk-image origin flag; and decide deliberately whether the Telegram Bot API endpoint is something the estate needs to reach, because it is an allowlisted-service C2 channel here rather than an anomalous destination."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8308bccf-180c-560a-9c13-7856c4008b58",
+    "value": "https://ctipilot.ch/entries/2026-07-26/teleshim-bindcloak-volume-serial-keying-government-espionage/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zscaler ThreatLabz (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "95629e9e-0aba-5d13-86bf-ea559012b4c2",
+    "value": "https://www.zscaler.com/blogs/security-research/targeted-attack-government-entities-middle-east-part-1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zscaler ThreatLabz (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c9da946a-fe6a-5c45-b026-ec1e33f17063",
+    "value": "https://www.zscaler.com/blogs/security-research/targeted-attack-government-entities-middle-east-part-2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky GReAT (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "17573716-782a-5314-9b2f-51909f130f27",
+    "value": "https://securelist.com/octlurk-silklurk-backdoors-central-asia/120840/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Discovery - T1057\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Application Layer Protocol - T1095\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Standard Encoding - T1132.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Token Impersonation/Theft - T1134.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Make and Impersonate Token - T1134.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Environmental Keying - T1480.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"BINDCLOAK\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"OctLurk\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"TELESHIM\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"MIXEDKEY\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-26",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "TELESHIM / MIXEDKEY / BINDCLOAK, DLL side-loading under a legitimate vendor binary, Telegram-API C2 and volume-serial environmental keying against government networks",
+  "protected": false,
+  "publish_timestamp": "1786337160",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786337160",
+  "uuid": "66c48ec1-3c97-5761-8ecb-a005b7e957f9"
+ }
+}

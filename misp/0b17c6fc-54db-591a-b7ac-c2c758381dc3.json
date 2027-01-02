@@ -1,0 +1,196 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "024ca28d-c3b5-50f5-ae78-8a793187baf1",
+    "value": "Kaspersky documents ValleyRAT distributed through a trojanized adware installer that disables Defender before loading the backdoor via DLL sideloading\n\nKaspersky's Securelist documents a ValleyRAT (Winos 4.0) distribution chain hidden inside a re-signed copy of QN Wallpaper, a genuine Chinese desktop-wallpaper adware tool. The installer disables Windows Defender via the registry before a signed process sideloads a malicious DLL that decrypts and launches the backdoor, which can optionally mark itself a critical process and inject a self-restoring watchdog into svchost. Kaspersky attributes the campaign to Silver Fox and separately recorded over 100,000 detections of ValleyRAT across all of 2026, concentrated in China and India."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f179ec47-4dc9-50ce-97d3-0c9135101388",
+    "value": "Genuine Chromium Embedded Framework processes (many legitimate desktop apps embed CEF) load `libcef.dll` from their own install directory and never inject code into `svchost` that toggles between no-access and executable memory states; that combination (a wallpaper or adware-class binary invoking CEF at all, paired with the `svchost` memory-protection change) is what separates this chain from ordinary CEF usage when that optional watchdog is present in the sample."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ce3ced73-52ec-55a4-af03-3f9f8c577fc7",
+    "value": "The reliable discriminator is not the DLL name but the behavioral pairing, where the malware's optional runtime protections are enabled. Process-creation telemetry showing a signed but uncommon binary (here, `QnWallpaper.exe`) loading a `libcef.dll` from a non-browser install path, combined, where the watchdog option is active, with a memory region inside `svchost.exe` that toggles from no-access to fully executable roughly a minute after code injection, is a strong signal with very low false-positive risk when it occurs; legitimate Chromium Embedded Framework consumers do not exhibit that memory-protection flip. A process that disables Windows Defender via the `DisableAntiSpyware` key is itself a strong indicator regardless of which optional protections happen to be enabled in that sample. Application allow-listing that blocks unmanaged desktop-customization and wallpaper utilities removes the delivery vector entirely, since the technique depends on the user being permitted to install arbitrary signed third-party software."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bdeb3b86-5c32-5edd-baf4-0326098bc721",
+    "value": "https://ctipilot.ch/entries/2026-09-01/valleyrat-winos4-qn-wallpaper-dll-sideload-defender-kill/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1b43f597-5a86-5538-9d92-82121f4d854e",
+    "value": "https://securelist.com/valleyrat-backdoor-adware/121175/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "401e6251-bcc7-5304-97f8-9c85495b0259",
+    "value": "https://thehackernews.com/2026/08/valleyrat-backdoor-hides-in-signed.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Risky Bulletin (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788235892",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "30144095-1225-5536-87ac-6f7f552ff409",
+    "value": "https://news.risky.biz/risky-bulletin-china-arrests-members-of-silver-fox-cybercrime-group/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Injection - T1055\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Hollowing - T1055.012\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Keylogging - T1056.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clipboard Data - T1115\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Software Discovery - T1518.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Silver Fox\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"ValleyRAT\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-01",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ValleyRAT (Winos 4.0) hides inside a re-signed Chinese wallpaper app: DLL sideloading, a self-restoring svchost injection, and a Windows Defender kill switch",
+  "protected": false,
+  "publish_timestamp": "1788235892",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1788235892",
+  "uuid": "0b17c6fc-54db-591a-b7ac-c2c758381dc3"
+ }
+}

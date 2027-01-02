@@ -1,0 +1,137 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784381400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "29630fa4-18f6-564d-9254-1f738d8aab4b",
+    "value": "The official Microsoft 365 integration for Moodle authenticated forged JWTs, knowing a user's email was enough for full site takeover; patch 4.5.6/5.0.5/5.1.1\n\nCVE-2026-54733 in local_o365, the official Microsoft 365 / Entra ID integration plugin for Moodle, lets an unauthenticated attacker forge a JWT for the Teams SSO endpoint sso_login.php: the code authenticated users from the token's upn claim without ever verifying the JWT signature, so knowing or enumerating any user's email address (an administrator's included) yields that user's session and \"effectively full site takeover\". Fixed in 4.5.6, 5.0.5 and 5.1.1; CVSS 4.0 9.3 (GitHub CNA); no exploitation reported. Relevant to the wider European public sector: Moodle is the dominant LMS across education and public-sector training. The fix shipped in April 2026 releases and the vendor advisory published 2026-07-06; BSI CERT-Bund surfaced it in-window (2026-07-16/17) and the daily fires swept BSI and passed over it, so it is recovered here."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784381400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "feb7a8a5-b479-58e2-8fa6-7e0707e65c7e",
+    "value": "This matters to the European education and public-sector-training estate, where Moodle paired with Microsoft 365 SSO is a default stack; the affected component is the bridge between the LMS and the institutional identity plane, and the bug converts email-address knowledge into admin capability on the LMS. Patch the plugin out of band of the normal Moodle release cadence (the fix is in the plugin, not Moodle core). Detection is workable because forged logins skip the real identity provider: in combined web and identity telemetry, a Moodle session established via `sso_login.php` for which Entra ID sign-in logs show **no corresponding token issuance** for that user at that time is the direct signal; retrospective hunting over that join since the plugin's installation window is the honest scope, since forgery leaves no IdP-side trace at all. Privilege changes, new enrolments, or web-service token creation by admin accounts shortly after such an orphan SSO login are the escalation markers."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784381400",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "bb0a09c8-7641-53ca-a0da-62a966167bf5",
+    "value": "CVE-2026-54733"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784381400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b1ccafca-662b-58b1-940a-2f7baa0401bf",
+    "value": "https://ctipilot.ch/entries/2026-07-18/moodle-local-o365-jwt-forgery-admin-takeover-cve-2026-54733/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft o365-moodle GitHub Security Advisory (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784381400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ce169958-dd3d-5360-8adc-680261ac58af",
+    "value": "https://github.com/microsoft/o365-moodle/security/advisories/GHSA-hqjh-93qv-47v5"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI CERT-Bund (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784381400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "17651988-ab8d-517a-829d-cdbe55900c1d",
+    "value": "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-2400"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Forge Web Credentials - T1606\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-18",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Moodle local_o365 plugin: unverified JWT signature on the Teams SSO endpoint lets anyone authenticate as any user (CVE-2026-54733)",
+  "protected": false,
+  "publish_timestamp": "1784381400",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784381400",
+  "uuid": "7f895385-3782-56d0-a6af-6792feefef50"
+ }
+}

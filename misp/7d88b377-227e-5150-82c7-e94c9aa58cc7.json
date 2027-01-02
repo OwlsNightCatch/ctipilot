@@ -1,0 +1,153 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d68e8937-ad86-57e2-9c23-1be4f8fc6a5f",
+    "value": "Cacti: login bypass creates admin accounts behind nginx without a file check; no patch as of 29 December\n\nBehind nginx with PHP-FPM and no file check, anyone can create a Cacti administrator account. No patched version is listed and public exploit code exists; add the nginx check now."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tasks",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dd741edf-b7f2-5ddb-9c41-36de0c635aaa",
+    "value": "1. Cacti behind nginx and PHP-FPM: add `if (!-f $document_root$fastcgi_script_name) { return 404; }` to every PHP location that lacks a file check (or set cgi.fix_pathinfo=0 for the pool after testing the other applications on it), then review all administrator accounts."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "69784e9b-1270-5368-9f8e-b99a0a02e564",
+    "value": "Cacti behind nginx with PHP-FPM where nginx does not check that the PHP file exists. That includes Rocky 9's packaged default server (the Fedora, CentOS Stream and Alma PHP packages ship the same text), nginx's published PHP example and a server set up by Cacti's nginx guide for Rocky 9/10. The EPEL package 1.2.30-2.el9 with its own nginx file is not exposed ([Cacti, 2026-12-27](https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a0b711d4-d322-5fc4-a197-a7bae42a630f",
+    "value": "Nginx access logs for requests with more than one PHP filename, such as an administrative script followed by `logout.php`, and a review of administrator accounts ([Field Effect, 2026-12-28](https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5dffcbd8-f873-5690-8e90-b47d951ad7a0",
+    "value": "Fixing nginx does not remove an account already created through the bypass, and the bypass also reads device SNMP community strings without creating any account, so where the pattern shows, rotate them ([Cacti, 2026-12-27](https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g), [Field Effect, 2026-12-28](https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fffcb381-7834-5e34-b9d9-d7ff51b6991e",
+    "value": "https://ctipilot.ch/entries/2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cacti project (GitHub advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5729a61-f2de-53fe-a5a7-d6005fc852c9",
+    "value": "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Field Effect (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798519080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "704d4b19-d93f-5a43-8c6c-8368941a4b09",
+    "value": "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Cacti 1.2.0 to 1.2.31 behind nginx with PHP-FPM and no file check: unauthenticated administrator creation, no fixed release (GHSA-qpc4-4j9q-wc9g)",
+  "protected": false,
+  "publish_timestamp": "1798519080",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1798519080",
+  "uuid": "7d88b377-227e-5150-82c7-e94c9aa58cc7"
+ }
+}

@@ -1,0 +1,293 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788755820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "22829795-ebfd-51fa-ac1e-bb388f0a9a73",
+    "value": "Rapid7 finds a DPRK-nexus implant that falsifies HAProxy's own traffic counters so its command-and-control never appears in the load balancer's own logs\n\nRapid7 Labs documents a previously undocumented Linux espionage toolkit against two South Korean media and automotive-sector organizations: a custom HAProxy filter (\"ted backdoor\") compiled directly into a recompiled HAProxy 2.8.12 binary that decrements the proxy's own live connection counters after every command-and-control exchange, paired with a companion RAT (curlRAT) built into trojanized replacements of crond, agetty, atd and polkitd. Attributed with medium confidence to a DPRK-nexus cluster via C2-infrastructure overlap with APT37."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788755820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "eadb8d99-e91e-59a5-9038-5bf1d506b922",
+    "value": "A legitimate in-house HAProxy Lua or filter module can also hook the HTTP parser and modify response bodies, so that alone is not the signal. The discriminating feature this mechanism supports is that no operationally normal filter module needs to actively decrement or zero HAProxy's own connection or traffic counters, any module observed doing so, rather than only reading them, warrants immediate investigation."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788755820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8b20dcc9-d1a1-5d44-811f-5e2a569f5658",
+    "value": "An internet-facing HAProxy (or comparable load-balancer/reverse-proxy) deployment's own logs and connection statistics cannot be trusted as a complete audit trail once an attacker has host-level code execution, verify binary integrity for edge daemons (`haproxy`, `crond`, `agetty`, `atd`, `polkitd`, `sshd`) against package-manager-recorded checksums from an out-of-band process, and correlate independently captured network telemetry (NetFlow, a downstream device's own access log) against the load balancer's self-reported counters: a gap where externally observed traffic volume exceeds what the proxy itself records is the core discriminator this technique defeats internally. Cross-check system-daemon binary modification times against the package manager's own install/update transaction history rather than against each other, since the technique deliberately timestomps the replacement to match a different system binary. A near-total absence of routine keywords (`cron`, `crond`, `wget`, `tmp`) across bash history and system logs on a host where such activity is normally routine is itself the anomaly this toolkit's log-scrubbing produces."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788755820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "593001c2-438f-5266-8363-790743b56ba2",
+    "value": "https://ctipilot.ch/entries/2026-09-07/rapid7-ted-backdoor-curlrat-dprk-haproxy/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788755820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "af83b9db-9ce4-5858-b30a-b74d95e53b74",
+    "value": "https://www.rapid7.com/blog/post/tr-dprk-apts-ted-backdoor-curlrat-target-south-korean-media-automotive-sectors/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788755820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a8d87651-23ec-594e-b378-afd4b3ab0dc9",
+    "value": "https://thehackernews.com/2026/09/new-ted-backdoor-hides-inside-victims.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Discovery - T1057\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Timestomp - T1070.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Service - T1102\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Native API - T1106\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Automated Collection - T1119\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Standard Encoding - T1132.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Browser Session Hijacking - T1185\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Execution Guardrails - T1480\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Checks - T1497.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Create or Modify System Process - T1543\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Abuse Elevation Control Mechanism - T1548\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Pluggable Authentication Modules - T1556.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Archive Collected Data - T1560\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dynamic Resolution - T1568\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dynamic Linker Hijacking - T1574.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Linux or Mac System Logs - T1685.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"ScarCruft\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"ted backdoor\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"curlRAT\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-07",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "\"ted backdoor\" and curlRAT, a DPRK-nexus actor recompiles a victim's own HAProxy source tree to hide C2 inside the load balancer's self-reported connection statistics",
+  "protected": false,
+  "publish_timestamp": "1788755820",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1788755820",
+  "uuid": "833986f8-d515-57e3-9966-5dcc426162a9"
+ }
+}

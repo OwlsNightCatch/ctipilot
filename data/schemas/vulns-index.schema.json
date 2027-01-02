@@ -1,0 +1,364 @@
+{
+ "$id": "https://ctipilot.ch/data/schemas/vulns-index.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "data/vulns/index.json",
+ "description": "The index of the CVE rows and of their facts: computed from public records, not reviewed. parts[] and facts_parts[] name the files beside this one, each with the size and the sha256 of its bytes.",
+ "type": "object",
+ "required": [
+  "_comment",
+  "schema",
+  "built",
+  "today",
+  "days",
+  "rows_since",
+  "facts_since",
+  "facts_parts",
+  "facts_unread",
+  "coverage",
+  "status",
+  "last_read",
+  "unread_sources",
+  "sources",
+  "holes",
+  "rules",
+  "families",
+  "vendor_run",
+  "totals",
+  "counts",
+  "parts",
+  "words"
+ ],
+ "properties": {
+  "_comment": {
+   "type": "string"
+  },
+  "schema": {
+   "const": 1
+  },
+  "built": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+  },
+  "today": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "days": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "rows_since": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+   "description": "The day of the first day part, null without one."
+  },
+  "facts_since": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+   "description": "The first day on which a row with a facts line was written, null while there is none. A day of writing, not of publication."
+  },
+  "facts_unread": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Lines and files of facts that this build left out because they could not be read."
+  },
+  "facts_parts": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/facts_part"
+   }
+  },
+  "coverage": {
+   "$ref": "#/$defs/coverage"
+  },
+  "status": {
+   "type": "string"
+  },
+  "last_read": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "unread_sources": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "gives",
+     "read_at",
+     "ok",
+     "missed"
+    ],
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "gives": {
+      "type": "string"
+     },
+     "read_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "missed": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "holes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "rules": {
+   "type": "object",
+   "required": [
+    "lead",
+    "entry",
+    "list"
+   ],
+   "properties": {
+    "lead": {
+     "type": "string"
+    },
+    "entry": {
+     "type": "string"
+    },
+    "list": {
+     "type": "array"
+    }
+   }
+  },
+  "families": {
+   "type": "array"
+  },
+  "vendor_run": {
+   "type": "array"
+  },
+  "totals": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "counts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "day"
+    ],
+    "properties": {
+     "day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    }
+   }
+  },
+  "parts": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/part"
+   }
+  },
+  "words": {
+   "type": "object"
+  }
+ },
+ "$defs": {
+  "part": {
+   "type": "object",
+   "required": [
+    "file",
+    "kind",
+    "bytes",
+    "sha256",
+    "damaged",
+    "day",
+    "rows"
+   ],
+   "properties": {
+    "file": {
+     "type": "string",
+     "pattern": "^(decided|on-file|older|day/\\d{4}-\\d{2}-\\d{2})(-\\d+)?\\.json$"
+    },
+    "kind": {
+     "enum": [
+      "decided",
+      "on-file",
+      "older",
+      "day"
+     ]
+    },
+    "day": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "rows": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "damaged": {
+     "type": "boolean",
+     "description": "true: a line of this day's rows could not be read."
+    }
+   }
+  },
+  "facts_part": {
+   "type": "object",
+   "required": [
+    "file",
+    "kind",
+    "bytes",
+    "sha256",
+    "damaged",
+    "pub",
+    "lines",
+    "rows_listed",
+    "unread"
+   ],
+   "properties": {
+    "file": {
+     "type": "string",
+     "pattern": "^facts/(day/\\d{4}-\\d{2}-\\d{2}|older/\\d{4}-\\d{2})(-\\d+)?\\.json$"
+    },
+    "kind": {
+     "enum": [
+      "day",
+      "older"
+     ]
+    },
+    "pub": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+    },
+    "lines": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "rows_listed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "unread": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "How many lines of this part are on file and could not be read. The part names their ids in unread[]."
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "damaged": {
+     "type": "boolean",
+     "description": "true: a line or a file of the store that belongs to this part was left out and nobody could read its id, so unread[] does not name it. A CVE of that time may have facts that are not here."
+    }
+   }
+  },
+  "coverage": {
+   "type": "object",
+   "required": [
+    "computed",
+    "reviewed",
+    "sources",
+    "rows_from",
+    "row_absent",
+    "facts_absent",
+    "facts_on_site",
+    "facts_complete_from",
+    "facts_store",
+    "text"
+   ],
+   "properties": {
+    "computed": {
+     "const": true
+    },
+    "reviewed": {
+     "const": false
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "rows_from": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "row_absent": {
+     "const": "no statement"
+    },
+    "facts_absent": {
+     "const": "no statement"
+    },
+    "facts_on_site": {
+     "enum": [
+      "listed",
+      "all"
+     ]
+    },
+    "facts_complete_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "description": "A day of publication: from it on, this site holds the facts line of every CVE that has one. null with all, and while the store is empty."
+    },
+    "facts_store": {
+     "type": "string",
+     "description": "The folder of the repository that holds every facts line."
+    },
+    "text": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

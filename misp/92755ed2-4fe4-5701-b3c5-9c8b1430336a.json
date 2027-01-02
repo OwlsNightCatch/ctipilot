@@ -1,0 +1,186 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ed0b5262-149a-5955-a565-520a582709da",
+    "value": "Project Zero details a reusable Windows privilege-escalation technique and a hunting method for finding it elsewhere\n\nGoogle Project Zero researcher James Forshaw published a working local privilege-escalation exploit for CVE-2026-66804 (CVSS 7.8), fixed in Microsoft's August 2026 Patch Tuesday and not reported exploited in the wild. The bug is an incomplete fix of an earlier flaw (CVE-2026-50343, \"Dark Elevator\"): a machine-wide COM class registration points to a DLL under a world-writable ProgramData path, and Forshaw shows how COM's custom-marshaling mechanism lets an unprivileged user force a SYSTEM-context COM server to load a planted DLL from that path. He also publishes a general PowerShell method for finding other, still-undiscovered dangling COM registrations on any Windows estate."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "26f4741a-6bf5-5ebe-b24f-66c10260cf66",
+    "value": "A SYSTEM-context COM host loading a DLL from a user-writable path such as `%ProgramData%\\<vendor>\\` is the sharpest single signal in image-load or process-creation telemetry; correlate it with a preceding scheduled-task-start event for a task startable by a non-admin account, followed within seconds by an out-of-process COM activation into that same host."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8b6d3f53-fc29-5b04-bcd7-0ff161d6c7a9",
+    "value": "Legitimate installers and update agents also write to ProgramData and start scheduled tasks; the discriminator is the specific sequence (a non-admin-startable scheduled task immediately followed by out-of-process COM activation into an already-running, unrelated SYSTEM service, plus a SYSTEM process loading a DLL with no corresponding installed application) which routine software activity does not produce."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a2193632-5759-54a9-b04e-0edb61e89e07",
+    "value": "Apply the August 2026 cumulative update if not already installed; as a reusable defense-in-depth measure, run Forshaw's published enumeration method against the machine hive to find other COM classes whose registered DLL cannot be resolved, and either remove the dangling registration or lock down write access to the target path; on privileged COM servers an organization runs itself, enable the corresponding strong-unmarshaling-policy protections to block custom-marshal abuse generally."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "8411da37-f8cd-5991-9105-e0da31b91689",
+    "value": "CVE-2026-66804"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "3b7602f4-8e2a-5c7d-9a0f-1e60d2c38bf6",
+    "value": "CVE-2026-50343"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "091935d7-3804-5459-bb04-b81f1bc350bf",
+    "value": "https://ctipilot.ch/entries/2026-09-22/cve-2026-66804-windows-dangling-com-privesc/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Project Zero (James Forshaw) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e392c78d-6dc3-5e9d-98d4-735e286e2ca4",
+    "value": "https://projectzero.google/2026/09/windows-dangling-com.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Response Center (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "475dd9b2-1bed-5fe5-a4c3-e9620b0b2ee0",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-66804"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Response Center (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f8d698a4-b7ad-51d8-b96a-53bcd17a343c",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50343"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Calif (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790051700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cfe4ab26-f3d2-5837-8672-00143c59632a",
+    "value": "https://github.com/califio/publications/blob/main/MADBugs/windows-CVE-2026-50343/blog.md"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Component Object Model Hijacking - T1546.015\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-66804, Windows Cross Device Service: a dangling COM registration reaches SYSTEM privilege escalation, and Google Project Zero publishes a general method to hunt for others",
+  "protected": false,
+  "publish_timestamp": "1790051700",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1790051700",
+  "uuid": "92755ed2-4fe4-5701-b3c5-9c8b1430336a"
+ }
+}

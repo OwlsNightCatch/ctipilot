@@ -1,0 +1,186 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "06ca50fc-0ad8-556c-ae7f-2c22852c84d3",
+    "value": "Cinc and Chef Infra Server: forgeable password-reset links; upgrade Cinc or block the reset pages\n\nA default signing key in oc-id lets an unauthenticated attacker who reaches /id/ and knows a username and email set that user's password on Cinc and Chef Infra Server. Cinc 15.10.136 fixes it; Progress had no known fix on 29 December."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tasks",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f5984daf-db76-55c4-942f-a57bf2f3c128",
+    "value": "1. Upgrade Cinc Server to 15.10.136; on Progress Chef Infra Server, which had no known fix on 29 December, block /id/password-reset and /id/profile/email in nginx on every front end.\n2. On every Cinc or Chef server whose /id/ pages were reachable, once the block or upgrade is in place, rotate the oc-id secret_key_base, and Chef Supermarket's secret_key_base if a Supermarket signs users in through it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f06591cc-f378-526b-be2b-6b282a01e29e",
+    "value": "Cinc Server 14.14.1 through 15.10.127, unfixed later 15.x builds and unstable-channel 14.0.58 through 14.13.42; Progress Chef Infra Server 12.1.0 through 15.10.137, the newest 15.x Cinc checked; Cinc could not confirm how Progress packages from 15.10.96 are configured and did not assess Chef Automate ([Cinc Project, 2026-12-29](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/)). An oc-id `config/settings.yml` that prints `secret_key_base: CHANGE ME` uses the public default ([Ostorlab, 2026-12-30](https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html)). Chef Infra Server 15.x is end of life since 30 November 2026 ([Progress Chef, 2026-12-01](https://docs.chef.io/versions/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1617c199-c1af-5d53-89fd-e01363aa51fa",
+    "value": "- oc-id log on every front end, rotated files included: unexplained requests to `/id/password-reset`, `/id/profile/email` or `/id/profile/regen_key`. Logs rotate by size, so a clean log proves nothing.\n- `pivotal`: an unexplained email address or API key; a new install has one key, named `default` ([Cinc Project, 2026-12-29](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9ab409fc-5979-5d63-922d-9b1b7bb91756",
+    "value": "Users request resets too; the signal is a reset or email change nobody can account for."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c799c7be-3104-5e60-ae19-5a37a4e08aa7",
+    "value": "Neither the upgrade nor the block ends open sessions. Do not delete or replace `pivotal`'s key, which `cinc-server-ctl` signs in with; if its email address, password or key looks changed, write to Cinc before changing anything ([Cinc Project, 2026-12-29](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "2a56a473-4cc9-5eab-851c-4e8c7e45657a",
+    "value": "CVE-2026-160458"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "98d34e7c-307b-5270-a301-6fb4d6b98406",
+    "value": "https://ctipilot.ch/entries/2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cinc Project (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5d27f5e6-d1a2-58b1-b94a-2c48a69af1c9",
+    "value": "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ostorlab (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7dc68ac8-2c2b-5a2d-a9d5-a2f99cfa2889",
+    "value": "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Progress Chef (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798778160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ec53e95c-1ab1-51f2-886c-beb7fb9884c3",
+    "value": "https://docs.chef.io/versions/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Manipulation - T1098\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2027-01-01",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-160458, Cinc Server and Progress Chef Infra Server: password-reset links signed with a public default key (CVSS 9.8)",
+  "protected": false,
+  "publish_timestamp": "1798778160",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1798778160",
+  "uuid": "ae0a8135-9dcb-54cb-bf52-d7bac30c84ef"
+ }
+}

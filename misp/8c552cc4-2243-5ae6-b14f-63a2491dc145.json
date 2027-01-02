@@ -1,0 +1,238 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cb47ca04-c287-5816-aa3c-4518692cfb5a",
+    "value": "Rhysida crew's own files show data upload, Defender and Sophos killed, backups deleted, GPO launch\n\nA ransomware crew's own server files show an intrusion at a US car dealership group. The crew queued 807 GB for upload, killed Defender and Sophos, deleted backups and launched Rhysida through services and Group Policy."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fc4937ec-782e-5b3c-9de3-2995c1b399e5",
+    "value": "Windows domains where one account reaches servers, hypervisors and workstations. Tamper protection makes Defender ignore most of the crew's preference and policy changes; against its driver fallback, enable the vulnerable driver block list on servers too ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "bc1daa55-1bb5-5147-8dbb-6a1ede709609",
+    "value": "- Audit logs: a service install (System 7045, Security 4697) whose image path is `cmd.exe /c` running a batch file, followed by 7009 or 7000; 4698 for PowerShell tasks with `-ExecutionPolicy Bypass` from `C:\\ProgramData`; 5136 on `gPCMachineExtensionNames` ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain)).\n- Process creation: `ssh.exe` started by PowerShell under SYSTEM on a domain controller; any binary run with `-d <path> -sr -nobg`, reported options of Rhysida's encryptor ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain)).\n- Network telemetry: `curl.exe` on a server sending PUT requests to `*.blob.core.windows.net` with `comp=block`, for hours ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain)).\n- Registry: `DisableAntiSpyware`, `DisableRealtimeMonitoring` or `DisableBehaviorMonitoring` set under `HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender` (the last two in `Real-Time Protection`), whatever sets them ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain)).\n- Audit logs: a new kernel-driver service (System 7045) or a driver load (Sysmon event 6) from `C:\\Windows\\Temp` or another user-writable path ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3084b59e-5951-5d57-a4f4-cce1ef85612e",
+    "value": "An outbound SSH client on a domain controller has no normal cause, and Defender Operational event 5013 (tamper protection blocked a change) on a server means someone is trying to change protected settings ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f05df15a-c05c-5210-ba7b-5e9ce96b3ac3",
+    "value": "Where this chain is found, reset the used account first, rotate `krbtgt` twice (replicating between), then reset every privileged and service account; remove the proxy and tunnel tasks and any planted startup script, bumping the policy version before any reboot ([Lupovis, 2027-01-01](https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d4e13b40-0740-5660-aae2-fdd82388302d",
+    "value": "https://ctipilot.ch/entries/2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Lupovis (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798864743",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c316236d-b5ba-503b-adf0-06a44b64e16f",
+    "value": "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Account Manager - T1003.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DCSync - T1003.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SMB/Windows Admin Shares - T1021.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Accounts - T1078.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Internal Proxy - T1090.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Group Policy Modification - T1484.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Stop - T1489\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Software Discovery - T1518.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration to Cloud Storage - T1567.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Execution - T1569.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Rhysida\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2027-01-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Lupovis: a crew's server files show a domain-admin-to-Rhysida intrusion with data upload, deleted backups and GPO launch",
+  "protected": false,
+  "publish_timestamp": "1798864743",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1798864743",
+  "uuid": "8c552cc4-2243-5ae6-b14f-63a2491dc145"
+ }
+}

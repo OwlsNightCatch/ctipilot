@@ -1,0 +1,114 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795236600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6b7bd69a-ca48-5b25-b428-2f05b1f0ab22",
+    "value": "Arctic Wolf: a cleared Windows event log keeps earlier records in its first EVTX chunk; carve it\n\nArctic Wolf incident responders report that clearing a Windows event log truncates the EVTX file after the first 64 KB cluster and resets the record numbers, but the first chunk keeps its earlier records in its free space. On a domain controller the System log held 104 allocated events after the final clear, yet the encryptor's full command line, stamped about three hours before the clear, sat inside the allocated file, and Event Viewer, EvtxECmd and Magnet AXIOM showed none of it; a PowerShell log in a second case held 44 records of which one was allocated."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795236600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "398481a0-de49-5670-b75a-fad692b2b0a3",
+    "value": "The clearing itself is the alertable event, since Arctic Wolf notes that it often triggers EDR or IDS alerting and is frequently what exposes an attack in progress; the recovery step is forensic: when a log shows as cleared, acquire the EVTX file and carve its first chunk for records with earlier timestamps and lower record identifiers than the allocated ones ([Arctic Wolf, 2026-11-20](https://arcticwolf.com/resources/blog/windows-event-log-cleared-think-outside-the-box/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795236600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dadc7789-ff5a-5c59-91f1-303a6a6c0c4e",
+    "value": "Do not treat a cleared log as empty; preserve the EVTX files of affected hosts promptly, because new events overwrite the free space once they fill the first 64 KB, and search the whole file, not only the parsed events, for the encryptor's command line, tool names and hostnames ([Arctic Wolf, 2026-11-20](https://arcticwolf.com/resources/blog/windows-event-log-cleared-think-outside-the-box/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795236600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a0538f6e-8c5a-512d-b124-08ff4361b417",
+    "value": "https://ctipilot.ch/entries/2026-11-21/cleared-evtx-logs-keep-earlier-records-in-chunk-free-space/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Arctic Wolf Incident Response (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795236600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4f0507bb-bfc0-5f90-b5c6-f7eda896d935",
+    "value": "https://arcticwolf.com/resources/blog/windows-event-log-cleared-think-outside-the-box/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"3\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Windows Event Logs - T1685.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Cleared Windows event logs are not empty: Arctic Wolf shows that clearing an EVTX log truncates it after the first 64 KB cluster and leaves the earlier records in that chunk's free space, where standard forensic tools do not parse or flag them, and recovered a ransomware encryptor's command line this way",
+  "protected": false,
+  "publish_timestamp": "1795236600",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795236600",
+  "uuid": "28947891-b156-5737-917e-fa571984c5a8"
+ }
+}

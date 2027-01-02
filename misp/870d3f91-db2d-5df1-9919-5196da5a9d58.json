@@ -1,0 +1,177 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e1dbfdf2-c89a-5c58-8e4f-87f576d8b704",
+    "value": "Oneconsult: a site granted a folder in Chrome or Edge can steal tokens and plant VS Code and PowerShell persistence\n\nOneconsult's analysis of Chromium's Windows blocklist shows that a website granted a folder through the File System Access API after two clicks keeps a handle for as long as the tab is open, and that the blocklist leaves .vscode, .Azure, C:\\Users\\Public, SMB shares and, after a OneDrive Known Folder Move, the Desktop reachable. The paths it demonstrates are token and .env theft, a fake VS Code extension and PowerShell profile or module backdoors that need the Bypass or Unrestricted execution policy, and a file proxy through the open tab that EDR sees only as browser file activity."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3ceddb44-11f7-5177-aba9-4716110a4fff",
+    "value": "Windows users of Chrome or Edge, above all developer workstations with VS Code, cached Azure tokens or PowerShell on the Bypass or Unrestricted execution policy, and estates that enable OneDrive Known Folder Move; the attack needs a user to choose a folder and confirm a second prompt ([Oneconsult, 2026-11-02](https://www.oneconsult.com/en/blog/attack-simulation-red-teaming/fsa-api-possible-attacks-using-the-file-system-access-api/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e2371690-a74e-5087-baf7-c1fef6287b18",
+    "value": "File-write telemetry for PowerShell profile paths, PowerShell module folders and .vscode\\extensions, and changes to the Zone.Identifier stream there, whose ReferrerUrl and HostUrl fields keep the origin of the page that wrote the file ([Oneconsult, 2026-11-02](https://www.oneconsult.com/en/blog/attack-simulation-red-teaming/fsa-api-possible-attacks-using-the-file-system-access-api/)). Oz says editing a file does not automatically reclassify it as downloaded, so the stream is a possible marker, not a guaranteed one ([Oz, 2026-07-05](https://danieloz147.github.io/2026/07/05/rogue-sandbox-when-the-scan-is-the-payload/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d9efb41a-e9cc-5132-a6d9-5de6286faccc",
+    "value": "Browsers legitimately read and write files for web editors such as Google Docs and VS Code for Web, as Oneconsult notes; the signal is a browser process writing into a persistence location, not the file activity itself."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "28cf512b-c1a5-51bc-86ec-61a363affc8a",
+    "value": "Restrict file system read and write access with the Chrome Enterprise policies Oneconsult names, FileSystemReadAskForUrls, FileSystemWriteAskForUrls and the respective AskForUrls policies, alert on writes to PowerShell profiles and VS Code extension folders, and treat a website's request to choose a local folder as a social-engineering step ([Oneconsult, 2026-11-02](https://www.oneconsult.com/en/blog/attack-simulation-red-teaming/fsa-api-possible-attacks-using-the-file-system-access-api/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cd51ac01-9bb6-5913-b6a5-13ffd4c396bc",
+    "value": "https://ctipilot.ch/entries/2026-11-07/file-system-access-api-browser-persistence-chrome-edge/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Oneconsult (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a4cb7cd2-fcd6-504d-96c2-b0446fa2175d",
+    "value": "https://www.oneconsult.com/en/blog/attack-simulation-red-teaming/fsa-api-possible-attacks-using-the-file-system-access-api/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Daniel Oz (danieloz147) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794024060",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5380b34f-48ea-5e60-aee5-7244f4561346",
+    "value": "https://danieloz147.github.io/2026/07/05/rogue-sandbox-when-the-scan-is-the-payload/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Local System - T1005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Taint Shared Content - T1080\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"IDE Extensions - T1176.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Link - T1204.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell Profile - T1546.013\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-07",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Oneconsult on the File System Access API: after two clicks a website holds read and write access to folders such as .vscode, .Azure, the public desktop and SMB shares in Chrome and Edge, enough for token theft and persistence without a process on the host",
+  "protected": false,
+  "publish_timestamp": "1794024060",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794024060",
+  "uuid": "870d3f91-db2d-5df1-9919-5196da5a9d58"
+ }
+}

@@ -1,0 +1,235 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8e48b574-276f-5181-91fe-7a7e77f55029",
+    "value": "Unit 42: a memory-resident FortiGate implant rides an exploited FortiOS flaw that has no fix on 7.2, 7.0 and 6.4\n\nUnit 42 describes a September 2024 intrusion at a telecommunications organization, tracked as CL-STA-0954 (UNC5820), that began with the FortiManager flaw CVE-2024-47575, exfiltrated the configurations and cryptographic material of more than 500 managed FortiGate firewalls, and later used the FortiOS CLI auto-script path traversal CVE-2025-61624 to install PEERSTITCH, an ARM64 implant that patches the logging and IPsec daemons in memory and leaves no persistent binary on disk. Fortinet's advisory FG-IR-26-122 of 2026-04-14 lists CVE-2025-61624 as known exploited and gives no fix for FortiOS 7.2, 7.0 and 6.4, only a move to a fixed release, so those branches stay exposed to an attacker who already holds a privileged administrator account."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5576364d-4b78-5d71-a9a7-c00d77e79751",
+    "value": "FortiOS on 7.2, 7.0 or 6.4, which have no fixed build, or on 7.6.0 to 7.6.4 and 7.4.0 to 7.4.9, with administrators who can reach the CLI ([Fortinet, 2026-04-14](https://fortiguard.fortinet.com/psirt/FG-IR-26-122)); and a FortiManager below 7.6.1, 7.4.5, 7.2.8, 7.0.13, 6.4.15 or 6.2.13 that is reachable on TCP 541 from untrusted networks, where the intrusion began ([Fortinet, 2024-10-23](https://fortiguard.fortinet.com/psirt/FG-IR-24-423); [Unit 42, 2026-10-14](https://unit42.paloaltonetworks.com/fortimanager-cve-2024-47575-peerstitch-malware/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "317d2fbf-a6f1-575c-a514-84fa5aced867",
+    "value": "Management-plane audit records of the FortiManager (device registrations, archive creation, TCP 541 sessions from outside the management network); FortiGate administrator and VPN logs for SSL VPN logins with valid credentials from new external addresses and for administrator accounts that match nobody in the estate, such as an unexpected FortiGateCloud account; gaps in forwarded syslog, because the actors stop the logging daemons before running scripts; and unexplained packet-capture settings ([Unit 42, 2026-10-14](https://unit42.paloaltonetworks.com/fortimanager-cve-2024-47575-peerstitch-malware/)). Unit 42's hunting guidance adds the memory maps of miglogd and iked (anonymous 16,384-byte rwxp regions), text-segment integrity at three fixed offsets, cross-process open and write on /proc/<pid>/mem, signal-11 crashes of miglogd, iked or syslogd in the crash log, and configuration revisions holding auto-script objects with ../ in the name ([Unit 42, 2026-10-14](https://unit42.paloaltonetworks.com/fortimanager-cve-2024-47575-peerstitch-malware/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2ba992f3-5262-5e29-bba2-ea0acd5469c4",
+    "value": "Legitimate FortiManager work also creates and deletes auto-scripts and adds devices; the report's signals are ../ in an auto-script name, a device registered from outside the management network, and accounts that match no administrator or tenant the organization created."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8080e1de-f82f-536d-99ad-b654fd5d34b6",
+    "value": "Plan the move off FortiOS 7.2, 7.0 and 6.4, where Fortinet offers no fix for an exploited root escalation ([Fortinet, 2026-04-14](https://fortiguard.fortinet.com/psirt/FG-IR-26-122)), and limit who can reach the administrative CLI meanwhile; after any suspected FortiManager compromise treat every managed device's credentials and certificates as compromised and rotate them, because the stolen trust material stays valid until it is rotated ([Unit 42, 2026-10-14](https://unit42.paloaltonetworks.com/fortimanager-cve-2024-47575-peerstitch-malware/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "005c58d1-c037-5ff5-a255-601cecaf41e7",
+    "value": "CVE-2025-61624"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "448c1498-2f58-5cbd-8a1a-7e9566c22fe3",
+    "value": "https://ctipilot.ch/entries/2026-10-16/peerstitch-fortigate-implant-cve-2025-61624-fortimanager/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "27919c90-b296-5a45-b6a8-824c7f1b1d75",
+    "value": "https://unit42.paloaltonetworks.com/fortimanager-cve-2024-47575-peerstitch-malware/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Fortinet PSIRT (FG-IR-26-122) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c8026478-4822-5186-991e-04eed3763b3e",
+    "value": "https://fortiguard.fortinet.com/psirt/FG-IR-26-122"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Fortinet PSIRT (FG-IR-24-423) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792332039",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5f81fe57-957c-5e66-bddd-4f8f80908337",
+    "value": "https://fortiguard.fortinet.com/psirt/FG-IR-24-423"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Sniffing - T1040\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ptrace System Calls - T1055.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Indicator Removal - T1070\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Linux or Mac System Logs - T1685.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"CL-STA-0954\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"PEERSTITCH\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-16",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "PEERSTITCH: a memory-resident FortiGate implant installed through the FortiOS CLI path traversal CVE-2025-61624, which Fortinet lists as exploited and leaves unfixed on FortiOS 7.2, 7.0 and 6.4, after a FortiManager compromise exposed the configurations of 500+ firewalls",
+  "protected": false,
+  "publish_timestamp": "1792332039",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792332039",
+  "uuid": "28f575c8-35fd-5f0f-86ba-43e97e10bb9e"
+ }
+}
