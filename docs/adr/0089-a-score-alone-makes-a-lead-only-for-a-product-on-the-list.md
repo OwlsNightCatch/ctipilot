@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2027-01-01
-- **Deciders:** operator ("Ensure that the CVE watch leads and searches only highlight relevant CVEs, check that these are relevant and maybe tighten the rules and loose them for known products or attack surface. Ensure this is all in config.", 2027-01-01). The rules were measured and chosen in the interactive session of 2027-01-01
+- **Deciders:** operator ("Ensure that the CVE watch leads and searches only highlight relevant CVEs, check that these are relevant and maybe tighten the rules and loose them for known products or attack surface. Ensure this is all in config.", 2027-01-01, and "Build it" on 2027-01-02 to the question whether a rule with an EPSS word should fire when the value later crosses its bar). The rules were measured and chosen in the interactive session of 2027-01-01
 
 ## Context
 
@@ -18,6 +18,8 @@ The replay of 2026-12-02 to 2027-01-01, one fire a day, with every lead kept and
 - `most-severe-and-likely-exploited`: `cvss >= 9.3 + network + no-privileges + no-user + epss >= 0.05`, in any product.
 
 A product that is not on the list gets a lead when somebody exploits its flaw (`exploited-anywhere`, unchanged), or when the flaw meets the second rule. Everything else about it comes through the research of a fire.
+
+**An EPSS value that reaches the bar of a rule raises a flaw, once.** Until now a rule was asked only when a fact of the flaw changed, and a new EPSS value was no such fact. A new flaw mostly has no value on the day of its record, so the second rule would have held for almost nothing. Now each read asks the rows on file whose value meets an `epss` word of a rule. Such a flaw becomes a lead when no rule ever raised it and no fire decided about it. A flaw that was published before the rows began (2026-11-27) is never asked so: its value is older than its row, and a record of an old flaw that somebody edits is no news. The EPSS values are still not stored.
 
 **The rules about own products are looser than those about the list.** `own-exposed-and-severe` (9.0) becomes `own-exposed-and-high` (`open + exposed + cvss >= 7.0`). `own-severe-automatable-with-full-control` becomes `own-severe` (`open + cvss >= 9.0`). `own-exposed-with-a-public-exploit` becomes `own-with-a-public-exploit` (`open + poc`). They hold nothing until the profile names a product.
 
@@ -52,7 +54,9 @@ By rule, now:
 
 - 15 CVEs of entries that a lead named before and none names now. Two are in high entries (LibVNCServer, YOOtheme Pro for Joomla), the rest in notable ones (XWiki, vBulletin, Xen Orchestra, Hitachi HCP, DrayTek Vigor, Chef Infra Server, LemonLDAP::NG). Such a flaw now reaches a fire through its research, or when somebody exploits it. OTRS shows as lost in the window only because its CVE is older than the window: the list matches it.
 - A product that is missing on the list is hidden from the score rules, which is what 0082 feared. The answer is the list: a product whose flaw ends in a high or critical entry goes on it.
-- `most-severe-and-likely-exploited` counts less than the replay shows. The rule starts only when the EPSS value is there at the read that first sees the score of the flaw. A value that comes later raises nothing, also when the record changes again, because the row before and the row after are asked with the same value. A new flaw mostly has no value yet on the day of its record. The replay knows only the values of today, so the 18 leads and their share with an entry are an upper estimate. Only a lead that waits is asked again at each read.
+- `most-severe-and-likely-exploited` is an upper estimate in the replay, which knows only the values of today: its 18 leads stand on the day of the record, and a fire gets such a lead on the day the value reaches the bar. At the first read with this record 11 flaws on file become leads that way (counted on 2027-01-02 with the values of 2027-01-01, among 142 rows whose value is at the bar: routers, a network drive, WordPress and Joomla extensions, Webmin, Lucee, Snipe-IT). Four more meet the rule and are not asked, because they were published before the rows began.
+- A flaw that a fire dropped, or whose lead ended, does not come back because its EPSS value rises. It comes back on the facts that bring any drop back.
+- An operator who lowers the bar of an `epss` word gets, at the next read, every flaw on file that meets it now and that no rule ever raised. For every other word an edit of the rules is still no news.
 - While EPSS cannot be read, that rule starts for nothing, and the fire says so. A lead that waits under it waits on: before this record such a read ended it with `rule-no-longer-met`, which no shipped rule could meet because none asked for the value (`tools/test_vuln.py`, `test_a_lead_that_waits_on_an_epss_value_outlives_a_read_without_the_values`).
 - An advisory of GitHub without a CVE id is on no list and has no EPSS value. No rule raises it by its score any more.
 - The gate still questions the drop of a flaw from 9.0 on (`questioned_drop_cvss`), in any product.
@@ -67,6 +71,8 @@ By rule, now:
 - **The same rule with `epss >= 0.05`:** 29 leads, 14 with an entry (48%). This one is not rejected. It is the rule `most-severe-and-likely-exploited`, which gives 18 leads once the listed products go to their own rules.
 - **A bar of 8.0 without a login for listed products** (`cvss >= 8.0 + network + no-privileges`): 61 leads, 6 with an entry. The bar of 7.0 over the network gives 142 to 148 leads and 18 to 19 with an entry, 15 to 16 of them high or critical that no rule named before. The bar of 7.0 was chosen.
 - **A higher `leads_per_fire`:** it moves the load to the fires, as in 0082.
+- **Leave the EPSS rule as it was asked before**, only when a fact of the flaw changes: then a product that is not on the list gets a lead in practice only when it is exploited, and the rule in the file says more than the stream does.
+- **Store the EPSS values to see a value cross the bar:** 437,000 values a day for a question that "no rule ever raised it" answers as well.
 
 ## Reopen when
 
@@ -74,4 +80,4 @@ A fire's research finds late a flaw that ends in a high or critical entry, in a 
 
 ## Links
 
-Supersedes [0082](0082-a-lead-by-score-starts-at-full-control-without-a-login-or-a.md) · amends what ships in [0072](0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) · [0071](0071-every-cve-is-a-row-and-a-rule-chooses-the-leads.md) · `config/vulnerability-rules.yaml` · `config/well-known-products.yaml` · `docs/vulnerability-rules.md` · `docs/vulnerability-layer.md` (How much it raises) · `tools/test_vuln_rows.py` (`test_a_lead_that_waits_under_a_rule_that_left_the_file_ends_or_goes_on_under_the_rule_that_holds_now`) · the measurement: `work/lead-rules-2027-01-01/`
+Supersedes [0082](0082-a-lead-by-score-starts-at-full-control-without-a-login-or-a.md) · amends what ships in [0072](0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) · [0071](0071-every-cve-is-a-row-and-a-rule-chooses-the-leads.md) · `config/vulnerability-rules.yaml` · `config/well-known-products.yaml` · `docs/vulnerability-rules.md` · `docs/vulnerability-layer.md` (How much it raises) · `tools/test_vuln_rows.py` (`test_a_lead_that_waits_under_a_rule_that_left_the_file_ends_or_goes_on_under_the_rule_that_holds_now`) · `tools/test_vuln.py` (`test_a_score_alone_raises_nothing_for_a_product_that_is_not_on_the_list`) · the measurement: `work/lead-rules-2027-01-01/`

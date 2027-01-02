@@ -318,6 +318,10 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         failed("epss", exc, "the leads have no EPSS value. " + (f"These rules ask for it and held for nothing: {', '.join(asks)}. A lead that waits under one of them waits on" if asks else "No rule needs it"))
     judge = vr.Judge(rules, products, today, out["epss"], names)
     blind = not out["sources"]["epss"]["ok"]  # no value was read: a rule that asks for one is not known to have ended
+    # A value alone can bring these under a rule. Such a flaw is asked once: while its row is on file, no rule ever raised it and
+    # no fire decided about it. A flaw from before the first day of the rows is never asked so: its value is older than its row.
+    likely, by_value = judge.by_value(), set()
+    fresh_value = lambda i, row: i in likely and "rule" not in row and i not in told and not history.get(i) and (row.get("pub") or "") >= vw.FIRST_DAY  # noqa: E731
 
     def decide(i: str, row: dict, was: dict | None, rec: dict | None) -> None:
         if row.get("gone"):
@@ -329,6 +333,8 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         broke_off = not new and str(row.get("rule_at") or "") >= last_read and i not in told and not vh.decided(history.get(i))
         if broke_off:
             new = now_rule  # an earlier read wrote the row and ended before it could tell anybody
+        elif not new and now_rule and i in by_value and fresh_value(i, row) and judge.needs(row, "epss"):
+            new = now_rule  # the EPSS value reached the bar of the rule after the read that first saw the flaw
         active = (listed.get(i) or rec.get("kev") or hit["since"]) if hit["by"] else ""
         out["facts"][i] = vh.facts(rec, listed.get(i, ""), judge.by_score(row), hit["by"])
         if i in waits and now_rule and now_rule[0] == "entry":
@@ -387,7 +393,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
             extra = [c for c in fresh | set(carried) | look | set(tried) if c not in blobs and c.startswith("CVE-")]
             blobs.update(lists.blobs(extra) if extra else {})
             wanted = {*blobs, *marks, *carried, *waits, *(g for said in marks.values() for m in said for g in m.get("ghsa") or ())}
-            kept, lost = vw.pick(store, lambda i, text: first.row(i, text) or i in wanted or catalogue and ('"kev"' in text) != (i in listed))
+            kept, lost = vw.pick(store, lambda i, text: first.row(i, text) or i in wanted or catalogue and ('"kev"' in text) != (i in listed) or i in likely and '"rule":"' not in text)
             out["holes"] += [f"Rows on file: {x}" for x in lost[:5]]
             old = {i: row if not catalogue or i in listed else without_kev(row) for i, row in kept.items()}
             have, torn = vfa.pick(vfa.root_of(store), lambda i, text: first.line(i) or i in wanted or catalogue and (i in listed or '"kev":{' in text))
@@ -400,6 +406,10 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
                     marks.setdefault(i, [])
             for i in {*carried, *waits} & set(old):
                 marks.setdefault(i, [])  # judged again, whether something changed or not
+            for i in likely & set(old):
+                if fresh_value(i, old[i]):
+                    marks.setdefault(i, [])  # so is a flaw that no rule ever raised and whose EPSS value meets a rule now
+                    by_value.add(i)
             got = rows_of(lists, base, blobs, marks, old, judge, today, kev_from, late, listed if catalogue else None, missed,
                           {i: line for i, (_, line) in have.items()}, kev if catalogue else None)
             bad = [c for c in got["unread"] if c not in tried]

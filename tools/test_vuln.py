@@ -1604,8 +1604,9 @@ def test_an_exploited_flaw_and_fresh_ones_are_two_leads():
 
 
 def test_a_score_alone_raises_nothing_for_a_product_that_is_not_on_the_list():
-    """Record 0089. Off the list a flaw needs exploitation, or an EPSS value from the bar on at the read that sees its score. A listed
-    product gets a lead from 7.0 on over the network and from 9.0 on at all. Every flaw gets its row, whatever the rules say."""
+    """Record 0089. Off the list a flaw needs exploitation, or an EPSS value from the bar on: at the read that sees its score, or at
+    a later read, once, while no rule ever raised it. A listed product gets a lead from 7.0 on over the network and from 9.0 on at
+    all. Every flaw gets its row, whatever the rules say."""
     local, login = CRITICAL.replace("AV:N", "AV:L"), "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:N"
     want = {"CVE-2099-10060": None, "CVE-2099-10061": None, "CVE-2099-10062": "most-severe-and-likely-exploited", "CVE-2099-10063": "high-over-the-network-in-a-well-known-product",
             "CVE-2099-10064": None, "CVE-2099-10065": "severe-in-a-well-known-product", "CVE-2099-10066": "high-over-the-network-in-a-well-known-product"}
@@ -1627,21 +1628,33 @@ def test_a_score_alone_raises_nothing_for_a_product_that_is_not_on_the_list():
         assert vt.close(RUN, root, entries, say=lambda *a: None) == 0
         rows = vw.load(root / vw.FOLDER)[0]
         assert {c: rows[c].get("rule") for c in want} == want, "a row for each, and the name of the rule only where one raised it"
-        # the value comes a day later and the record changes: still nothing, a rule is asked with one value for the row before and the row after
-        likely(net, "CVE-2099-10060", "CVE-2099-10061")
+        # The value comes a day later, for one flaw with its record as it was and for one whose record changes: each is a lead once.
+        # A value alone is not enough: the flaw on the machine stays without a lead, and so does the one that a fire dropped.
+        likely(net, "CVE-2099-10060", "CVE-2099-10061", "CVE-2099-10064")
         late = flaw("CVE-2099-10061", vendor="Nobody", product="Gadget")
         late["containers"]["cna"]["title"] = "Another title"
         _put(repo, late)
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "5", day="2026-12-25")
         doc, _ = run_stream(net, root, entries, NEXT, NOW)
-        assert not mine(doc), (mine(doc), "an EPSS value that comes after the row raises nothing, with or without a change of the record")
+        assert mine(doc) == {"CVE-2099-10060": "most-severe-and-likely-exploited", "CVE-2099-10061": "most-severe-and-likely-exploited"}, (mine(doc), "an EPSS value that reaches the bar after the row raises the flaw")
+        assert "CVE-2099-10009" not in {c["id"] for x in doc["leads"] for c in x["cves"]}, "a flaw from before the first day of the rows has a value in this world and is never asked by it"
+        for x in doc["leads"]:
+            if not x["disposition"]:
+                vt.drop(NEXT, root, x["id"], "gate", "x", say=lambda *a: None)
         assert vt.close(NEXT, root, entries, say=lambda *a: None) == 0
+        rows = vw.load(root / vw.FOLDER)[0]
+        assert rows["CVE-2099-10060"]["rule"] == rows["CVE-2099-10061"]["rule"] == "most-severe-and-likely-exploited" and "rule" not in rows["CVE-2099-10064"]
+        # once: the value is still there at the next read, and nothing comes again
+        third = "2026-12-26T0355Z-intel"
+        doc, _ = run_stream(net, root, entries, third, NOW + timedelta(hours=1))
+        assert not mine(doc), mine(doc)
+        assert vt.close(third, root, entries, say=lambda *a: None) == 0
         # exploitation raises it in any product
         _put(repo, flaw("CVE-2099-10060", vendor="Nobody", product="Widget", exploitation="active", at="2026-12-26"))
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "6", day="2026-12-26")
-        doc, _ = run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW + timedelta(days=1))
+        doc, _ = run_stream(net, root, entries, "2026-12-27T0355Z-intel", NOW + timedelta(days=1))
         assert mine(doc) == {"CVE-2099-10060": "exploited-anywhere"}, mine(doc)
 
 
