@@ -18,7 +18,7 @@ Any edit to a `prompts/*.md` (`CHANGELOG.md` excepted), an `agents/*.md` or a sh
 
 The definitions under `.claude/agents/` and `.opencode/agents/`, `CLAUDE.md` and `.opencode/instructions/harness.md` are generated: edit `agents/*.md`, `AGENTS.md` or `config/harnesses.yaml`, run `python3 tools/compose_prompts.py --write` and stage the generated files in the same commit.
 
-**In an instance** (`config/instance.yaml` exists) this rule does not apply: the banner, `prompts/CHANGELOG.md` and `docs/adr/` belong to upstream and arrive with `python3 tools/fork_sync.py pull`, so a local prompt edit changes none of them, and it stays small because every pull merges it again (`docs/private-deployment.md` § What never to edit).
+**In an instance** (`config/instance.yaml` exists) the rule applies as it stands, with the instance's own numbers: nothing is merged with upstream ([0091](../../docs/adr/0091-an-instance-reads-upstream-and-builds-what-fits-nothing.md)), so the banner and `prompts/CHANGELOG.md` of the copy are its own, and an edit built for an upstream change names the upstream commit in its entry. Upstream's banner and changelog are never copied. A decision of the instance goes to `docs/decisions/`, never to `docs/adr/`.
 
 ### Intel-run ↔ audit — shared machinery lives in one place; the lens stays divergent (ALWAYS)
 

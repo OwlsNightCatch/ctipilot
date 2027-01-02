@@ -2,7 +2,7 @@
 
 Index of `.claude/memory/`. The SessionStart hook (`.claude/hooks/setup-memory.sh`) symlinks Claude Code's auto-memory directory here, so every memory write is version-controlled and shared across sessions (local, cloud routine, worktrees). This index loads into every session; topic files load on demand. An index line is at most 170 characters: when to open the file, never its content.
 
-Conventions: one topic per file, kebab-case filename, YAML front block (`name`, `description`, `type`: user/feedback/project/reference). Dated facts with why-lines; update the index on add/rename/merge/remove. Don't duplicate what CLAUDE.md or docs/pipeline.md already state — record the non-obvious delta. A decision and its reasons go to `docs/adr/`, memory keeps how to apply it. An operator's order goes into a file named `operator-directive*` or `decision-*`: every other file flows to forks.
+Conventions: one topic per file, kebab-case filename, YAML front block (`name`, `description`, `type`: user/feedback/project/reference). Dated facts with why-lines; update the index on add/rename/merge/remove. Don't duplicate what CLAUDE.md or docs/pipeline.md already state — record the non-obvious delta. A decision and its reasons go to `docs/adr/`, memory keeps how to apply it. An operator's order goes into a file named `operator-directive*` or `decision-*`: an instance's review of upstream shows every other file.
 
 ## Index
 
@@ -19,6 +19,7 @@ Operator directives and decisions:
 - [2026-12-26 advisories, CVE history](operator-directive-2026-12-26-cve-history-and-advisories.md): rule-made advisories are composed, a dropped CVE can return, patches
 - [2026-12-27 stream, rules, scope, site](operator-directive-2026-12-27-stream-scope-site.md): the orders verbatim, what is built, what is planned, rules only in config
 - [2027-01-01 lead rules](operator-directive-2027-01-01-lead-rules.md): before changing a lead rule or the product list: measure by entries, EPSS trap
+- [2027-01-02 upstream review](operator-directive-2027-01-02-upstream-review.md): before touching fork_sync, upstream_review or an instance rule: read only, nothing merges
 - [Auto-publish routine fixes](auto-publish-routine-fixes.md): commit to deploy end to end without pausing, permissions pre-authorized
 - [Constituency incident floor](decision-2026-12-06-constituency-incident-floor.md): home public-sector incidents with no stated behavior ship as routine
 - [Sonnet compaction](decision-2026-12-04-sonnet-compaction.md): why the window is set, when to remove it, how to read a session's call table
