@@ -71,7 +71,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0008](0008-triage-ready-vendor-neutral-entries.md) | Entries serve responders and triage agents, in vendor-neutral terms | accepted, amended by 0083 | 2026-07-09 |
 | [0009](0009-attack-in-metadata-from-a-pinned-dataset.md) | ATT&CK lives in metadata, from a pinned dataset | accepted | 2026-07-09 |
 | [0010](0010-exactly-one-rating-per-entry.md) | Every entry carries exactly one rating | accepted | 2026-07-10 |
-| [0011](0011-one-entity-registry-with-typed-relations.md) | One entity registry with permanent keys and typed, sourced relations | accepted | 2026-07-11 |
+| [0011](0011-one-entity-registry-with-typed-relations.md) | One entity registry with permanent keys and typed, sourced relations | accepted, amended by 0092 | 2026-07-11 |
 | [0012](0012-the-audit-builds-on-the-intel-run-prompt.md) | A weekly audit is the second routine, and it builds on the intel-run prompt | accepted | 2026-07-12 |
 | [0013](0013-mechanical-gate-and-zero-warnings.md) | A mechanical gate before every commit, with zero standing warnings | accepted | 2026-07-18 |
 | [0014](0014-notify-only-for-critical-and-broken.md) | Push notifications only for critical vulnerabilities and a broken pipeline | accepted | 2026-08-24 |
@@ -152,4 +152,5 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0089](0089-a-score-alone-makes-a-lead-only-for-a-product-on-the-list.md) | A score alone makes a lead only for a product on the list | accepted | 2027-01-01 |
 | [0090](0090-no-prompt-names-a-harness-agents-md-capability-words-and-one.md) | No prompt names a harness: AGENTS.md, capability words and one generated sheet per harness | accepted | 2027-01-02 |
 | [0091](0091-project-memory-is-one-structured-folder-for-every-harness.md) | Project memory is one structured folder for every harness | accepted | 2027-01-02 |
+| [0092](0092-a-registry-key-that-no-entry-names-may-be-deleted.md) | A registry key that no entry names may be deleted | accepted | 2027-01-02 |
 <!-- adr-index:end -->

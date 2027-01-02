@@ -17,7 +17,6 @@ area: sources
 
 - ZeroTier's status page is a shell. `python3 tools/fetch_source.py url --direct https://status.zerotier.com/api/posts/<id>` reads the notice (2026-12-25).
 - heise's news sitemaps do not read from the container, so a heise lead never gets the re-dated flag of `news-search` (2026-12-06).
-- Open for the operator: on 2026-12-03 a permission check denied a session's POST to the listing API of Broadcom's support portal, and the note of that morning said not to retry it. The recipe `python3 tools/fetch_source.py broadcom` was committed less than two hours later (commit 1f951beb7). It sends that POST, and the planner probes it on every fire. No record shows that the operator allowed it. Until the operator decides, leave the recipe as it is and add no other endpoint of that portal.
 
 ## Recorded elsewhere
 

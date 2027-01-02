@@ -43,8 +43,10 @@ Contract (normative version in [`docs/pipeline.md`](../docs/pipeline.md)):
 - `merged_into` (optional) marks a duplicate record as a tombstone pointing
   at its canonical entity. Tombstoned keys stay resolvable (published
   entries reference them) but new entries must use the canonical key.
-  Duplicates referenced by zero entries are deleted outright, their names
-  folded into the canonical record's `aliases`.
+  A record that no entry names (an orphan) may be deleted: a duplicate's
+  names are folded into the canonical record's `aliases` first, and no
+  relation, tombstone or threat model record may still point at it
+  (docs/pipeline.md § Entity registry, "Deleting an orphan").
 - CVEs are **not** registry entities (`state/cves_seen.json` + per-entry
   `cves[]` carry the CVE model). Regions / sectors / theme tags live in
   `site/taxonomy.yaml`.

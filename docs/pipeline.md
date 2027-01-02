@@ -944,9 +944,9 @@ live record whose name or alias carries the looked-up name, so a
 composer keys the record the source describes and says which one is meant
 where a reader could take it for the other.
 
-**Merging duplicates — `merged_into` tombstones.** Because keys are
-permanent and hundreds of published entries reference them by key, a
-duplicate entity is never deleted while any entry references it. Instead the losing record becomes a
+**Merging duplicates — `merged_into` tombstones.** A key that an entry
+names is permanent, and hundreds of published entries reference entities by
+key, so a duplicate entity is never deleted while any entry references it. Instead the losing record becomes a
 tombstone: it keeps its key and gains `merged_into: <canonical-key>`.
 Semantics enforced by `content_model.validate_registry` (surfaced as FAILs
 by `check_run.py`): the target must exist and must not itself be a
@@ -954,15 +954,28 @@ tombstone (no chains); tombstones are exempt from the name/alias collision
 check (their labels legitimately move to the canonical record). Consumers
 resolve through tombstones via `content_model.resolve_entity_key`: the site
 attaches a tombstone's entries to the canonical entity's page (the
-tombstone keeps a stub permalink pointing forward), and cross-run dedup
+tombstone has no page of its own, and a link to its key leads to the
+canonical page), and cross-run dedup
 treats old and canonical keys as the same entity. New entries MUST
 reference the canonical key, never a tombstone. When tombstoning, move the
 losing record's `relations[]` onto the canonical record (dropping edges the
 canonical record already carries, and retargeting registry-wide edges that
 pointed at the loser); a tombstone carries no relations, and no relation
-targets one. An entity referenced by zero entries (orphan) that turns out
-to be a duplicate may simply be deleted — fold its names into the
-canonical record's `aliases` and migrate its edges first.
+targets one.
+
+**Deleting an orphan.** A record that no entry names in `entities[]` is an
+orphan: a duplicate nobody keyed, a tombstone whose entries are gone, a
+record left behind by entries that were folded or removed. An orphan may be
+deleted (operator, 2027-01-02, `docs/adr/` 0092). Before the record goes:
+fold the names of a duplicate into the canonical record's `aliases`, move or
+remove its `relations[]` and every edge of another record that points at it,
+and check that no tombstone's `merged_into` and no threat model record names
+it. `validate_registry` FAILs an edge or a tombstone that points at a
+missing key. Deleting is allowed, not owed: a record whose aliases resolve a
+name that is likely to return (a named actor, a malware family) is usually
+worth keeping. A `product:` record is never deleted by hand, because
+`tools/sync_products.py` owns those records. A key is never renamed, with
+or without entries.
 
 ## Products — affected software as entities
 
