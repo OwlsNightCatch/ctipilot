@@ -966,7 +966,7 @@ targets one.
 **Deleting an orphan.** A record that no entry names in `entities[]` is an
 orphan: a duplicate nobody keyed, a tombstone whose entries are gone, a
 record left behind by entries that were folded or removed. An orphan may be
-deleted (operator, 2027-01-02, `docs/adr/` 0092). Before the record goes:
+deleted (operator, 2027-01-02, `docs/adr/` 0093). Before the record goes:
 fold the names of a duplicate into the canonical record's `aliases`, move or
 remove its `relations[]` and every edge of another record that points at it,
 and check that no tombstone's `merged_into` and no threat model record names

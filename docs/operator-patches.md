@@ -9,6 +9,7 @@ A Claude session does not change a file under `.github/workflows/`: a workflow r
 | # | What you get | Patch file | Changes | Depends on | Risk | Advice |
 |---|---|---|---|---|---|---|
 | 4 | [Reader key](#4-reader-key) | None, a setting of the routine | Nothing in the repository | Nothing | None. It costs money | When you want the last resort of the page reader back |
+| 14 | [The profile check knows the instance file](#14-the-profile-check-knows-the-instance-file) | In the section | `compose-profile.yml`: 3 lines more | [Record 0092](adr/0092-an-instance-reads-upstream-and-builds-what-fits-nothing.md) on `main` | Low. The check only runs more often and stages one more composed file | With record 0092. It matters in an instance, and here it keeps the two the same |
 
 Items 9 to 13 are on `main` and left this list. The steps on GitHub's settings that the security review proposes stand in [security.md](security.md#steps-for-the-operator). A number is not used again.
 
@@ -45,6 +46,46 @@ The page reader has a last resort, a paid service (`jina`). Its keys have been o
 **Undo:** remove the variable.
 
 Details: [operating.md](operating.md#4-set-up-the-routines), step 4.
+
+## 14. The profile check knows the instance file
+
+**What it does:** the workflow **Compose org profile into prompts** also runs when `config/instance.yaml` or `prompts/quality-audit.md` changes, and on an operator branch it also stages `prompts/quality-audit.md`.
+
+**Why:** one block of the audit prompt is composed from `upstream_url` in `config/instance.yaml` ([record 0092](adr/0092-an-instance-reads-upstream-and-builds-what-fits-nothing.md)). Without this a push that only sets or empties the address starts no check, and an operator branch gets the audit prompt composed but not committed. This repository has no `config/instance.yaml`, so nothing changes here. An instance applies the same three lines to its own workflow.
+
+```diff
+--- a/.github/workflows/compose-profile.yml
++++ b/.github/workflows/compose-profile.yml
+@@ -34,10 +34,12 @@ on:
+   push:
+     paths:
+       - "config/org-profile.yaml"
++      - "config/instance.yaml"
+       - "config/harnesses.yaml"
+       - "tools/compose_prompts.py"
+       - "prompts/cti-run.md"
+       - "prompts/verification.md"
++      - "prompts/quality-audit.md"
+       - "agents/**"
+       - "AGENTS.md"
+       - "CLAUDE.md"
+@@ -147,6 +149,7 @@ jobs:
+           python3 tools/compose_prompts.py --write
+           git add prompts/cti-run.md \
+                   prompts/verification.md \
++                  prompts/quality-audit.md \
+                   agents \
+                   CLAUDE.md \
+                   .claude/agents/cti-research.md \
+```
+
+**Steps:** save the block as `operator-instance.patch`, then `git apply operator-instance.patch` on a branch that is not `claude/*`, commit, push and merge by pull request. A session's token cannot push a workflow file.
+
+**Check:** `git apply --check` accepts the block on `main`. After the merge, a push that changes `prompts/quality-audit.md` starts the workflow.
+
+**Undo:** revert the pull request.
+
+**When not:** never. The three lines only add paths.
 
 ## For the session that adds or closes an item
 

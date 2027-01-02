@@ -1,4 +1,4 @@
-# 0092. A registry key that no entry names may be deleted
+# 0093. A registry key that no entry names may be deleted
 
 - **Status:** accepted
 - **Date:** 2027-01-02
@@ -32,4 +32,4 @@ A deleted key turns out to be named by something no check reads (a consumer's st
 
 ## Links
 
-CHANGELOG 4.177 · `docs/pipeline.md` "Entity registry", "Deleting an orphan" · `entities/README.md` · `AGENTS.md` (the rule on entity keys) · `prompts/cti-run.md` Phase 6 · `site/content_model.py` `validate_registry` · `tools/merge_state.py` `merge_registry` · amends [0011](0011-one-entity-registry-with-typed-relations.md)
+CHANGELOG 4.178 · `docs/pipeline.md` "Entity registry", "Deleting an orphan" · `entities/README.md` · `AGENTS.md` (the rule on entity keys) · `prompts/cti-run.md` Phase 6 · `site/content_model.py` `validate_registry` · `tools/merge_state.py` `merge_registry` · amends [0011](0011-one-entity-registry-with-typed-relations.md)

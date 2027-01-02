@@ -3,15 +3,17 @@
 
     python3 tools/test_fork_sync.py
 
-Pins the promise to a downstream instance: a pull brings the platform and never
-the intelligence, never settles a conflict unseen, and keeps every value the
-instance set. `test_this_repository_is_classified` runs `check` on the real
-tree, so a new top-level path cannot ship without a line in
-config/fork-manifest.yaml. `test_an_empty_store_builds_and_passes` empties a
-copy of the real platform and runs the store gate over it, then fills the
-profile and runs the gate and the site build. It leaves out the link check and
-the test suites (they run on their own here, over filled values in
-tools/test_filled_profile.py, and inside the instance after a pull).
+Pins what a copy becomes when it turns into an instance: `init` removes
+upstream's intelligence and nothing of the copy's own, `init --adopt` keeps
+every file, and no manifest can open a content folder.
+`test_this_repository_is_classified` runs `check` on the real tree, so a new
+top-level path cannot ship without a line in config/fork-manifest.yaml.
+`test_an_empty_store_builds_and_passes` empties a copy of the real platform and
+runs the store gate over it, then fills the profile and runs the gate and the
+site build. It leaves out the link check and the test suites (they run on their
+own here, over filled values in tools/test_filled_profile.py).
+How an instance reads upstream afterwards is tested in
+tools/test_upstream_review.py, which uses the repositories made here.
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import fork_sync as fs  # noqa: E402
+import upstream_review as ur  # noqa: E402
 import suite_profile  # noqa: E402
 
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -186,6 +189,8 @@ def test_the_longest_line_decides_and_own_paths_come_first():
     assert own.cls("prompts/verification.md") == "instance" == own.cls("brand-new/x")
     bad = fs.Manifest('paths:\n  - path: "a"\n    class: "shared"\n  - path: "a"\n    class: "odd"\n')
     assert len(bad.problems) == 4, bad.problems
+    old = fs.Manifest('paths:\n  - path: "a"\n    class: "shared"\n    merge: "config"\n    why: "x"\n')
+    assert len(old.problems) == 2 and "nothing merges" in old.problems[0], old.problems
 
 
 def test_init_is_a_dry_run_then_leaves_a_clean_instance():
@@ -216,7 +221,7 @@ def test_init_is_a_dry_run_then_leaves_a_clean_instance():
         assert 'site_url: ""' in p.read("config/org-profile.yaml") and "# the name" in p.read("config/org-profile.yaml")
         assert "Upstream" not in p.read("README.md").splitlines()[0]
         inst = fs.read_instance(p.down)
-        assert inst["synced_commit"] == git(p.up, "rev-parse", "HEAD").strip() and inst["synced_version"] == "4.1"
+        assert inst["start_commit"] == git(p.up, "rev-parse", "HEAD").strip() and "synced_commit" not in inst
         assert run(p.down, "check")[0] == 0
         assert run(p.down, "init", "--apply")[0] == 2, "never twice"
 
@@ -229,7 +234,7 @@ def test_a_copy_without_history_finds_its_upstream_commit():
         git(p.down, "init", "-q", "-b", "main")
         write(p.down, {}, "from a template")
         rc, out = run(p.down, "init", "--apply", "--upstream", p.url)
-        assert rc == 0 and fs.read_instance(p.down)["synced_commit"] == want, out
+        assert rc == 0 and fs.read_instance(p.down)["start_commit"] == want, out
 
 
 def upstream_release(p: Pair) -> None:
@@ -259,151 +264,6 @@ def upstream_release(p: Pair) -> None:
     }, "second")
 
 
-def test_a_pull_brings_the_platform_and_never_the_intelligence():
-    with Pair() as p:
-        profile = p.read("config/org-profile.yaml").replace("Upstream Org", "Our Bank").replace(
-            "components: []", 'components:\n    # ours\n    - "Example Box"')
-        ours = json.loads(p.read("sources/sources.json"))
-        ours["sources"][0].update(last_successful_fetch="2026-12-19", tier="essential")
-        del ours["sources"][1]
-        settings = {"effort": "high", "allow": ["Read", "Bash(x)"], "hooks": {"x": 1}}
-        write(p.down, {
-            "entries/2026-12-19/ours.md": "our finding\n",
-            "state/cves_seen.json": '{"cves": [{"id": "CVE-9"}]}\n',
-            "config/org-profile.yaml": profile,
-            "prompts/cti-run.md": PROMPT.format(org="Our Bank").replace("two", "two, and our local rule"),
-            "sources/sources.json": json.dumps(ours, indent=1) + "\n",
-            ".claude/settings.json": json.dumps(settings, indent=2) + "\n",
-            "memory/lessons.md": LESSONS + "- one\n- our lesson\n",
-        }, "ours")
-        upstream_release(p)
-        rc, out = run(p.down, "status")
-        assert rc == 0 and "4.2 2026-12-20 (second)" in out and "4.1 2026" not in out, out
-        assert "deploy.yml" in out and "upstream-only" not in out and not git(p.down, "status", "--porcelain")
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 0, out
-        assert "claude/upstream-" in git(p.down, "rev-parse", "--abbrev-ref", "HEAD")
-        # the platform arrived
-        assert "a = 10" in p.read("tools/a.py") and p.read("tools/new.py") == "new\n"
-        assert not (p.down / "tools/old.py").exists()
-        # the local prompt edit is merged, the rendered block is ours
-        prompt = p.read("prompts/cti-run.md")
-        assert all(x in prompt for x in ("v4.2", "SIX", "our local rule", "Our Bank")) and "reworded" not in prompt
-        # values kept, upstream's change of a value stays there, new keys empty
-        new = p.read("config/org-profile.yaml")
-        assert 'name: "Our Bank"' in new and "Renamed" not in new and "# ours" in new and "Swiss Host" not in new
-        doc = fs.compose_prompts.parse_yaml_subset(new)
-        assert doc["attack_surface"] == {"components": ["Example Box"], "hosters": []} and doc["policy_watch"] == ["swiss topic"]
-        assert doc["deployment"] == {"site_url": "", "confirm": "", "build": "true"}
-        assert new.index("# who hosts us") < new.index("hosters:") and "deployment.confirm" in out
-        # the catalogue: recipe in, read state, own choice and own removal kept
-        src = {s["id"]: s for s in json.loads(p.read("sources/sources.json"))["sources"]}
-        assert set(src) == {"a", "c"} and src["a"]["url"] == "https://a.example/feed"
-        assert src["a"]["last_successful_fetch"] == "2026-12-19" and src["a"]["tier"] == "essential"
-        assert src["a"]["consecutive_failures"] == 0 and src["c"]["last_successful_fetch"] is None
-        st = json.loads(p.read(".claude/settings.json"))
-        assert st == {"effort": "xhigh", "allow": ["Read", "Bash(x)", "Glob"], "hooks": {"x": 2}}, st
-        assert p.read("memory/lessons.md").splitlines()[-3:] == ["- one", "- our lesson", "- upstream lesson"]
-        assert "New orders" not in p.read(fs.MEMORY_INDEX) and "operator/" not in p.read(fs.MEMORY_INDEX)
-        assert "- [Lessons](lessons.md): When it matters" in p.read(fs.MEMORY_INDEX), "generated from the notes held here"
-        # by hand, reported
-        assert p.read(".github/workflows/deploy.yml") == "deploy: 1\n" and "deploy.yml" in out
-        # the intelligence did not
-        assert p.read("entries/2026-12-19/ours.md") == "our finding\n"
-        assert not (p.down / "entries/2026-12-20").exists() and "CVE-9" in p.read("state/cves_seen.json")
-        assert "Upstream, new" not in p.read("README.md")
-        blob = git(p.up, "rev-parse", "HEAD:entries/2026-12-20/upstream-only.md").strip()
-        env = {**ENV, "GIT_NO_LAZY_FETCH": "1"}
-        assert subprocess.run(["git", "cat-file", "-e", blob], cwd=p.down, env=env, capture_output=True).returncode != 0
-        listing = Path(out.split("--pathspec-from-file=")[1].splitlines()[0])
-        changed = listing.read_text(encoding="utf-8").split()
-        assert fs.INSTANCE in changed and not any(c.startswith(("entries/", "state/")) for c in changed)
-        git(p.down, "add", f"--pathspec-from-file={listing}")
-        git(p.down, "commit", "-qm", "pull")
-        assert not git(p.down, "status", "--porcelain"), "the printed command commits all of it"
-        assert run(p.down, "check") == (0, run(p.down, "check")[1])
-        rc, out = run(p.down, "pull")
-        assert rc == 0 and "nothing new" in out, out
-
-
-def test_a_conflict_is_named_and_stops_the_pull():
-    with Pair() as p:
-        write(p.down, {"tools/a.py": FILES["tools/a.py"].replace("a = 1", "a = 7"), "tools/old.py": "old, ours\n",
-                       "tools/compose_prompts.py": None}, "ours")
-        upstream_release(p)
-        rc, out = run(p.down, "pull")
-        assert rc == 1 and "tools/a.py: both changed the same lines" in out and "tools/old.py: upstream removed" in out
-        assert "a = 7" in p.read("tools/a.py") and "a = 10" in p.read("tools/a.py"), "both versions are there"
-        assert "git add" not in out and p.read("tools/old.py") == "old, ours\n"
-        rc, out = run(p.down, "pull", "--continue", "--no-gate")
-        assert rc == 1 and "markers left in tools/a.py" in out, out
-        write(p.down, {"tools/a.py": "a = 7\n", "tools/compose_prompts.py": FILES["tools/compose_prompts.py"]})
-        rc, out = run(p.down, "pull", "--continue", "--no-gate")
-        assert rc == 0 and "git commit" in out, out
-
-
-def test_a_dirty_tree_is_refused_and_own_paths_are_left_alone():
-    with Pair() as p:
-        write(p.down, {fs.INSTANCE: p.read(fs.INSTANCE).replace("own_paths: []", 'own_paths:\n  - "tools/a.py"')})
-        upstream_release(p)
-        assert run(p.down, "pull")[0] == 2
-        git(p.down, "commit", "-qam", "own")
-        rc, out = run(p.down, "pull", "--no-gate", "--by-hand")
-        assert rc == 0 and p.read("tools/a.py") == FILES["tools/a.py"], out
-        assert p.read(".github/workflows/deploy.yml") == "deploy: 2\n"
-
-
-def test_check_finds_a_pull_that_carries_content_and_an_unknown_path():
-    with Pair() as p:
-        upstream_release(p)
-        run(p.down, "pull", "--no-gate")
-        write(p.down, {"entries/2026-12-21/x.md": "x\n"})
-        rc, out = run(p.down, "check")
-        assert rc == 1 and "uncommitted pull" in out, out
-        git(p.down, "add", "-A")
-        git(p.down, "commit", "-qm", "both in one")
-        rc, out = run(p.down, "check")
-        assert rc == 1 and "entries/2026-12-21/x.md" in out, out
-    with Pair() as p:
-        write(p.down, {"extra/x.md": "x\n"})
-        rc, out = run(p.down, "check")
-        assert rc == 1 and "extra/x.md" in out and "own_paths" in out, out
-
-
-def test_a_later_own_path_does_not_condemn_an_old_pull():
-    with Pair() as p:
-        upstream_release(p)
-        assert run(p.down, "pull", "--no-gate", "--by-hand")[0] == 0
-        # named before the commit as well as after it
-        write(p.down, {fs.INSTANCE: p.read(fs.INSTANCE).replace(
-            "own_paths: []", 'own_paths:\n  - ".github/workflows/"')})
-        rc, out = run(p.down, "check")
-        assert rc == 0, out
-        write(p.down, {}, "pull")
-        assert run(p.down, "check")[0] == 0
-        write(p.down, {fs.INSTANCE: p.read(fs.INSTANCE) + '  - "tools/a.py"\n', "tools/a.py": "ours now\n"}, "own")
-        rc, out = run(p.down, "check")
-        assert rc == 0, out
-
-
-def test_a_mixed_pull_fails_until_it_is_on_the_main_branch():
-    with Pair() as p:
-        git(p.tmp, "init", "-q", "--bare", "-b", "main", "own.git")
-        git(p.down, "remote", "add", "origin", str(p.tmp / "own.git"))
-        git(p.down, "push", "-q", "origin", "HEAD:main")
-        upstream_release(p)
-        assert run(p.down, "pull", "--no-gate")[0] == 0
-        write(p.down, {"entries/2026-12-21/x.md": "x\n"}, "mixed")
-        rc, out = run(p.down, "check")
-        assert rc == 1 and "entries/2026-12-21/x.md" in out, out
-        git(p.down, "revert", "--no-edit", "HEAD")
-        out = run(p.down, "check")[1]
-        assert out.count("changed 1 path(s)") == 1, "the revert is no pull: " + out
-        git(p.down, "push", "-q", "origin", "HEAD:main")
-        rc, out = run(p.down, "check")
-        assert rc == 0 and "note" in out and "entries/2026-12-21/x.md" in out, "history cannot be fixed: " + out
-
-
 def test_init_refuses_to_delete_what_upstream_does_not_have():
     mine = {"entries/2026-12-05/ours.md": "our finding\n", "threat-model/events/ours.md": "our event\n",
             "entries/2026-12-01/x.md": "upstream finding, with our update\n"}
@@ -415,7 +275,7 @@ def test_init_refuses_to_delete_what_upstream_does_not_have():
             assert not git(p.down, "status", "--porcelain"), "nothing written"
 
 
-def test_adopt_keeps_everything_and_the_next_pull_works():
+def test_adopt_keeps_everything_and_records_where_the_fork_stands():
     with Pair(init=False) as p:
         write(p.down, {"entries/2026-12-05/ours.md": "our finding\n", "extra/x.md": "x\n", "NOTES.txt": "n\n",
                        "config/org-profile.yaml": p.read("config/org-profile.yaml").replace("Upstream Org", "Our Bank")},
@@ -426,13 +286,10 @@ def test_adopt_keeps_everything_and_the_next_pull_works():
         assert rc == 0 and git(p.down, "status", "--porcelain").split() == ["??", fs.INSTANCE], out
         assert "analytics.provider" in out and "site.url" in out, "still upstream's identity: " + out
         assert fs.read_instance(p.down)["own_paths"] == ["NOTES.txt", "extra/"]
+        assert fs.read_instance(p.down)["start_commit"] == git(p.up, "rev-parse", "HEAD").strip()
         write(p.down, {}, "adopt")
         assert run(p.down, "check")[0] == 0
-        upstream_release(p)
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 0 and "a = 10" in p.read("tools/a.py") and "Our Bank" in p.read("config/org-profile.yaml"), out
-        assert p.read("entries/2026-12-05/ours.md") == "our finding\n"
-        assert not (p.down / "entries/2026-12-20").exists()
+        assert p.read("entries/2026-12-05/ours.md") == "our finding\n" and "Our Bank" in p.read("config/org-profile.yaml")
 
 
 def test_a_fork_older_than_the_tool_takes_the_tool_and_adopts():
@@ -451,10 +308,8 @@ def test_a_fork_older_than_the_tool_takes_the_tool_and_adopts():
         git(p.down, "checkout", "upstream/main", "--", fs.MANIFEST)
         git(p.down, "commit", "-qm", "the fork tool")
         rc, out = run(p.down, "init", "--adopt", "--apply", "--upstream", p.url)
-        assert rc == 0 and fs.read_instance(p.down)["synced_commit"] == base, out
-        write(p.down, {}, "adopt")
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 0 and p.read("tools/a.py") == "a = 5\n" and not (p.down / "entries/2026-12-09").exists(), out
+        assert rc == 0 and fs.read_instance(p.down)["start_commit"] == base, out
+        assert p.read("entries/2026-12-05/ours.md") == "our finding\n" and not (p.down / "entries/2026-12-09").exists()
 
 
 def shallow_copy(p: Pair) -> Path:
@@ -490,18 +345,18 @@ def test_a_shallow_server_ends_the_fetch_at_once():
     """An address whose folder the tool cannot look into. Runs only where this
     git obeys GIT_NO_LAZY_FETCH, which is what keeps the fetch from looping."""
     with Pair(init=False) as p:
-        side = fs.Upstream(p.down, p.url, "main")
+        side = ur.Upstream(p.down, p.url, "main")
         blob = side.tree(side.fetch())["tools/a.py"]
         if side.git("cat-file", "blob", blob[1], ok=False).returncode == 0:
             print("  skip: this git ignores GIT_NO_LAZY_FETCH")
             return
-        assert side.blob(blob) == FILES["tools/a.py"].encode(), "contents come by an explicit request"
-        up, saved = shallow_copy(p), (fs.local_shallow, fs.FETCH_MAX)
-        fs.local_shallow, fs.FETCH_MAX = (lambda *a: False), 10
+        assert side.blob("tools/a.py", blob[1]) == FILES["tools/a.py"].encode(), "contents come by an explicit request"
+        up, saved = shallow_copy(p), (ur.local_shallow, fs.FETCH_MAX)
+        ur.local_shallow, fs.FETCH_MAX = (lambda *a: False), 10
         try:
             rc, out = run(p.down, "init", "--upstream", up.as_uri())
         finally:
-            fs.local_shallow, fs.FETCH_MAX = saved
+            ur.local_shallow, fs.FETCH_MAX = saved
         assert rc == 2 and "shallow clone" in out, out
 
 
@@ -529,9 +384,9 @@ def test_every_address_of_upstream_is_recognized():
         assert not fs.same_repo(url, base), url
 
 
-def test_the_readmes_of_the_content_folders_flow():
+def test_the_readmes_of_the_content_folders_are_platform():
     """Checked on the real manifest: without a line of its own a README falls
-    under its folder, which is the instance's, and no pull brings it."""
+    under its folder, which is the instance's, and no review shows it."""
     man = fs.Manifest((ROOT / fs.MANIFEST).read_text(encoding="utf-8"))
     for folder in ("entries", "runs", "entities", "intel", "threat-model"):
         assert man.cls(f"{folder}/README.md") == "platform", folder
@@ -547,118 +402,7 @@ def test_no_manifest_opens_the_intelligence():
                  "entities/registry.yaml", "intel/2026-12-20/README.md", "retros/x/y.md", "docs/audits/a.md"):
         assert man.cls(path) == "instance", path
     assert man.cls("entries/README.md") == "platform"
-    assert len([x for x in man.problems if "never flows" in x]) == 8, man.problems
-    with Pair() as p:
-        write(p.up, {fs.MANIFEST: (p.up / fs.MANIFEST).read_text(encoding="utf-8").replace(
-            '- path: "entries/"\n    class: "instance"', '- path: "entries/"\n    class: "platform"'),
-            "entries/2026-12-20/y.md": "theirs\n"}, "opened")
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 2 and "never flows" in out and not (p.down / "entries").exists(), out
-
-
-def test_half_solved_markers_are_found():
-    with Pair() as p:
-        for left in ("<<<<<<< this instance\n", ">>>>>>> upstream\n"):
-            write(p.down, {"tools/a.py": "a = 1\n" + left})
-            rc, out = run(p.down, "pull", "--continue", "--no-gate")
-            assert rc == 1 and "markers left in tools/a.py" in out, out
-
-
-def test_a_second_pull_never_moves_the_branch_of_the_first():
-    with Pair() as p:
-        upstream_release(p)
-        assert run(p.down, "pull", "--no-gate")[0] == 0
-        write(p.down, {}, "pull")
-        first = git(p.down, "rev-parse", "HEAD")
-        git(p.down, "checkout", "-q", "main")
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 2 and "claude/upstream-" in out, out
-        assert git(p.down, "rev-parse", git(p.down, "for-each-ref", "--format=%(refname)",
-                                            "refs/heads/claude/").strip()) == first
-        assert git(p.down, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
-
-
-def test_the_printed_way_out_of_a_pull_leaves_nothing_behind():
-    with Pair() as p:
-        write(p.down, {"tools/a.py": FILES["tools/a.py"].replace("a = 1", "a = 7")}, "ours")
-        upstream_release(p)
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 1 and "`git stash -u`" in out and (p.down / "tools/new.py").exists(), out
-        git(p.down, "stash", "-u")
-        assert not (p.down / "tools/new.py").exists() and not git(p.down, "status", "--porcelain")
-        assert run(p.down, "pull", "--no-gate")[0] == 1, "the same pull can start again"
-
-
-def test_a_composed_capabilities_line_never_conflicts_with_upstream():
-    """docs/adr/0086: the composer writes the grant of an intel provider into the `capabilities:` line of an agent
-    definition. Upstream changes the lines around it and the capabilities on it, and the pull takes both."""
-    path = "agents/cti-research.md"
-    assert path in fs.compose_prompts.AGENT_ROLES
-    base = "---\nname: cti-research\ndescription: one\ncapabilities: read, shell\n---\n\nbody\n"
-    ours = base.replace("capabilities: read, shell", "capabilities: read, shell, provider:example-intel")
-    theirs = base.replace("description: one", "description: two").replace("read, shell", "read, shell, grep").replace("body", "other")
-    res = fs.Result()
-    got = fs.merge_one({}, path, base.encode(), ours.encode(), theirs.encode(), res)
-    assert not res.conflicts and got.decode() == theirs.replace("read, shell, grep", "read, shell, grep, provider:example-intel"), (res.conflicts, got)
-    assert fs.merge_one({}, path, base.encode(), ours.encode(), base.replace("body", "new body").encode(), res).decode() \
-        == ours.replace("body", "new body") and not res.conflicts
-    # the same three sides conflict where the line is nobody's to compose: this is what the rule saves an instance from
-    fs.merge_one({}, "tools/instance/agent.md", base.encode(), ours.encode(), theirs.encode(), res)
-    assert len(res.conflicts) == 1 and "tools/instance/agent.md" in res.conflicts[0], res.conflicts
-    # a definition without a grant merges as it always did
-    assert fs.merge_one({}, path, base.encode(), base.encode(), theirs.encode(), fs.Result()).decode() == theirs
-
-
-def test_a_generated_file_is_taken_from_upstream_and_never_merged():
-    """docs/adr/0090: CLAUDE.md, .claude/agents/, .opencode/agents/, the OpenCode sheet and opencode.jsonc are written
-    by tools/harness_files.py. A pull takes upstream's copy, and its compose step writes the file again from the
-    instance's own sources, so the instance's blocks and grants in the old copy never make a conflict."""
-    block = "<!-- ORG-PROFILE:BEGIN research-org -->\n{}\n<!-- ORG-PROFILE:END research-org -->\n"
-    base = "---\nname: cti-research\ndescription: one\ntools: Read, Bash\nmodel: sonnet\n---\n\nbody\n" + block.format("upstream") + "sheet one\n"
-    ours = base.replace("tools: Read, Bash", "tools: Read, Bash, mcp__example-intel__*").replace("upstream", "ours")
-    theirs = base.replace("Read, Bash", "Read, Bash, Grep").replace("body", "new body").replace("sheet one", "sheet two")
-    for path in (".claude/agents/cti-research.md", ".opencode/agents/cti-research.md", "CLAUDE.md", ".opencode/instructions/harness.md"):
-        res = fs.Result()
-        got = fs.merge_one({}, path, base.encode(), ours.encode(), theirs.encode(), res)
-        assert got.decode() == theirs.replace("upstream", "ours") and not res.conflicts and not res.notes, (path, res.conflicts, res.notes)
-        # a change made here by hand is said: it belongs in the source, and the pull writes the file again
-        mine = ours.replace("body", "my own rule")
-        got = fs.merge_one({}, path, base.encode(), mine.encode(), theirs.encode(), res)
-        assert got.decode() == theirs.replace("upstream", "ours") and not res.conflicts, (path, res.conflicts)
-        assert len(res.notes) == 1 and path in res.notes[0] and "by hand" in res.notes[0] and "AGENTS.md" in res.notes[0], res.notes
-        assert fs.merge_one({}, path, base.encode(), ours.encode(), None, fs.Result()) is None, "upstream removed it"
-    assert fs.merge_one({}, "opencode.jsonc", b'{"a": 1}\n', b'{"a": 2}\n', b'{"a": 3}\n', fs.Result()) == b'{"a": 3}\n'
-    # the same sides conflict in a file nobody generates
-    res = fs.Result()
-    fs.merge_one({}, "docs/x.md", base.encode(), ours.replace("body", "my own rule").encode(), theirs.encode(), res)
-    assert res.conflicts, "a hand-written file is merged, and both sides changed one line"
-
-
-def test_the_memory_index_is_generated_and_never_merged():
-    res = fs.Result()
-    ours, theirs = b"# ours\n", b"# theirs\n"
-    assert fs.merge_one({"merge": "lessons"}, fs.MEMORY_INDEX, b"# base\n", ours, theirs, res) == ours
-    assert fs.merge_one({"merge": "lessons"}, fs.MEMORY_INDEX, None, None, theirs, res) == theirs
-    assert not res.conflicts and not res.notes
-
-
-def test_a_folder_becomes_a_file_and_back():
-    with Pair() as p:
-        write(p.up, {"tools/pack/x.py": "x\n", "tools/one": "1\n"}, "folder")
-        assert run(p.down, "pull", "--no-gate")[0] == 0
-        write(p.down, {}, "pull")
-        write(p.up, {"tools/pack/x.py": None, "tools/one": None})
-        (p.up / "tools/pack").rmdir()
-        write(p.up, {"tools/pack": "a file\n", "tools/one/y.py": "y\n"}, "swapped")
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 0 and p.read("tools/pack") == "a file\n" and p.read("tools/one/y.py") == "y\n", out
-        write(p.down, {}, "pull")
-        write(p.up, {"tools/one/y.py": None})
-        (p.up / "tools/one").rmdir()
-        write(p.up, {"tools/one": "1\n"}, "back")
-        write(p.down, {"tools/one/ours.py": "ours\n"}, "ours")
-        rc, out = run(p.down, "pull", "--no-gate")
-        assert rc == 1 and "tools/one: " in out and p.read("tools/one/ours.py") == "ours\n", out
+    assert len([x for x in man.problems if "upstream's own content" in x]) == 8, man.problems
 
 
 def test_the_filled_profile_of_the_suites_is_valid():
@@ -677,33 +421,14 @@ def test_the_filled_profile_of_the_suites_is_valid():
     assert not missing, f"a new profile key needs a made-up value in the fixture: {missing}"
 
 
-def test_a_removed_config_key_stays_removed_and_a_retired_one_is_named():
-    base = 'a: "1"\nb:\n  c: "2"\n  d: "3"\nz: []\n'
-    ours = 'a: "mine"\nb:\n  d: "3"\nz:\n  - "q"\n'
-    theirs = 'a: "other"\nb:\n  c: "2"\n  n: |\n    their\n    text\nz: []\ny: 5\n'
-    text, notes = fs.merge_config(base, ours, theirs)
-    assert text == 'a: "mine"\nb:\n  n: ""\n  d: "3"\nz:\n  - "q"\ny: 5\n', text
-    assert [n for n in notes if "retired `b.d`" in n] and len(notes) == 3, notes
-    assert [n for n in notes if "`y`" in n and "y: 5" in n] and [n for n in notes if "`b.n`, empty" in n], notes
-
-
-def test_the_real_configs_survive_a_merge_with_themselves():
-    for rel in ("config/org-profile.yaml", "config/branding.yaml"):
+def test_the_keys_of_the_real_configs_are_read_and_one_value_is_set():
+    for rel, key in (("config/org-profile.yaml", ("deployment", "site_url")), ("config/branding.yaml", ("site", "url"))):
         text = (ROOT / rel).read_text(encoding="utf-8")
-        assert fs.merge_config(text, text, text) == (text, []), rel
-        filled, notes = fs.merge_config("", 'profile_version: 1\n', text)
-        assert notes and "Swiss" not in "".join(
-            ln for ln in filled.splitlines() if not ln.lstrip().startswith("#")), rel
-        fs.compose_prompts.parse_yaml_subset(filled)
-
-
-def test_both_sides_changing_one_source_field_is_said():
-    base = json.dumps(SOURCES)
-    ours, theirs = json.loads(base), json.loads(base)
-    ours["sources"][0]["tier"], theirs["sources"][0]["tier"] = "essential", "low"
-    text, notes = fs.merge_catalogue(base, json.dumps(ours), json.dumps(theirs))
-    assert json.loads(text)["sources"][0]["tier"] == "essential"
-    assert notes == ['a.tier: both changed it, kept yours "essential", upstream has "low"'], notes
+        keys = fs.yaml_keys(text.splitlines())
+        assert key in keys and keys[key[:1]][2] == "map", rel
+        changed = fs.set_value(text, key, "https://cti.example.org/")
+        assert fs.compose_prompts.parse_yaml_subset(changed)[key[0]][key[1]] == "https://cti.example.org/", rel
+        assert len(changed.splitlines()) == len(text.splitlines()), "only that one line moves"
 
 
 def test_an_empty_store_builds_and_passes():

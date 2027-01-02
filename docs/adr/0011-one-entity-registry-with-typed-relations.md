@@ -1,6 +1,6 @@
 # 0011. One entity registry with permanent keys and typed, sourced relations
 
-- **Status:** accepted, amended by 0092
+- **Status:** accepted, amended by 0093
 - **Date:** 2026-07-11
 - **Deciders:** operator
 

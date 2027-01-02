@@ -91,8 +91,8 @@ def build(root: Path, profile: str) -> None:
     for path, value in BRANDING.items():
         brand = fs.set_value(brand, path, value)
     (root / "config/branding.yaml").write_text(brand, encoding="utf-8")
-    (root / fs.INSTANCE).write_text(fs.INSTANCE_TEXT.format(
-        url="https://up.example/", branch="main", commit="0" * 40, version="4.1", today="2026-12-25"), encoding="utf-8")
+    (root / fs.INSTANCE).write_text(fs.INSTANCE_TEXT.format(url="https://up.example/", branch="main", commit="0" * 40),
+                                    encoding="utf-8")
     # one record of each kind, as threat-model/README.md shows them
     text = (ROOT / "threat-model/README.md").read_text(encoding="utf-8")
     kinds = {"pir": "requirements", "rfi": "requirements", "event": "events", "scenario": "scenarios"}
