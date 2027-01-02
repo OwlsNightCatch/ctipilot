@@ -32,6 +32,8 @@ No rule of the pipeline changes. The words for a tool change, and what is true o
 **In the tools** (each with a test)
 
 - `tools/harness_files.py` reads `config/harnesses.yaml`, writes the sheets, both copies of each definition and `CLAUDE.md`, and checks the neutral files. `compose_prompts.py --check` fails on a generated file that differs.
+- `.claude/rules/prompt-editing.md` loads for `agents/**` and `config/harnesses.yaml` too, and says that a sheet text is prompt text: its edit needs the banner bump and an entry here.
+- The workflow that composes the profile does not know the new files yet: item 13 of `docs/operator-patches.md`.
 - Messages an agent reads during a fire name the capability: `tools/plan_sweep.py` (slice lines, probe failures), `tools/fetch_source.py` (a page the reader cannot render, a 404, `news-search` notes), `tools/check_run.py`.
 
 ### What stays
