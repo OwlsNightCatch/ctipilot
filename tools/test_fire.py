@@ -600,7 +600,7 @@ def test_opencode_gets_its_own_provider_by_reference_and_no_other():
         assert message == (
             "Read prompts/cti-run.md and execute it.\n\n"
             "Facts about this runner (the prompt was written for the cloud routine, and these differ here):\n"
-            "- The harness is OpenCode. Its tool names and how it waits for sub-agents stand in your instructions (.opencode/instructions/harness.md).\n"
+            "- The harness is OpenCode. Its tool names and how it waits for sub-agents stand in your harness sheet (.opencode/instructions/harness.md).\n"
             "- Spawn at most 1 sub-agent at a time, and wait for it with tools/wait_agents.py before the next spawn.\n"
             "- The harness has no web search here. Wherever a text says `WebSearch`, search with "
             "`python3 tools/fetch_source.py search \"<query>\"`. Sub-agents do not see this message: say it in each spawn brief.\n"

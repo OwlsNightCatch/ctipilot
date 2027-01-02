@@ -4,6 +4,44 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.175 — 2027-01-02 (no prompt names a harness: `AGENTS.md`, capability words and one generated sheet per harness)
+
+### Why
+
+The operator's order of 2027-01-02: the repository is designed for both harnesses, OpenCode equal to Claude Code, and a name of one harness in a prompt is either neutral or comes from the config. Until now every prompt, `CLAUDE.md` and both agent definitions were written in Claude Code's words (129 mentions of its tools, about 90 of its paths, variables and model names), and OpenCode read a copy with a hand-written translation sheet. Decision record [0090](../docs/adr/0090-no-prompt-names-a-harness-agents-md-capability-words-and-one.md), which amends 0087.
+
+### What changed
+
+No rule of the pipeline changes. The words for a tool change, and what is true of one harness only moves to that harness's sheet.
+
+| New text | Replaces |
+|---|---|
+| `AGENTS.md` is the project instruction file. `CLAUDE.md` is generated: the line `@AGENTS.md` and the Claude Code sheet | `CLAUDE.md` as the hand-written file, and the rule of 0087 that the root holds no `AGENTS.md` |
+| `agents/cti-research.md` and `agents/cti-verification.md` are the definitions. `tools/harness_files.py` writes the copy each harness reads (`.claude/agents/`, `.opencode/agents/`) | `.claude/agents/*.md` as the source, and OpenCode's copy of it |
+| `config/harnesses.yaml`: per harness the tool and its usage note per capability, the sub-agent's frontmatter, the model behind `strong`, `fast` and the sub-agent model, and one text per topic. One generated sheet per harness with the same headings | `.opencode/instructions/harness.md` written by hand, and the Claude Code facts spread over the prompts |
+| All prompts: "read", "write", "edit", "a shell call", "the fetch tool", "the search tool" or "a web search", "spawn the sub-agent `<role>`", "the task list", "the notify tool" | `Read`, `Write`, `Edit`, `Bash`, `WebFetch`, `WebSearch`, `subagent_type: <role>`, `TodoWrite`, `PushNotification` |
+| `cti-run.md` guard 10: an end of turn can cost a full-context turn more, the harness sheet says what the harness does then. A spawn usually returns while its agent still runs, so the wait is a blocking shell call | The stop hook, "foreground" spawns and the two minutes after which Claude Code moves an agent to the background. They stand in the Claude Code sheet |
+| `cti-run.md` § Self-identification and both definitions: the model comes from the place the harness sheet names (§ Model identity), with its fallbacks in their order | The system prompt's model line, `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID` and the literal `Anthropic Claude (specific model not determined)`. They stand in the Claude Code sheet |
+| The runtime line of both master prompts: "a session of an agent harness that a scheduler starts: a cloud routine, or the launcher" | "a Claude Code routine on Anthropic-managed cloud infrastructure, or the launcher" |
+| `quality-audit.md`: "the model the operator gave it", "the sub-agent model". Phase 3: `fire_changes.py --help` says which committer name is an unattended session | "runs on Opus", "pin `sonnet`", the committer names `Claude` and `Claude Code` in the prompt |
+| `platform-review.md`: the model roles `strong` and `fast`, "general" spawns, `AGENTS.md`. Models are named by role in a prompt, and the config file holds the alias | `opus` (10), `sonnet` (7), "the Fable model", `general-purpose`, `CLAUDE.md` (7). "Name models by family alias" as a rule for prompts |
+| Both definitions, § Web search: the discovery trace reads `web search ("<exact query>")` on both routes | `WebSearch ("<exact query>")` |
+| Both definitions: the outbound-links template stands in the sheet of a harness whose fetch tool summarises | The template in both definitions, for every harness |
+| The gate refuses a harness name in a prompt, in `AGENTS.md` and in a definition under `agents/` (`neutrality` in `config/harnesses.yaml` lists the names and what is allowed) | Nothing. No check read the prompts for this |
+
+**In the tools** (each with a test)
+
+- `tools/harness_files.py` reads `config/harnesses.yaml`, writes the sheets, both copies of each definition and `CLAUDE.md`, and checks the neutral files. `compose_prompts.py --check` fails on a generated file that differs.
+- `.claude/rules/prompt-editing.md` loads for `agents/**` and `config/harnesses.yaml` too, and says that a sheet text is prompt text: its edit needs the banner bump and an entry here.
+- The workflow that composes the profile does not know the new files yet: item 13 of `docs/operator-patches.md`.
+- Messages an agent reads during a fire name the capability: `tools/plan_sweep.py` (slice lines, probe failures), `tools/fetch_source.py` (a page the reader cannot render, a 404, `news-search` notes), `tools/check_run.py`.
+
+### What stays
+
+Every rule, bound, phase and gate. What an agent under Claude Code can do: the generated definitions keep `tools:`, `model: sonnet`, `color` and `omitClaudeMd: true`. Stored values keep their names (`fetch_method: webfetch`, the health verdict `webfetch-only`, `webfetch_calls` and `websearch_calls` in a run record), and so do notes under `sources/sources.json`, which the sheets translate in one line. Still in one harness's words, for a later change: the paths `.claude/memory/`, `.claude/hooks/`, `.claude/rules/` and `.claude/settings.json`. Not equal yet under OpenCode: intel providers, usage figures, hooks.
+
+---
+
 ## 4.174 — 2026-12-31 (a fire on the operator's own hardware, and no remote or branch name in a prompt)
 
 ### Why

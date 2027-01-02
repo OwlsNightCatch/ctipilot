@@ -240,7 +240,7 @@ Pull once a month or after a changelog entry you want. Do it in an interactive s
 
 ## What never to edit, and where to extend
 
-A pull stays free of conflicts while you leave platform files alone. Do not edit `tools/`, `prompts/`, `.claude/agents/`, `site/` outside `site/branding/`, `attack/`, `docs/`, `CLAUDE.md` or `config/fork-manifest.yaml`. You may, and `pull` then merges your edit, but every edit is a possible conflict for as long as you keep it. If the change would help others, propose it upstream.
+A pull stays free of conflicts while you leave platform files alone. Do not edit `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` outside `site/branding/`, `attack/`, `docs/`, `AGENTS.md` or `config/fork-manifest.yaml`. `CLAUDE.md` and the files under `.claude/agents/` and `.opencode/` are generated: a pull takes upstream's copy and writes it again, so an edit made there by hand is lost with a note. You may, and `pull` then merges your edit, but every edit is a possible conflict for as long as you keep it. If the change would help others, propose it upstream.
 
 Upstream never writes to these places:
 
@@ -260,7 +260,7 @@ A path in `own_paths` is yours completely. A pull never touches it, so you also 
 
 A local prompt edit needs no version bump. The banner and the changelog belong to upstream and arrive together.
 
-The hard invariants in [CLAUDE.md](../CLAUDE.md) § Self-evolution are not configuration. The gate and the verifier enforce them in an instance as well.
+The hard invariants in [AGENTS.md](../AGENTS.md) § Self-evolution are not configuration. The gate and the verifier enforce them in an instance as well.
 
 ## What waits for an instance
 

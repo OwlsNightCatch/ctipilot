@@ -531,7 +531,7 @@ def _http_error(code: int, url: str, body: bytes, headers: dict[str, str] | None
     if code == 403 and ("AkamaiGHost" in server or "errors.edgesuite.net" in head
                         or ("Access Denied" in head and "Reference&#32;&#35;" in head)):
         msg += (" (Akamai refuses this container's egress, as on cisa.gov: read the page or feed "
-                "with WebFetch, the reader outside the container)")
+                "with the fetch tool of the harness, the reader outside the container)")
     return msg
 
 
@@ -1818,7 +1818,7 @@ def _page_gone(code: int, body: bytes, url: str) -> str | None:
         return None
     return (f"upstream HTTP {code} for {url}: the page does not exist at this address "
             "(the reader was not tried). Take the right URL from the publisher's listing, "
-            "feed or sitemap, or WebSearch with site:")
+            "feed or sitemap, or a web search with site:")
 
 
 _GHSA_RE = re.compile(
@@ -2303,7 +2303,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
         if shell:
             raise RuntimeError(
                 f"{url} is {shell} and the reader could not render it ({str(e)[:120]}). "
-                "Read it with WebFetch (outbound-links template), or take the content from an "
+                "Read it with the fetch tool of the harness (as your harness sheet says), or take the content from an "
                 "aggregator advisory (BSI WID `bsi-csaf`, CERT-EU, NCSC-NL); "
                 "`url --direct` prints the raw markup."
             ) from None
@@ -5505,7 +5505,7 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: st
                            "articles_seen": len(rec["feeds"][0]) + len(rec.get("sitemaps", ([], []))[0])}
     if not best:
         out["note"] = ("not in the publisher's feeds or news sitemaps (they hold its latest articles, "
-                       f'about two days): WebSearch "{title}" site:{host}')
+                       f'about two days): search the web for "{title}" site:{host}')
         out["sitemap_articles"] = len(rec.get("sitemaps", ([], []))[0])
         stamps = []
         for t in (rec.get("times") or {}).values():
@@ -5746,7 +5746,7 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
             f'{out.get("count")} item(s), newest first')
     lines = [head, "A line ending in → URL is the article on its publisher's site, matched in the "
                    "publisher's feed or news sitemap: read and cite that URL. Find the others on their site "
-                   "(news-resolve, WebSearch \"<title>\" site:<host>, or the site's own search or feed)."]
+                   "(news-resolve, a web search for \"<title>\" site:<host>, or the site's own search or feed)."]
     if out.get("query_note"):
         lines.append(out["query_note"])
     if not out.get("items") and not out.get("hidden_seen") and not out.get("errors"):
@@ -7976,10 +7976,10 @@ def main(argv: list[str]) -> int:
         "extract",
         help="PREFERRED article capture: fetch with human-browser headers and extract the readable "
              "body via trafilatura (clean markdown, no boilerplate) — jina only as the last rung. "
-             "Use this instead of WebFetch for article/advisory bodies.")
+             "Use this instead of the harness's fetch tool for article/advisory bodies.")
     p_extract.add_argument("url")
 
-    p_jina = sub.add_parser("jina", help="LAST RESORT: force the r.jina.ai reader proxy (metered credit) — clean markdown; bypasses anti-bot/WAF/geo blocks and runs page JS. Try feed/WebFetch/url first")
+    p_jina = sub.add_parser("jina", help="LAST RESORT: force the r.jina.ai reader proxy (metered credit) — clean markdown; bypasses anti-bot/WAF/geo blocks and runs page JS. Try feed, url and the harness's fetch tool first")
     p_jina.add_argument("url")
     p_jina.add_argument("fmt", nargs="?", choices=["markdown", "html"], default="markdown",
                         help="return format (default markdown; `html` keeps simplified markup)")

@@ -147,7 +147,8 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0084](0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md) | The facts of a CVE stand in a store beside the rows | accepted | 2026-12-31 |
 | [0085](0085-new-entries-carry-their-versions-as-data-and-a-fire-says.md) | New entries carry their versions as data, and a fire says what a product is | accepted | 2026-12-31 |
 | [0086](0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md) | An intel provider is named in the profile and asked over MCP | accepted | 2026-12-31 |
-| [0087](0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) | A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode | accepted | 2026-12-31 |
+| [0087](0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) | A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode | accepted, amended by 0090 | 2026-12-31 |
 | [0088](0088-remotes-branches-and-the-publish-mode-are-deployment.md) | Remotes, branches and the publish mode are deployment settings, and the launcher may merge after the session | accepted | 2026-12-31 |
 | [0089](0089-a-score-alone-makes-a-lead-only-for-a-product-on-the-list.md) | A score alone makes a lead only for a product on the list | accepted | 2027-01-01 |
+| [0090](0090-no-prompt-names-a-harness-agents-md-capability-words-and-one.md) | No prompt names a harness: AGENTS.md, capability words and one generated sheet per harness | accepted | 2027-01-02 |
 <!-- adr-index:end -->

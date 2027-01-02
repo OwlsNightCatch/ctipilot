@@ -1,6 +1,6 @@
 # 0087. A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode
 
-- **Status:** accepted
+- **Status:** accepted, amended by 0090
 - **Date:** 2026-12-31
 - **Deciders:** operator (brief of 2026-12-28: "harness-neutral local runner"), session local_b3baec8d (design)
 

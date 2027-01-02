@@ -3628,7 +3628,7 @@ def test_structured_versions_start_with_the_prompt_that_states_them():
     assert all(f"`{k}`" in prompt for k in cr.cm.RANGE_ROW_KEYS) and "`summary_source`" in prompt
     template = (cr.ROOT / "prompts" / "entry-template.md").read_text(encoding="utf-8")
     assert all(f"{k}:" in template for k in cr.cm.RANGE_ROW_KEYS)
-    worker = (cr.ROOT / ".claude" / "agents" / "cti-research.md").read_text(encoding="utf-8")
+    worker = (cr.ROOT / "agents" / "cti-research.md").read_text(encoding="utf-8")
     assert all(k in worker for k in (*cr.cm.RANGE_ROW_KEYS, "product_summaries"))
 
 

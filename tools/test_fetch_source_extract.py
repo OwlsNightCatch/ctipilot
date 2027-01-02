@@ -132,7 +132,7 @@ def test_client_rendered_shell_is_never_dumped():
         try:
             _ladder(SHELL, reader)
         except RuntimeError as exc:
-            assert "client-rendered shell" in str(exc) and "WebFetch" in str(exc), exc
+            assert "client-rendered shell" in str(exc) and "fetch tool" in str(exc), exc
         else:
             raise AssertionError("a shell must fail with guidance, not return its markup")
 
@@ -481,7 +481,7 @@ def test_akamai_refusal_names_the_remedy():
             b"permission to access this server.<P> Reference&#32;&#35;18&#46;2a7b <P>https&#58;&#47;&#47;errors"
             b"&#46;edgesuite&#46;net</BODY></HTML>")
     msg = fs._http_error(403, "https://www.admin.ch/de/newnsb", body, {"Server": "AkamaiGHost"})
-    assert "Akamai" in msg and "WebFetch" in msg, msg
+    assert "Akamai" in msg and "fetch tool" in msg, msg
     assert "Akamai" in fs._http_error(403, "https://www.blick.ch/x", body, {}), "the body alone is enough"
     assert fs._http_error(403, "https://x.example/", b"Forbidden", {}) == "upstream HTTP 403 for https://x.example/"
     assert fs._http_error(404, "https://x.example/", body, {"Server": "AkamaiGHost"}).endswith("x.example/")

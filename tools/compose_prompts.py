@@ -9,13 +9,19 @@ every agent in the workflow sees the same organization context:
 
     prompts/cti-run.md                    blocks: daily-mission, org-data, org-policy-watch
     prompts/verification.md               blocks: org-certs
-    .claude/agents/cti-research.md        blocks: research-mission, research-audience, research-org, org-certs, org-policy-watch
-    .claude/agents/cti-verification.md    blocks: verify-context
+    agents/cti-research.md                blocks: research-mission, research-audience, research-org, org-certs, org-policy-watch
+    agents/cti-verification.md            blocks: verify-context
 
-It also composes one line outside the blocks: the `tools:` line in the
-frontmatter of the two agent definitions, which gains `mcp__<server>__*` for
+It also composes one line outside the blocks: the `capabilities:` line in the
+frontmatter of the two agent definitions, which gains `provider:<server>` for
 each provider of `intel_providers` that lists the agent (docs/adr/0086). With
 no provider the line stays as it stands.
+
+The definitions under agents/ are the neutral sources (docs/adr/0090). After
+composing, the same run calls tools/harness_files.py, which writes the copies
+each harness reads (.claude/agents/, .opencode/agents/), CLAUDE.md and the
+OpenCode files from them and from config/harnesses.yaml. There the entry
+`provider:<server>` becomes `mcp__<server>__*` on a `tools:` line.
 
 Managed block shape (content between the markers is REPLACED on --write):
 
@@ -24,10 +30,12 @@ Managed block shape (content between the markers is REPLACED on --write):
     <!-- ORG-PROFILE:END <name> -->
 
 Modes:
-    --check     exit 0 when every target's blocks and `tools:` line match
-                the config, exit 3 on drift (CI signal), exit 2 on invalid
-                config.
-    --write     regenerate every block, and the `tools:` lines, in place.
+    --check     exit 0 when every target's blocks and `capabilities:` line
+                match the config and every generated file of a harness
+                matches its source, exit 3 on drift (CI signal), exit 2 on
+                invalid config.
+    --write     regenerate every block, the `capabilities:` lines and the
+                generated files of the harnesses, in place.
     --dump      print the parsed profile as JSON (consumed by
                 tools/check_run.py's profile-aware checks).
     --selftest  run the embedded parser/renderer round-trip tests.
@@ -70,10 +78,10 @@ TARGETS: list[tuple[str, list[str]]] = [
     ("prompts/cti-run.md", ["daily-mission", "org-data", "org-policy-watch"]),
     ("prompts/verification.md", ["org-certs"]),
     # The research definition gets the policy watch too, because S2 sweeps it.
-    (".claude/agents/cti-research.md",
+    ("agents/cti-research.md",
      ["research-mission", "research-audience", "research-org", "org-certs",
       "org-policy-watch"]),
-    (".claude/agents/cti-verification.md", ["verify-context"]),
+    ("agents/cti-verification.md", ["verify-context"]),
 ]
 
 # NOTE: there are deliberately NO in-code default lists for national_certs
@@ -128,17 +136,33 @@ PROVIDER_ROLES = ("main", "research", "verification")
 PROVIDER_SERVER = r"[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*"
 PROVIDER_SERVER_RE = re.compile(rf"^{PROVIDER_SERVER}$")
 PROVIDER_SERVER_MAX = 64
-PROVIDER_GRANT_RE = re.compile(rf"^mcp__{PROVIDER_SERVER}__\*$")  # what the composer writes into a `tools:` line
-MCP_TOOL_PREFIX = "mcp__"  # every such entry of a `tools:` line is the composer's: a definition's own tools are built in
-WRITE_TOOLS = ("Write", "Edit", "NotebookEdit")  # what a definition that calls itself read-only never names
+# What the composer writes into a `capabilities:` line of a definition under agents/: `provider:<server>`, the grant
+# in no harness's words. tools/harness_files.py turns it into what one harness needs (`mcp__<server>__*` on the
+# `tools:` line of Claude Code, no rule under OpenCode).
+PROVIDER_GRANT = "provider:"
+PROVIDER_GRANT_RE = re.compile(rf"^provider:{PROVIDER_SERVER}$")
+# Every such entry of a `capabilities:` line is the composer's: a definition's own capabilities are plain words. A tool
+# name of an MCP server written there by hand is no capability either, so it leaves the line with the stale grants.
+GRANT_PREFIXES = (PROVIDER_GRANT, "mcp__")
+WRITE_CAPABILITIES = ("write", "edit")  # what a definition that calls itself read-only never names
 PROVIDER_ADDRESS_RE = re.compile(r"[a-z][a-z0-9+.-]*://|\bwww\.|\b\d{1,3}(?:\.\d{1,3}){3}\b"
                                  r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)+:\d{2,5}\b|\blocalhost:\d+", re.I)
 PROVIDER_SECRET_RE = re.compile(r"\bbearer\s+\S{8,}|\b(?:api[_-]?key|token|secret|password|passwd|authorization)\s*[:=]\s*\S+"
                                 r"|(?=[A-Za-z0-9+=_./-]*[0-9])(?=[A-Za-z0-9+=_./-]*[A-Za-z])[A-Za-z0-9+=_./-]{32,}", re.I)
 PROVIDER_DEFAULT_WHEN = "In every fire, for what it reported inside the window."
 PROVIDER_VERIFIER_WHEN = "Only to check a document that an entry cites."  # the default where no collecting agent may ask
-# The agent definitions whose `tools:` line the composer writes, and the role of `agents` that each one stands for.
-AGENT_ROLES = {".claude/agents/cti-research.md": "research", ".claude/agents/cti-verification.md": "verification"}
+# The agent definitions whose `capabilities:` line the composer writes, and the role of `agents` that each one stands for.
+AGENT_ROLES = {"agents/cti-research.md": "research", "agents/cti-verification.md": "verification"}
+# What tools/harness_files.py writes whole from agents/, AGENTS.md and config/harnesses.yaml (docs/adr/0090). Here as
+# well, because fork_sync.py runs this file from a folder of its own: a pull takes upstream's copy of such a file and
+# the composer writes it again from the instance's own sources. A test compares the list with the generator's.
+GENERATED_FILES = ("CLAUDE.md", "opencode.jsonc", ".opencode/instructions/harness.md")
+GENERATED_DIRS = (".claude/agents/", ".opencode/agents/")
+
+
+def harness_generated(path: str) -> bool:
+    """True for a file that is generated for one harness and never edited by hand."""
+    return path in GENERATED_FILES or (path.endswith(".md") and path.startswith(GENERATED_DIRS))
 
 # When a scope rule never applies. One wording for the prompt blocks and for
 # tools/scope_rules.py. The tool can check the first one, the agent the rest.
@@ -868,7 +892,7 @@ def validate_detection(raw: Any, classes: set[str] | None = None) -> dict[str, A
 def validate_intel_providers(raw: Any, letters: set[str] | None = None) -> list[dict[str, Any]]:
     """`intel_providers`: closed source intelligence the agents may ask over MCP
     (docs/adr/0086). Optional. Absent or empty means none, and then no prompt
-    and no `tools:` line changes. An item is refused, never only warned about,
+    and no `capabilities:` line changes. An item is refused, never only warned about,
     when it carries a key this function does not know or a value that looks
     like an address or a secret: the server's address and key stand in the
     runtime's configuration and in the environment, never in the repo.
@@ -1405,7 +1429,7 @@ def _render_providers(providers: list[dict[str, Any]], role: str) -> list[str]:
     if role == "main":
         out.append("- **The brief names them.** A spawn brief says, among its extras (point 6 of § What each brief "
                    "contains), which providers its agent may ask and its share of the calls of each. The named "
-                   "sub-agents start without `CLAUDE.md` and read these rules in their definition, so a brief "
+                   "sub-agents start without `AGENTS.md` and read these rules in their definition, so a brief "
                    "without that line grants none.")
     out += ["- **The limit** counts the calls of one fire over all its agents. Every call, and every provider that "
             "could not be asked, leaves one line, from which the run record says which provider was read and why "
@@ -1829,79 +1853,81 @@ def replace_blocks(text: str, blocks: dict[str, str], *,
 
 
 # ---------------------------------------------------------------------------
-# The `tools:` line of an agent definition
+# The `capabilities:` line of an agent definition
 # ---------------------------------------------------------------------------
 
-_TOOLS_LINE_RE = re.compile(r"^tools:[ \t]*(.*)$", re.M)
+_CAPABILITIES_LINE_RE = re.compile(r"^capabilities:[ \t]*(.*)$", re.M)
 
 
-def _tools_line(text: str) -> re.Match[str] | None:
-    """The `tools:` line inside the frontmatter of an agent definition."""
+def _capabilities_line(text: str) -> re.Match[str] | None:
+    """The `capabilities:` line inside the frontmatter of an agent definition."""
     if not text.startswith("---\n"):
         return None
     end = text.find("\n---", 4)
-    return _TOOLS_LINE_RE.search(text, 0, end + 1) if end > 0 else None
+    return _CAPABILITIES_LINE_RE.search(text, 0, end + 1) if end > 0 else None
 
 
-def tool_grants(text: str) -> list[str]:
-    """The provider grants on the `tools:` line of `text`, as the composer wrote them."""
-    m = _tools_line(text)
+def line_grants(text: str) -> list[str]:
+    """The provider grants on the `capabilities:` line of `text`, as the composer wrote them."""
+    m = _capabilities_line(text)
     return [t.strip() for t in m.group(1).split(",") if PROVIDER_GRANT_RE.match(t.strip())] if m else []
 
 
 def provider_grants(providers: list[dict[str, Any]], role: str) -> list[str]:
-    """`mcp__<server>__*` for each server of a provider that lists `role`, each once, sorted."""
-    return [f"mcp__{s}__*" for s in sorted({p["server"] for p in providers if role in p["agents"]})]
+    """`provider:<server>` for each server of a provider that lists `role`, each once, sorted."""
+    return [f"{PROVIDER_GRANT}{s}" for s in sorted({p["server"] for p in providers if role in p["agents"]})]
 
 
-def compose_tools_line(text: str, grants: list[str], source: str) -> str:
-    """`text` with a `tools:` line that is exactly the definition's own tools
-    and `grants`. A pinned `tools:` list must name an MCP tool before the
-    subagent can call it.
+def compose_capabilities_line(text: str, grants: list[str], source: str) -> str:
+    """`text` with a `capabilities:` line that is exactly the definition's own
+    capabilities and `grants`. A harness with a pinned tool list must name an
+    MCP tool before the subagent can call it, and tools/harness_files.py
+    writes that name from the grant.
 
-    The definition's own tools are the entries of the line that are no MCP
-    tool: a definition names built-in tools, and an MCP tool reaches a named
-    subagent only through `intel_providers`. So no second list of the tools
-    exists anywhere, and every `mcp__` entry that is no grant, a single tool
-    written by hand as well, is taken off the line (`--check` reports it as
-    drift). A built-in tool added by hand cannot be told from the definition's
-    own this way: that is an edit of a platform file, which the commit shows.
+    The definition's own capabilities are the entries of the line that are no
+    grant: a definition names capabilities, and a tool of an MCP server
+    reaches a named subagent only through `intel_providers`. So no second list
+    exists anywhere, and every `provider:` entry no provider put there, and
+    every `mcp__` name written by hand, is taken off the line (`--check`
+    reports it as drift). A capability added by hand cannot be told from the
+    definition's own this way: that is an edit of a platform file, which the
+    commit shows.
 
-    A definition without the line inherits every tool and is left alone. A
+    A definition without the line is left alone (the generator refuses it). A
     line that already says this is not rewritten, which keeps every byte of a
     definition while no provider lists its agent."""
-    m = _tools_line(text)
+    m = _capabilities_line(text)
     if m is None:
         if grants and text.startswith("---\r\n"):
-            raise ProfileError(f"{source}: the file has Windows line ends, so its `tools:` line is not found. "
+            raise ProfileError(f"{source}: the file has Windows line ends, so its `capabilities:` line is not found. "
                                "Save it with plain line ends")
         return text
     have = [t.strip() for t in m.group(1).split(",") if t.strip()]
-    want = [t for t in have if not t.startswith(MCP_TOOL_PREFIX)] + grants
+    want = [t for t in have if not t.startswith(GRANT_PREFIXES)] + grants
     if want == have:
         return text
     if not have or re.search(r"[\[\]\"'#]", m.group(1)):
-        raise ProfileError(f"{source}: the `tools:` line is empty, a block list, or holds brackets, quotes or a "
-                           "comment. Write the tools as plain names on one line, separated by commas, so that the "
+        raise ProfileError(f"{source}: the `capabilities:` line is empty, a block list, or holds brackets, quotes or a "
+                           "comment. Write the capabilities as plain words on one line, separated by commas, so that the "
                            "grant of an intel provider can join it")
-    return text[:m.start()] + "tools: " + ", ".join(want) + text[m.end():]
+    return text[:m.start()] + "capabilities: " + ", ".join(want) + text[m.end():]
 
 
 _DESCRIPTION_RE = re.compile(r"^description:[ \t]*(.*)$", re.M)
 
 
 def read_only_breach(text: str) -> list[str]:
-    """The file-writing tools on the `tools:` line of a definition whose own
-    `description` calls it read-only. The definition says what it is, so the
-    rule needs no list of any definition's tools."""
-    m = _tools_line(text)
+    """The file-writing capabilities on the `capabilities:` line of a
+    definition whose own `description` calls it read-only. The definition says
+    what it is, so the rule needs no list of any definition's capabilities."""
+    m = _capabilities_line(text)
     if m is None:
         return []
     d = _DESCRIPTION_RE.search(text, 0, text.find("\n---", 4) + 1)
     if d is None or not re.search(r"\bread-only\b", d.group(1), re.I):
         return []
     have = {t.strip() for t in m.group(1).split(",")}
-    return [t for t in WRITE_TOOLS if t in have]
+    return [t for t in WRITE_CAPABILITIES if t in have]
 
 
 def compose(write: bool) -> tuple[bool, list[str]]:
@@ -1918,9 +1944,9 @@ def compose(write: bool) -> tuple[bool, list[str]]:
         blocked, _ = replace_blocks(old, blocks, required=required, source=rel)
         new = blocked
         if rel in AGENT_ROLES:
-            new = compose_tools_line(blocked, provider_grants(profile["intel_providers"], AGENT_ROLES[rel]), rel)
+            new = compose_capabilities_line(blocked, provider_grants(profile["intel_providers"], AGENT_ROLES[rel]), rel)
             if breach := read_only_breach(new):
-                raise ProfileError(f"{rel}: its description says read-only, and its `tools:` line names "
+                raise ProfileError(f"{rel}: its description says read-only, and its `capabilities:` line names "
                                    f"{', '.join(breach)}. Take that off the line by hand: nothing composes it")
         if new != old:
             in_sync = False
@@ -1928,9 +1954,9 @@ def compose(write: bool) -> tuple[bool, list[str]]:
                 path.write_text(new, encoding="utf-8")
                 messages.append(f"composed: {rel}")
             else:
-                what = (["managed blocks"] if blocked != old else []) + (["the `tools:` line"] if new != blocked else [])
+                what = (["managed blocks"] if blocked != old else []) + (["the `capabilities:` line"] if new != blocked else [])
                 messages.append(f"drift: {rel} ({' and '.join(what)} "
-                                f"do{'' if what != ['the `tools:` line'] else 'es'} not match the config)")
+                                f"do{'' if what != ['the `capabilities:` line'] else 'es'} not match the config)")
         else:
             messages.append(f"in-sync: {rel}")
     return in_sync, messages
@@ -2181,8 +2207,8 @@ def selftest() -> int:
     got = [w for w in profile_warnings(det_variant) if "unknown" in w]
     check(len(got) == 2 and "'queries'" in got[0] and "'index'" in got[1], "an unknown key under detection is reported")
 
-    # intel_providers (docs/adr/0086): empty changes no block and no `tools:` line. A provider reaches the run
-    # prompt and the definition of each agent it lists, and the `tools:` line of that definition, and nothing else.
+    # intel_providers (docs/adr/0086): empty changes no block and no `capabilities:` line. A provider reaches the run
+    # prompt and the definition of each agent it lists, and the `capabilities:` line of that definition, and nothing else.
     check(profile["intel_providers"] == [], "no intel_providers key: none")
     prov_variant = _copy.deepcopy(parsed)
     for empty in (None, [], ""):
@@ -2241,62 +2267,62 @@ def selftest() -> int:
           and PROVIDER_VERIFIER_WHEN in render_blocks(validate_profile({**prov_variant, "intel_providers": [
               {**PROVIDER, "agents": ["verification"]}]}, tax))["org-data"],
           "each definition gets the providers that list its agent, the run prompt gets all")
-    check(provider_grants(vv["intel_providers"], "research") == ["mcp__example-intel__*"]
-          and provider_grants(vv["intel_providers"], "verification") == ["mcp__example-intel__*"]
+    check(provider_grants(vv["intel_providers"], "research") == ["provider:example-intel"]
+          and provider_grants(vv["intel_providers"], "verification") == ["provider:example-intel"]
           and provider_grants(pv["intel_providers"], "verification") == []
           and provider_grants(validate_intel_providers([{**PROVIDER, "server": "zeta"},
                                                         {**PROVIDER, "id": "b2", "name": "B2", "server": "alpha_1"},
                                                         {**PROVIDER, "id": "b3", "name": "B3", "server": "zeta"}]), "research")
-          == ["mcp__alpha_1__*", "mcp__zeta__*"], "one grant per server and role, sorted")
-    AGENT = ("---\nname: x\ndescription: its tools: Read\ntools: Read, Bash\nmodel: sonnet\n---\n\n"
-             "body\ntools: not this line, mcp__body__one\n")
-    granted = compose_tools_line(AGENT, ["mcp__example-intel__*"], "<agent>")
-    check(compose_tools_line(AGENT, [], "<agent>") is AGENT, "no provider: the definition is returned as it is, every byte")
-    check(granted == AGENT.replace("tools: Read, Bash\n", "tools: Read, Bash, mcp__example-intel__*\n")
-          and granted.count("mcp__example-intel__*") == 1, "a grant joins the `tools:` line of the frontmatter and no other line")
-    check(compose_tools_line(granted, ["mcp__example-intel__*"], "<agent>") is granted, "the line is composed once")
-    check(compose_tools_line(granted, [], "<agent>") == AGENT, "a provider that is gone takes its grant along")
-    check(compose_tools_line(granted, ["mcp__alpha__*", "mcp__zeta__*"], "<agent>").splitlines()[3]
-          == "tools: Read, Bash, mcp__alpha__*, mcp__zeta__*", "the grants replace the earlier ones, in their order")
-    for by_hand in ("mcp__other__one_tool", "mcp__other__*", "mcp__example-intel__send"):
-        edited = AGENT.replace("tools: Read, Bash\n", f"tools: Read, {by_hand}, Bash\n")
-        check(compose_tools_line(edited, [], "<agent>") == AGENT
-              and compose_tools_line(edited, ["mcp__example-intel__*"], "<agent>") == granted,
-              f"an MCP tool written by hand is drift and leaves the line, with and without a provider: {by_hand}")
-    check(tool_grants(granted) == ["mcp__example-intel__*"] and tool_grants(AGENT) == [], "the grants of a line are read back")
-    no_line = AGENT.replace("tools: Read, Bash\n", "")
-    check(compose_tools_line(no_line, ["mcp__example-intel__*"], "<agent>") is no_line, "a definition without the line inherits every tool and stays")
-    for form, what in (("tools:", "a block list"), ("tools: [Read, Bash]", "a flow list"), ('tools: "Read, Bash"', "a quoted value"),
-                       ("tools: Read, Bash  # the two", "a comment")):
-        other = AGENT.replace("tools: Read, Bash", form)
+          == ["provider:alpha_1", "provider:zeta"], "one grant per server and role, sorted")
+    AGENT = ("---\nname: x\ndescription: its capabilities: read\ncapabilities: read, shell\n---\n\n"
+             "body\ncapabilities: not this line, provider:body\n")
+    granted = compose_capabilities_line(AGENT, ["provider:example-intel"], "<agent>")
+    check(compose_capabilities_line(AGENT, [], "<agent>") is AGENT, "no provider: the definition is returned as it is, every byte")
+    check(granted == AGENT.replace("capabilities: read, shell\n", "capabilities: read, shell, provider:example-intel\n")
+          and granted.count("provider:example-intel") == 1, "a grant joins the `capabilities:` line of the frontmatter and no other line")
+    check(compose_capabilities_line(granted, ["provider:example-intel"], "<agent>") is granted, "the line is composed once")
+    check(compose_capabilities_line(granted, [], "<agent>") == AGENT, "a provider that is gone takes its grant along")
+    check(compose_capabilities_line(granted, ["provider:alpha", "provider:zeta"], "<agent>").splitlines()[3]
+          == "capabilities: read, shell, provider:alpha, provider:zeta", "the grants replace the earlier ones, in their order")
+    for by_hand in ("provider:other", "mcp__other__one_tool", "mcp__other__*", "mcp__example-intel__send"):
+        edited = AGENT.replace("capabilities: read, shell\n", f"capabilities: read, {by_hand}, shell\n")
+        check(compose_capabilities_line(edited, [], "<agent>") == AGENT
+              and compose_capabilities_line(edited, ["provider:example-intel"], "<agent>") == granted,
+              f"a grant or an MCP tool written by hand is drift and leaves the line, with and without a provider: {by_hand}")
+    check(line_grants(granted) == ["provider:example-intel"] and line_grants(AGENT) == [], "the grants of a line are read back")
+    no_line = AGENT.replace("capabilities: read, shell\n", "")
+    check(compose_capabilities_line(no_line, ["provider:example-intel"], "<agent>") is no_line, "a definition without the line stays as it is")
+    for form, what in (("capabilities:", "a block list"), ("capabilities: [read, shell]", "a flow list"), ('capabilities: "read, shell"', "a quoted value"),
+                       ("capabilities: read, shell  # the two", "a comment")):
+        other = AGENT.replace("capabilities: read, shell", form)
         try:
-            compose_tools_line(other, ["mcp__example-intel__*"], "<agent>")
-            check(False, f"{what} on the `tools:` line is refused when a grant has to join it")
+            compose_capabilities_line(other, ["provider:example-intel"], "<agent>")
+            check(False, f"{what} on the `capabilities:` line is refused when a grant has to join it")
         except ProfileError:
-            check(compose_tools_line(other, [], "<agent>") is other, f"{what} on the `tools:` line is refused when a grant has to join it, and stays without one")
+            check(compose_capabilities_line(other, [], "<agent>") is other, f"{what} on the `capabilities:` line is refused when a grant has to join it, and stays without one")
     try:
-        compose_tools_line(AGENT.replace("\n", "\r\n"), ["mcp__example-intel__*"], "<agent>")
+        compose_capabilities_line(AGENT.replace("\n", "\r\n"), ["provider:example-intel"], "<agent>")
         check(False, "Windows line ends are refused when a grant has to join the line")
     except ProfileError:
-        check(compose_tools_line(AGENT.replace("\n", "\r\n"), [], "<agent>") == AGENT.replace("\n", "\r\n"),
+        check(compose_capabilities_line(AGENT.replace("\n", "\r\n"), [], "<agent>") == AGENT.replace("\n", "\r\n"),
               "Windows line ends are refused when a grant has to join the line")
-    RO = AGENT.replace("description: its tools: Read", "description: A verifier. Read-only. Writes its report with Bash.")
-    check(read_only_breach(RO) == [] and read_only_breach(AGENT.replace("Read, Bash", "Read, Write, Bash")) == []
-          and read_only_breach(RO.replace("Read, Bash", "Read, Edit, Bash, Write")) == ["Write", "Edit"]
-          and read_only_breach(RO.replace("tools: Read, Bash\n", "")) == [],
-          "a definition that calls itself read-only names no tool that writes a file, and no other definition is asked")
+    RO = AGENT.replace("description: its capabilities: read", "description: A verifier. Read-only. Writes its report with the shell.")
+    check(read_only_breach(RO) == [] and read_only_breach(AGENT.replace("read, shell", "read, write, shell")) == []
+          and read_only_breach(RO.replace("read, shell", "read, edit, shell, write")) == ["write", "edit"]
+          and read_only_breach(RO.replace("capabilities: read, shell\n", "")) == [],
+          "a definition that calls itself read-only names no capability that writes a file, and no other definition is asked")
     for rel, role in AGENT_ROLES.items():
         real_text = (ROOT / rel).read_text(encoding="utf-8")
-        line = _tools_line(real_text)
-        if line is None or tool_grants(real_text):
-            print(f"  skip: {rel} pins no tools, or this organization named a provider")
+        line = _capabilities_line(real_text)
+        if line is None or line_grants(real_text):
+            print(f"  skip: {rel} names no capabilities, or this organization named a provider")
             continue
-        with_grant = compose_tools_line(real_text, ["mcp__example-intel__*"], rel)
+        with_grant = compose_capabilities_line(real_text, ["provider:example-intel"], rel)
         diff = [(a, b) for a, b in zip(real_text.splitlines(), with_grant.splitlines()) if a != b]
-        check(compose_tools_line(real_text, [], rel) == real_text and diff == [(line.group(0), line.group(0) + ", mcp__example-intel__*")]
+        check(compose_capabilities_line(real_text, [], rel) == real_text and diff == [(line.group(0), line.group(0) + ", provider:example-intel")]
               and len(real_text.splitlines()) == len(with_grant.splitlines()) and read_only_breach(real_text) == []
               and bool(re.search(r"\bread-only\b", _DESCRIPTION_RE.search(real_text).group(1), re.I)) == (role == "verification"),
-              f"{rel}: unchanged without a provider, and one changes its `tools:` line alone")
+              f"{rel}: unchanged without a provider, and one changes its `capabilities:` line alone")
     for over, needle in (({"url": "x"}, "unknown key 'url'"), ({"token": "x"}, "unknown key 'token'"), ({"headers": "x"}, "never here"),
                          ({"guidance": "It answers at https://intel.example.org/mcp"}, "an address"),
                          ({"when": "Reach it on intel.example.org:8443"}, "an address"), ({"name": "Intel 10.20.30.40"}, "an address"),
@@ -2699,7 +2725,7 @@ def main() -> int:
             print(node if isinstance(node, str) else json.dumps(node, ensure_ascii=False))
             return 0
         in_sync, messages = compose(write=args.write)
-        import harness_files  # noqa: PLC0415  (the OpenCode layer is generated from the definitions composed above)
+        import harness_files  # noqa: PLC0415  (the files of each harness are generated from the definitions composed above)
         in_sync, messages = harness_files.after_compose(args.write, in_sync, messages)
     except ProfileError as e:
         print(f"compose_prompts: ERROR: {e}", file=sys.stderr)

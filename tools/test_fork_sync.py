@@ -586,16 +586,17 @@ def test_the_printed_way_out_of_a_pull_leaves_nothing_behind():
         assert run(p.down, "pull", "--no-gate")[0] == 1, "the same pull can start again"
 
 
-def test_a_composed_tools_line_never_conflicts_with_upstream():
-    """docs/adr/0086: the composer writes the grant of an intel provider into the `tools:` line of an agent
-    definition. Upstream changes the lines around it and the tools on it, and the pull takes both."""
-    path = ".claude/agents/cti-research.md"
-    base = "---\nname: cti-research\ndescription: one\ntools: Read, Bash\nmodel: sonnet\n---\n\nbody\n"
-    ours = base.replace("tools: Read, Bash", "tools: Read, Bash, mcp__example-intel__*")
-    theirs = base.replace("description: one", "description: two").replace("Read, Bash", "Read, Bash, Grep").replace("sonnet", "other")
+def test_a_composed_capabilities_line_never_conflicts_with_upstream():
+    """docs/adr/0086: the composer writes the grant of an intel provider into the `capabilities:` line of an agent
+    definition. Upstream changes the lines around it and the capabilities on it, and the pull takes both."""
+    path = "agents/cti-research.md"
+    assert path in fs.compose_prompts.AGENT_ROLES
+    base = "---\nname: cti-research\ndescription: one\ncapabilities: read, shell\n---\n\nbody\n"
+    ours = base.replace("capabilities: read, shell", "capabilities: read, shell, provider:example-intel")
+    theirs = base.replace("description: one", "description: two").replace("read, shell", "read, shell, grep").replace("body", "other")
     res = fs.Result()
     got = fs.merge_one({}, path, base.encode(), ours.encode(), theirs.encode(), res)
-    assert not res.conflicts and got.decode() == theirs.replace("Read, Bash, Grep", "Read, Bash, Grep, mcp__example-intel__*"), (res.conflicts, got)
+    assert not res.conflicts and got.decode() == theirs.replace("read, shell, grep", "read, shell, grep, provider:example-intel"), (res.conflicts, got)
     assert fs.merge_one({}, path, base.encode(), ours.encode(), base.replace("body", "new body").encode(), res).decode() \
         == ours.replace("body", "new body") and not res.conflicts
     # the same three sides conflict where the line is nobody's to compose: this is what the rule saves an instance from
@@ -603,6 +604,31 @@ def test_a_composed_tools_line_never_conflicts_with_upstream():
     assert len(res.conflicts) == 1 and "tools/instance/agent.md" in res.conflicts[0], res.conflicts
     # a definition without a grant merges as it always did
     assert fs.merge_one({}, path, base.encode(), base.encode(), theirs.encode(), fs.Result()).decode() == theirs
+
+
+def test_a_generated_file_is_taken_from_upstream_and_never_merged():
+    """docs/adr/0090: CLAUDE.md, .claude/agents/, .opencode/agents/, the OpenCode sheet and opencode.jsonc are written
+    by tools/harness_files.py. A pull takes upstream's copy, and its compose step writes the file again from the
+    instance's own sources, so the instance's blocks and grants in the old copy never make a conflict."""
+    block = "<!-- ORG-PROFILE:BEGIN research-org -->\n{}\n<!-- ORG-PROFILE:END research-org -->\n"
+    base = "---\nname: cti-research\ndescription: one\ntools: Read, Bash\nmodel: sonnet\n---\n\nbody\n" + block.format("upstream") + "sheet one\n"
+    ours = base.replace("tools: Read, Bash", "tools: Read, Bash, mcp__example-intel__*").replace("upstream", "ours")
+    theirs = base.replace("Read, Bash", "Read, Bash, Grep").replace("body", "new body").replace("sheet one", "sheet two")
+    for path in (".claude/agents/cti-research.md", ".opencode/agents/cti-research.md", "CLAUDE.md", ".opencode/instructions/harness.md"):
+        res = fs.Result()
+        got = fs.merge_one({}, path, base.encode(), ours.encode(), theirs.encode(), res)
+        assert got.decode() == theirs.replace("upstream", "ours") and not res.conflicts and not res.notes, (path, res.conflicts, res.notes)
+        # a change made here by hand is said: it belongs in the source, and the pull writes the file again
+        mine = ours.replace("body", "my own rule")
+        got = fs.merge_one({}, path, base.encode(), mine.encode(), theirs.encode(), res)
+        assert got.decode() == theirs.replace("upstream", "ours") and not res.conflicts, (path, res.conflicts)
+        assert len(res.notes) == 1 and path in res.notes[0] and "by hand" in res.notes[0] and "AGENTS.md" in res.notes[0], res.notes
+        assert fs.merge_one({}, path, base.encode(), ours.encode(), None, fs.Result()) is None, "upstream removed it"
+    assert fs.merge_one({}, "opencode.jsonc", b'{"a": 1}\n', b'{"a": 2}\n', b'{"a": 3}\n', fs.Result()) == b'{"a": 3}\n'
+    # the same sides conflict in a file nobody generates
+    res = fs.Result()
+    fs.merge_one({}, "docs/x.md", base.encode(), ours.replace("body", "my own rule").encode(), theirs.encode(), res)
+    assert res.conflicts, "a hand-written file is merged, and both sides changed one line"
 
 
 def test_the_memory_index_merges_by_the_file_a_line_links():

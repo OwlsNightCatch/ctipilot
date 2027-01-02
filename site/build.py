@@ -8074,7 +8074,7 @@ _AGENT_WORDS = tuple((re.compile(p, re.I), w) for p, w in (
 ))
 _RUN_KIND_WORDS = {"intel": "Research run", "audit": "Quality audit", "weekly": "Weekly summary"}
 _PUBLISH_WORDS = {"ok": ("Yes", ""), "main-only": ("Not confirmed", "warn"), "pending": ("Not confirmed", "warn")}
-# The rules of the check, in words. The codes stand in .claude/agents/cti-verification.md.
+# The rules of the check, in words. The codes stand in agents/cti-verification.md.
 _F_CODE_LABEL: dict[str, str] = {
     "F1": "Broken link", "F2": "Link too general", "F3": "The source does not say it", "F4": "No source supports it", "F5": "Source missing",
     "F6": "A better source exists", "F7": "Should be left out", "F8": "Something is missing", "F9": "Sources disagree", "F10": "Angle missed",

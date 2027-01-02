@@ -3,7 +3,7 @@
 
     python3 tools/test_prompt_commands.py [-v]
 
-The prompts, the agent definitions, CLAUDE.md, the README files and the
+The prompts, the agent definitions, AGENTS.md, the README files and the
 documentation under docs/ quote more than a hundred `python3 tools/<tool>.py …`
 commands. A renamed flag, a dropped subcommand or a new required argument turns
 one of them into a failed turn in an unattended fire, and nothing used to check
@@ -31,7 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
            "prompts/check-run-fixes.md", "prompts/entry-template.md",
-           ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md", "CLAUDE.md",
+           "agents/cti-research.md", "agents/cti-verification.md", "AGENTS.md",
+           "CLAUDE.md", ".opencode/instructions/harness.md",  # generated: the commands of the harness sheets
            "prompts/research-missions.md", "docs/operating.md",
            "prompts/platform-review.md", "prompts/computed-advisory.md",
            "prompts/architecture-challenge.md", "prompts/rule-admitted.md"]
@@ -277,8 +278,8 @@ def check() -> tuple[int, list[str]]:
 VERSION_TAG_LINT = True
 VERSION_TAG_FILES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
                      "prompts/computed-advisory.md",
-                     ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md"]
-VERSION_TAG_CEILING = {"CLAUDE.md": 0}
+                     "agents/cti-research.md", "agents/cti-verification.md", "CLAUDE.md"]
+VERSION_TAG_CEILING = {"AGENTS.md": 0}
 _VERSION_TAG_RE = re.compile(r"(?<![A-Za-z0-9.])(?<!CVSS )(?<!CVSS:)v[34]\.\d{1,3}\b(?!\.\d)")
 
 
@@ -301,7 +302,7 @@ def test_no_release_tag_in_the_files_agents_read():
 
 
 def test_a_file_on_its_way_to_no_tags_gains_none():
-    """`CLAUDE.md` follows the same rule. Its count may only fall: lower the
+    """`AGENTS.md` follows the same rule. Its count may only fall: lower the
     ceiling with each trim, and move the file to VERSION_TAG_FILES at 0."""
     for rel, ceiling in VERSION_TAG_CEILING.items():
         hits = version_tags((ROOT / rel).read_text(encoding="utf-8"))

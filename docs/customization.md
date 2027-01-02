@@ -45,7 +45,7 @@ path of the repository. In short:
 
 | Class | Examples | On `fork_sync.py pull` |
 |---|---|---|
-| platform | `tools/`, `prompts/`, `.claude/agents/`, `site/` code, `attack/`, `docs/`, `CLAUDE.md` | arrives, merged with a local edit |
+| platform | `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` code, `attack/`, `docs/`, `AGENTS.md` | arrives, merged with a local edit |
 | instance | `entries/`, `runs/`, `retros/`, `state/`, `entities/registry.yaml`, `intel/`, `threat-model/` records, `README.md`, `CNAME`, `site/branding/` | never touched |
 | shared | the two config files, `sources/sources.json`, `.claude/memory/`, `.claude/settings.json`, workflows | upstream's part arrives, yours stays |
 
@@ -409,9 +409,10 @@ What it changes after `python3 tools/compose_prompts.py --write`:
 - The organization block of the run prompt lists every provider with the
   rules. The research definition gets the providers that list `research`, the
   verifier's the ones that list `verification`.
-- The `tools:` line in the frontmatter of `.claude/agents/cti-research.md` and
-  `.claude/agents/cti-verification.md` gains `mcp__<server>__*` for each
-  provider that lists that agent. Both definitions pin their tools, and a
+- The `capabilities:` line in the frontmatter of `agents/cti-research.md` and
+  `agents/cti-verification.md` gains `provider:<server>` for each
+  provider that lists that agent. In the copy Claude Code reads it becomes
+  `mcp__<server>__*` on the `tools:` line. Both definitions pin their tools, and a
   pinned list must name an MCP tool before the agent can call it. Every MCP
   tool on that line belongs to the composer: write none by hand. `--check`
   reports one that the profile does not account for, a single tool as well as
@@ -455,7 +456,7 @@ so choose a provider you may ask these questions.
 
 ## What deliberately stays fixed
 
-Hard invariants are not customization surface (see CLAUDE.md § Self-evolution):
+Hard invariants are not customization surface (see AGENTS.md § Self-evolution):
 the AI-content transparency via run records, the no-IOC rule, two-source
 verification (which national CERTs count as an exception is yours to set),
 English output, the feature-branch publishing chain, the mechanical gate

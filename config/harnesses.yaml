@@ -1,0 +1,339 @@
+# What differs between the agent harnesses that run this repository (docs/adr/0090).
+#
+# The prompts, AGENTS.md and the sub-agent definitions under agents/ name a tool
+# by what it does ("the read tool", "spawn a sub-agent") and never by the name
+# one harness gives it. This file says, per harness, what each of those words is
+# and how the harness behaves. tools/harness_files.py reads it and writes:
+#
+#   CLAUDE.md                           a note, the line `@AGENTS.md`, the Claude Code sheet
+#   .claude/agents/<role>.md            agents/<role>.md with Claude Code frontmatter, then the sheet
+#   .opencode/agents/<role>.md          agents/<role>.md with OpenCode frontmatter and permissions
+#   .opencode/instructions/harness.md   the OpenCode sheet
+#   opencode.jsonc                      the platform part of the OpenCode configuration
+#
+# `python3 tools/compose_prompts.py --write` writes them all, and `--check`
+# fails when one differs. Nobody edits a generated file by hand.
+#
+# Every harness defines every capability, every model role and every topic. The
+# generator refuses a record that lacks one, so the two sheets always have the
+# same headings.
+#
+# Same YAML subset as config/org-profile.yaml. A text is copied as it stands:
+# no escape is read, and a value in quotes ends at the last quote of its line.
+
+schema: 1
+
+# The words of the sheets that are no fact of one harness. {name} is the harness.
+sheet:
+  title: "Harness sheet: {name}"
+  intro: "You run in {name}. The prompts, `AGENTS.md` and the agent definitions name a tool by what it does. This sheet says what each one is here and how this harness behaves. Where it and a prompt differ about a tool name or about waiting, this sheet wins. On everything else the prompt wins."
+  tools_heading: "Tools"
+  models_heading: "Models"
+
+# The capability words: the contract between the prompts and the sheets.
+# `words` is how a prompt names the capability.
+capabilities:
+  - id: "read"
+    words: "the read tool"
+  - id: "write"
+    words: "the write tool"
+  - id: "edit"
+    words: "the edit tool"
+  - id: "glob"
+    words: "the file search tool"
+  - id: "grep"
+    words: "the text search tool"
+  - id: "shell"
+    words: "a shell call, the shell tool"
+  - id: "fetch"
+    words: "the fetch tool (the harness's own page fetch)"
+  - id: "search"
+    words: "the search tool (the harness's own web search)"
+  - id: "spawn"
+    words: "spawn a sub-agent `<role>`"
+  - id: "continue"
+    words: "continue a sub-agent"
+  - id: "tasks"
+    words: "the task list"
+  - id: "notify"
+    words: "the notify tool"
+
+# The model roles a prompt may name. A prompt never names a model.
+model_roles:
+  - id: "strong"
+    words: "`strong`"
+  - id: "fast"
+    words: "`fast`"
+  - id: "subagent"
+    words: "the sub-agent model"
+
+# The topics of a sheet, in the order of its headings.
+topics:
+  - id: "waiting"
+    heading: "Sub-agents and waiting"
+  - id: "turns"
+    heading: "Turns"
+  - id: "start"
+    heading: "Session start"
+  - id: "compaction"
+    heading: "Compaction"
+  - id: "results"
+    heading: "Tool results"
+  - id: "identity"
+    heading: "Model identity"
+  - id: "limits"
+    heading: "Limits"
+
+harnesses:
+  # ---------------------------------------------------------------------------
+  - id: "claude-code"
+    name: "Claude Code"
+    subagent:
+      # How a provider of `intel_providers` (config/org-profile.yaml) stands on the `tools:` line.
+      provider_grant: "mcp__{server}__*"
+      # The frontmatter of a generated definition after `name`, `description` and `tools`, in this order.
+      # `model` is the alias of the model role `subagent` below, never a dated model id.
+      frontmatter:
+        model: "sonnet"
+        effort: "xhigh"
+        omitClaudeMd: "true"
+      # Per role, after the lines above.
+      roles:
+        - role: "cti-research"
+          color: "blue"
+        - role: "cti-verification"
+          color: "red"
+    models:
+      - role: "strong"
+        model: "opus"
+        note: "Set `model` and `effort` on every `general-purpose` spawn."
+      - role: "fast"
+        model: "sonnet"
+        note: "Set `model` and `effort` on every `general-purpose` spawn."
+      - role: "subagent"
+        model: "sonnet"
+        note: "The definitions of `cti-research` and `cti-verification` pin it, so leave `model` and `effort` out when you spawn them. It is the generic alias and resolves to the current generation at spawn time. Never pin a dated model id."
+    tools:
+      - capability: "read"
+        tool: "Read"
+        note: "It refuses a call over 25,000 tokens, about 400 lines of `prompts/cti-run.md`."
+      - capability: "write"
+        tool: "Write"
+        note: "A single call over 300 lines risks a stream-idle timeout: write a long file as a skeleton, then fill it with `Edit`."
+      - capability: "edit"
+        tool: "Edit"
+        note: ""
+      - capability: "glob"
+        tool: "Glob"
+        note: ""
+      - capability: "grep"
+        tool: "Grep"
+        note: ""
+      - capability: "shell"
+        tool: "Bash"
+        note: "A blocking call that waits carries `timeout: 600000`."
+      - capability: "fetch"
+        tool: "WebFetch"
+        note: |
+          It runs outside the container and summarises through a small model that drops every URL unless asked. NEVER call it without the outbound-links template. Append this to every prompt of it:
+
+          ```
+          Summarise the most recent N items / this article (title, date, 3–5-sentence
+          technical summary). Then for EACH item return:
+
+          **Outbound links** — every URL in body / "References" / "Documentation" /
+          "Sources" section: vendor PSIRT advisories, CVE/NVD pages, related CERT
+          advisories, GitHub commits/PoCs, research-lab blog posts, news cited.
+          Bullets, FULL absolute URLs (no relative paths, no truncation). Give a CVE id in
+          plain text as the bare id, never as a link you built.
+          If the page does not link out, say "no outbound links surfaced" explicitly.
+
+          **Mentioned actors / vendors / products** — bullet list of every named
+          threat actor, malware family, vendor, and product so I can pivot.
+
+          **Load-bearing quotes** — up to 3 short sentences copied VERBATIM from the
+          page text (exploitation status, affected / patched versions, attribution,
+          victim confirmation). Exact wording, no paraphrase — these become the
+          brief's Evidence quotes. If the page carries none, say "no load-bearing
+          quotes" explicitly.
+          ```
+
+          The summariser can truncate a long version matrix or listing silently. It caches a URL for 15 minutes, so a repeat call can be a replay. A cross-host redirect comes back as a notice: call it again with the new URL.
+      - capability: "search"
+        tool: "WebSearch"
+        note: "Where your tool list does not hold it (a local runner with an endpoint: the launcher disallows the tool), or its calls fail, search with `python3 tools/fetch_source.py --run <run-id> search "<query>"`. It is US-geolocated, so a home-region question needs in-language terms. `blocked_domains` may drop one SEO farm. `allowed_domains` only to re-find a known advisory buried under copies."
+      - capability: "spawn"
+        tool: "Agent"
+        note: "Call it with `subagent_type: <role>`. Several `Agent` calls in one message run in parallel. A general sub-agent is `subagent_type: general-purpose`."
+      - capability: "continue"
+        tool: "SendMessage"
+        note: "Send it to the agent's id. Where your tool list does not hold it, make the one scoped spawn the prompt names."
+      - capability: "tasks"
+        tool: "TodoWrite"
+        note: ""
+      - capability: "notify"
+        tool: "PushNotification"
+        note: "Where your tool list does not hold it, record the outcome the prompt gives for that case."
+    topics:
+      waiting: |
+        Spawn sub-agents in the foreground: several `Agent` calls in ONE message run in parallel. The harness moves a foreground agent to the background after about two minutes, so the `Agent` calls usually return while the agents still run. Wait for them inside a tool call, never by ending the turn: `python3 tools/wait_agents.py <run-id> <name>…` as a foreground `Bash` call with `timeout: 600000`, issued again while it exits 3. A completion notice that arrives meanwhile changes nothing, the next call sees the agent's `.ended_at`. Never schedule wakeups or heartbeats. A leftover wakeup that fires after the run published is never a new fire: confirm the record is on the main branch and end.
+      turns: |
+        An unattended fire stops when a message carries no tool call. Every end of turn with a dirty tree also fires the harness stop hook ("commit your work"), which costs a full-context turn. The stop hook is harness configuration outside the repository. A stop-hook or "commit your work" message that arrives mid-run is noise: nothing is committed before the publish phase, so say in one line that the run is mid-pipeline and continue.
+      start: |
+        The SessionStart hooks of `.claude/settings.json` ran before your first step. `.claude/hooks/setup-deps.sh` installs the Python dependencies of the fetch tools (best effort, it never blocks the session). `.claude/hooks/setup-memory.sh` links the harness's auto-memory directory to `.claude/memory/`. If the link was not made, read and write `.claude/memory/` directly: persistence still works. A sub-agent starts without `CLAUDE.md` and so without `AGENTS.md` (`omitClaudeMd: true` in its definition: the file was re-read on every sub-agent turn). What it needs is in its definition and its brief.
+      compaction: |
+        When the context restarts from a summary, `CLAUDE.md` with `AGENTS.md` is injected again, the prompts are not. The PreCompact hook `.claude/hooks/precompact.sh` tells the summary what to keep. A routine otherwise runs to a 1M window, so `.claude/settings.json` sets the window to 400K and compaction engages near 300K.
+      results: |
+        `Read` refuses a call over 25,000 tokens. A `Bash` result is cut at 30,000 characters. An output the harness saved as too large is grepped, never read whole: a command that prints more than the console holds is saved to a file with a preview, so `grep` that file or read the lines you need.
+      identity: |
+        On a local runner the launcher's `CTIPILOT_MODEL_NAME` / `CTIPILOT_MODEL_ID` (and `CTIPILOT_SUBAGENT_MODEL_NAME` / `CTIPILOT_SUBAGENT_MODEL_ID`) name the model, and `tools/run_record.py` writes them whatever an agent states. Otherwise take the name and the id from the model line the harness injects into your own system prompt (`You are powered by the model named <name>. The exact model ID is <id>.`), exactly as it gives them. It is generated per agent at spawn time, so it reflects a definition's `model:` pin. Fallback 1, no such line: the environment variables `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID`. They are container-scoped: they carry the main agent's default and cannot see a sub-agent's pin, so a sub-agent marks them ` — container default, env fallback`. Fallback 2: `Anthropic Claude (specific model not determined)` with the id `unknown`. Never a name from training data.
+      limits: |
+        NEVER spawn `general-purpose` for research or verification: use the named sub-agents. Nobody answers a question in a fire: decide on the prompt's rules, record the reasoning and carry on. A sub-agent never uses the scratchpad directory the harness names in its environment: it is the main agent's, and every sub-agent of the fire is handed the same one. `gh` is for local interactive sessions only: the cloud routine container does not ship it.
+
+  # ---------------------------------------------------------------------------
+  - id: "opencode"
+    name: "OpenCode"
+    subagent:
+      # No MCP server is configured under OpenCode, so a provider gives no rule and its tools stay denied.
+      provider_grant: ""
+      # No `model` line: the session's model applies, and the launcher may name another for the sub-agents.
+      frontmatter:
+        mode: "subagent"
+      roles: []
+    models:
+      - role: "strong"
+        model: ""
+        note: "Only `cti-research` and `cti-verification` may be spawned, so no sub-agent takes this role. Never pass `model`."
+      - role: "fast"
+        model: ""
+        note: "Only `cti-research` and `cti-verification` may be spawned, so no sub-agent takes this role. Never pass `model`."
+      - role: "subagent"
+        model: ""
+        note: "The model of the session, or the one the launcher names for the sub-agents (`CTIPILOT_SUBAGENT_MODEL_ID`). Never pass `model`."
+    # `permission` is the action of OpenCode's permission rules that gates the tool. Empty: no rule.
+    tools:
+      - capability: "read"
+        tool: "read"
+        permission: "read"
+        note: "One call returns about 50 KB. When the result ends with `[Output truncated. Continue reading with offset: N]`, call it again with that `offset` until the note is gone."
+      - capability: "write"
+        tool: "write"
+        permission: "edit"
+        note: "Its arguments are `path` and `content`."
+      - capability: "edit"
+        tool: "edit"
+        permission: "edit"
+        note: "Its arguments are `path`, `oldString` and `newString`."
+      - capability: "glob"
+        tool: "glob"
+        permission: "glob"
+        note: ""
+      - capability: "grep"
+        tool: "grep"
+        permission: "grep"
+        note: ""
+      - capability: "shell"
+        tool: "shell"
+        permission: "shell"
+        note: "`timeout` is in milliseconds: 120000 when you leave it out, 600000 at most. A command that runs longer is not stopped. It moves to the background and its output arrives later as a `<background-result kind="shell">` message."
+      - capability: "fetch"
+        tool: "webfetch"
+        permission: "webfetch"
+        note: "Its argument is `url`. It returns the page itself as markdown. There is no summariser and no prompt, so no outbound-links template goes with the call: the links are in the page. A source note or an older record that says `WebFetch` means this tool, and `WebSearch` means the search tool. The fetch ladder is unchanged, `python3 tools/fetch_source.py extract <URL>` comes first."
+      - capability: "search"
+        tool: "websearch"
+        permission: "websearch"
+        note: "Only where it is in your tool list. Otherwise `python3 tools/fetch_source.py --run <run-id> search "<query>"` in `shell`. Exit 4 means that no search backend is configured: record the loss under `coverage_gaps` and go on."
+      - capability: "spawn"
+        tool: "subagent"
+        permission: "subagent"
+        note: "Call it with `agent: "<role>"`, a short `description` and the whole `prompt`. Only `cti-research` and `cti-verification` may be spawned. Never pass `model`."
+      - capability: "continue"
+        tool: "subagent"
+        permission: "subagent"
+        note: "Call it again with the `sessionID` that the first call returned. That continues the same sub-agent. Without the id, make the one scoped spawn the prompt names."
+      - capability: "tasks"
+        tool: ""
+        permission: ""
+        note: "No such tool. Keep the plan in `work/<run-id>/todo.md` and change it with `edit`."
+      - capability: "notify"
+        tool: ""
+        permission: ""
+        note: "No such tool. Record the outcome the prompt gives for that case."
+    topics:
+      waiting: |
+        - A sub-agent always runs in the background here. Put the `subagent` calls in one message, then wait.
+        - Wait exactly as the prompt says: `python3 tools/wait_agents.py <run-id> <name>…` in a `shell` call, and again while it exits 3. The call must carry `timeout: 600000`. Without it the command moves to the background after 120 seconds and your turn goes on without its answer.
+        - A `<background-result>` message arrives inside your turn, after the next tool result, and any tool call collects all that are pending. It is a notice and changes nothing: go on with the step you were at. The next `wait_agents.py` call sees the agent's `.ended_at` file.
+        - When the kick-off message names how many sub-agents may run at a time, spawn that many, wait for them, then spawn the next.
+      turns: |
+        There is no stop hook and no "commit your work" message. The result of `subagent` says that you may end your response and must not poll. Do not follow that here: a turn that ends while work is owed can end the fire. End a turn without a tool call only after the Output block of the last phase. Make at least one tool call between the end of the last sub-agent and that message: a result that arrives after your final text costs one more full turn.
+      start: |
+        Hooks do not run. The launcher installed the dependencies. There is no auto-memory link: read and write `.claude/memory/` directly. A sub-agent starts without `AGENTS.md`. What it needs is in its definition and its brief.
+      compaction: |
+        After a compaction only the summary is left of the conversation. Re-read the governing prompt section and your work files, as the prompt says.
+      results: |
+        A tool result holds about 50 KB. `shell` cuts the middle out of a longer output and names a file that holds all of it: read that file, or ask for less.
+      identity: |
+        The `# Your Model` block of your system prompt names your model: `Name` is the friendly name, `Model ID` the id. The launcher also sets `CTIPILOT_MODEL_NAME` and `CTIPILOT_MODEL_ID` (for sub-agents `CTIPILOT_SUBAGENT_MODEL_NAME` and `CTIPILOT_SUBAGENT_MODEL_ID`), and `tools/run_record.py` writes those into the run record whatever you pass. Where neither names it, write `unknown` for the name and for the id. Never write a model name from memory.
+      limits: |
+        - Nobody answers a question, and a refused tool call stays refused. Do the work another way inside the rules, or record what was lost.
+        - `opencode_worktree_remove` may stand in your tool list. Never call it: a fire removes no worktree.
+        - No intel provider is connected: your tool list holds no `mcp__<server>__` tool. Where a prompt names a provider, its rule for that case applies.
+
+# The neutrality check (docs/adr/0090: the prompts, AGENTS.md and agents/ name no harness).
+# `python3 tools/harness_files.py --names` prints every hit. While `enforce` is
+# "false" the gate does not look. Set it to "true" and `--check` (and with it
+# `python3 tools/compose_prompts.py --check` and tools/test_harness_files.py) fails on a hit.
+neutrality:
+  enforce: "true"
+  files:
+    - "AGENTS.md"
+    - "prompts/*.md"
+    - "agents/*.md"
+  skip:
+    - path: "prompts/CHANGELOG.md"
+      why: "History. It names what a fire did with the tools it had then."
+  # `pattern` is a regular expression, read as it stands.
+  names:
+    - id: "tool-in-backticks"
+      pattern: "`(Read|Write|Edit|Glob|Grep|Bash|Agent|NotebookEdit)\b"
+      what: "a tool name of Claude Code in backticks"
+    - id: "tool-word"
+      pattern: "\b(WebFetch|WebSearch|SendMessage|TodoWrite|PushNotification)\b"
+      what: "a tool name of Claude Code"
+    - id: "call-key"
+      pattern: "\b(subagent_type|omitClaudeMd)\b"
+      what: "a parameter or frontmatter key of Claude Code"
+    - id: "claude-md"
+      pattern: "\bCLAUDE\.md\b"
+      what: "the instruction file of Claude Code. The rules stand in AGENTS.md"
+    - id: "claude-code"
+      pattern: "\bClaude Code\b"
+      what: "the name of a harness"
+    - id: "opencode"
+      pattern: "\b[Oo]pen[Cc]ode\b"
+      what: "the name of a harness, or a path of its layer"
+    - id: "claude-dir"
+      pattern: "\.claude/"
+      what: "a path under the directory of Claude Code"
+    - id: "harness-variable"
+      pattern: "\b(CLAUDE|OPENCODE)_[A-Z0-9_]+"
+      what: "an environment variable of one harness"
+    - id: "stop-hook"
+      pattern: "(?i)\bstop[- ]hook"
+      what: "a mechanism of Claude Code"
+  # A hit that lies inside a match of one of these is no hit. `pattern` as above.
+  allow:
+    - pattern: "\.claude/memory(?![\w-])/?"
+      why: "The memory directory. Its move is the later stage of this change."
+    - pattern: "\.claude/hooks/"
+      why: "The hook scripts. Their move is the later stage of this change."
+    - pattern: "\.claude/rules/"
+      why: "The path-scoped rule files. Their move is the later stage of this change."
+    - pattern: "\.claude/settings(\.local)?\.json"
+      why: "The settings files. Their move is the later stage of this change."
+    - pattern: "`\.claude/`"
+      why: "The directory alone, in a list of paths to stage or to review. It holds the four above."
+    - pattern: "(?<![\w./-])claude/"
+      why: "The branch prefix, the shipped value of deployment.branch_prefix. No name above matches it. This line says that it is none."
