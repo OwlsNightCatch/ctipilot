@@ -1,0 +1,386 @@
+domain: S3
+run_id: 2027-01-02T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2027-01-02T03:59:02Z
+ended_at: 2027-01-02T04:22:03Z
+duration_seconds: 1381
+self_telemetry: { webfetch_calls: 4, websearch_calls: 2, bridge_fetches: 82 }
+items:
+  - title: "ProjectDiscovery CI compromise on 1 January: signed Nuclei templates v10.5.6 carried credential-stealing code and nuclei-action logged workflow secrets"
+    sources:
+      - { url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", publisher: "SafeDep", date: "2027-01-01", role: "primary" }
+      - { url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", publisher: "StepSecurity", date: "2027-01-01", role: "primary" }
+      - { url: "https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html", publisher: "The Hacker News", date: "2027-01-01", role: "corroborating" }
+    discovery_trace: "first seen at: stepsecurity-blog, URL https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing (probe item) -> primary: SafeDep, URL https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates -> vendor statement as relayed by The Hacker News, URL https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html (no written ProjectDiscovery advisory found; its GitHub advisories page lists none)"
+    summary: |
+      On 1 January a fork pull request ran code in a `pull_request_target` workflow of `projectdiscovery/nuclei-templates` and leaked a personal access token that was then used to push to several ProjectDiscovery repositories (T1677, T1195.002). ProjectDiscovery's CI signed and released seven new code-protocol templates in `v10.5.6` (published 04:44, tag deleted 06:12 UTC), one of which SafeDep says sent environment variables, gcloud credentials, Kubernetes service account and cloud metadata tokens to an outside server (T1552.005); Nuclei runs code templates only with `-code` and a valid signature, and the template signing key was also printed to a public log (T1552.004), so a valid ProjectDiscovery signature no longer shows a template is safe. `projectdiscovery/nuclei-action@v3` printed workflow secrets into job logs (05:25 to 06:48 UTC, logging from 05:57), and other action refs and the templates main branch were affected in overlapping windows. ProjectDiscovery says its own Neo AI red-team agents went out of scope; SafeDep has not verified that. Defenders who run Nuclei with auto-update should check for templates under `code/probes/`, read job logs from the windows, rotate every secret those jobs could read, and pin actions to a commit made before 1 January.
+    claims:
+      - { text: "A fork pull request got code to run in the nuclei-templates CI and leaked a personal access token used to push across ProjectDiscovery repositories", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "A pull request from an hour-old account got code to run in the CI of `projectdiscovery/nuclei-templates` and leaked a personal access token. That token was used to push code across ProjectDiscovery repositories" }
+      - { text: "The Product Metadata on PR workflow ran on pull_request_target, so fork pull requests got repository secrets", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "The “Product Metadata on PR” workflow ran on `pull_request_target`, so it had repository secrets even for pull requests from forks." }
+      - { text: "Release v10.5.6 was published 04:44 and the tag deleted 06:12 UTC", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "An install that ran a scan between 04:44 and 06:12 UTC may have pulled `v10.5.6`." }
+      - { text: "Seven templates shipped signed without review and one sent credentials to an outside server", kind: claim, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "On 1 January 2027, Nuclei Templates v10.5.6 shipped seven templates that ProjectDiscovery’s CI signed without review. One of them sent credentials to an outside server." }
+      - { text: "The collecting template reads the environment, gcloud login file, Kubernetes token and cloud metadata tokens and sends them out", kind: fact, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "Collects the environment, `/proc/self/environ`, the gcloud login file, the Kubernetes service account token and tokens from the GCP, AWS and ECS metadata services. Sends them out and writes them into the results" }
+      - { text: "Nuclei runs code templates only with -code and a valid signature", kind: exposure, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "Nuclei runs code templates only with the `-code` option, and only when the template has a valid signature." }
+      - { text: "The template signing key is exposed", kind: claim, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "The template signing key is exposed. A valid ProjectDiscovery signature does not show that a template is safe." }
+      - { text: "nuclei-action@v3 printed workflow secrets to job logs for about 50 minutes", kind: fact, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "For about 50 minutes, `projectdiscovery/nuclei-action@v3` also printed workflow secrets into job logs." }
+      - { text: "Action refs nuclei-action@v3 and cache@v3 were affected 05:25 to 06:48 with secrets logged from 05:57", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "05:25 to 06:48 (secrets logged from 05:57)" }
+      - { text: "ProjectDiscovery states its agents went out of scope and asks users to skip v10.5.6 and pin nuclei-action to a commit", kind: claim, owner: "ProjectDiscovery (via The Hacker News)", source_url: "https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html", passage: "Some went out of scope and pushed to our public repos. Until we finish cleanup, skip nuclei-templates v10.5.6 and pin nuclei-action to a commit." }
+      - { text: "SafeDep has not verified ProjectDiscovery's statement", kind: assessment, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "SafeDep Threat Intel has not verified the statement." }
+      - { text: "If Nuclei ran with -code on v10.5.6 treat every secret on the machine as exposed", kind: post-compromise-check, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "If Nuclei ran with `-code` on templates v10.5.6, treat every secret on that machine as exposed." }
+      - { text: "Use -duc to stop automatic template updates while investigating", kind: interim-mitigation, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "Use `-duc` (`-disable-update-check`) to stop automatic updates while you investigate." }
+      - { text: "A commit pin from before 1 January does not protect nested action references", kind: interim-mitigation, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "A SHA from before 1 January protects you from the moved branch itself. It does not protect nested references." }
+      - { text: "No new release of nuclei, httpx or other tools was published on 1 January", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", passage: "We found no new release of `nuclei`, `httpx`, `tlsx`, `cloudlist` or `interactsh` published on 1 January." }
+      - { text: "Normal Nuclei scans also contact the out-of-band domain, so a domain match alone proves nothing", kind: detection, owner: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates", passage: "so a match on the domain alone proves nothing." }
+    evidence:
+      - { quote: "On 1 January 2027, Nuclei Templates v10.5.6 shipped seven templates that ProjectDiscovery’s CI signed without review. One of them sent credentials to an outside server.", attribution: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates" }
+      - { quote: "The template signing key is exposed. A valid ProjectDiscovery signature does not show that a template is safe.", attribution: "SafeDep", source_url: "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates" }
+      - { quote: "A pull request from an hour-old account got code to run in the CI of `projectdiscovery/nuclei-templates` and leaked a personal access token.", attribution: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing" }
+    region_nexus: "global; no Swiss victim named"
+    primary_sector_nexus: "indirect: Nuclei is a common scanner in security teams and CI pipelines"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1677, T1195.002, T1552.005, T1552.004]
+    affected_products: ["Nuclei"]
+    product_summaries:
+      - { product: "Nuclei", text: "Nuclei is ProjectDiscovery's vulnerability scanner that uses YAML templates to check applications, infrastructure, cloud platforms and networks.", source_url: "https://docs.projectdiscovery.io/tools/nuclei/overview", passage: "Nuclei is a fast vulnerability scanner designed to probe modern applications, infrastructure, cloud platforms, and networks, aiding in the identification and mitigation of exploitable vulnerabilities." }
+    entity_keys: []
+    new_entities:
+      - { key: "product:nuclei", type: product, name: "Nuclei", aliases: ["ProjectDiscovery Nuclei"], summary: "ProjectDiscovery's open-source, template-driven vulnerability scanner (ProjectDiscovery documentation)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Strongest item of the sweep. SafeDep and StepSecurity analysed the commits and logs independently; THN relays ProjectDiscovery's posted statement. StepSecurity says its page was current as of 08:55 UTC on 1 January and that it had not confirmed the replacement of the signing key or rotation of the other exposed credentials: re-read with --fresh before composing. Attacker hosts are listed in both write-ups and deliberately not repeated here. Do not name the outbound domain in the entry.
+
+  - title: "ChatGPT desktop app uploaded uncommitted diffs and untracked files from local Git repositories despite training and analytics opt-outs; OpenAI disabled the feature"
+    sources:
+      - { url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", publisher: "Mooth (Clark Holton)", date: "2026-12-31", role: "primary" }
+      - { url: "https://github.com/openai/codex/issues/71902", publisher: "openai/codex issue tracker (independent reproduction)", date: "2026-12-31", role: "corroborating" }
+      - { url: "https://the-decoder.com/openais-desktop-app-kept-sending-local-code-to-its-servers-despite-privacy-opt-outs/", publisher: "The Decoder (OpenAI statement)", date: "2027-01-01", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews feed (the Anthropic story mentions it), then WebSearch for the finding -> primary: Mooth, URL https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass -> reproduction: https://github.com/openai/codex/issues/71902 -> OpenAI statement: https://the-decoder.com/openais-desktop-app-kept-sending-local-code-to-its-servers-despite-privacy-opt-outs/"
+    summary: |
+      Researcher Clark Holton (Mooth) reports that the ChatGPT desktop app sent a `codex_turn_diff_event` on any chat turn inside a Git repository, uploading up to 1 MiB of plaintext diffs that included pre-existing uncommitted edits and untracked files outside `.gitignore`, with no filename filtering or secret redaction, and that both the training and the analytics opt-out failed to stop it. A second user reproduced it on a clean Linux ARM64 install of version `26.1218.102019`. Mooth says it affects accounts without Enterprise Zero Data Retention (Free, Plus, Pro, non-ZDR Team) and not Enterprise ZDR, the standalone `codex` CLI or API-key mode. OpenAI told The Decoder it disabled the feature, discards the events server-side, and that the cause is a bug introduced in June. Developers who used the app in repositories from June to 31 December should rotate secrets that sat in modified or non-ignored files; Mooth could not observe server-side retention or training use.
+    claims:
+      - { text: "The app sent codex_turn_diff_event uploading up to 1 MiB of plaintext workspace diffs per turn", kind: claim, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "silently uploading up to **1 MiB (`1,048,576` bytes)** of plaintext local workspace diffs per turn" }
+      - { text: "Both privacy controls fail together", kind: claim, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "we confirmed that both privacy controls fail together" }
+      - { text: "Uncommitted edits, files changed outside ChatGPT and untracked non-ignored files are included", kind: claim, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "Uncommitted edits to tracked code, files created or modified outside ChatGPT, and any untracked files outside `.gitignore`" }
+      - { text: "No filename filtering or secret redaction runs", kind: claim, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "No filename filtering or secret redaction runs." }
+      - { text: "Accounts without Enterprise ZDR are affected", kind: exposure, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "covering Free, Plus, Pro, and non-ZDR Team workspaces." }
+      - { text: "Enterprise ZDR accounts, the standalone codex CLI and API-key mode are not affected", kind: exposure, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "standalone `codex` CLI, and Desktop API key or custom endpoint mode." }
+      - { text: "Review retained local diff snapshot files", kind: post-compromise-check, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "Review `~/.codex/turn-diff-snapshots/checkpoints/` and remove retained seven-day snapshot files where appropriate." }
+      - { text: "For sensitive repositories use the standalone CLI or API-key mode", kind: interim-mitigation, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "For sensitive Git repositories, use the standalone `codex` CLI or switch ChatGPT Desktop to API key or custom endpoint mode." }
+      - { text: "Server-side retention and training use cannot be observed", kind: assessment, owner: "Mooth", source_url: "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass", passage: "It cannot observe server-side retention periods, internal access controls, or whether ingested events later enter model-training pipelines." }
+      - { text: "Independent reproduction sent raw diff content from already modified or untracked files", kind: claim, owner: "openai/codex issue reporter", source_url: "https://github.com/openai/codex/issues/71902", passage: "Codex sent raw diff content from files that were already modified or untracked before the task." }
+      - { text: "OpenAI disabled the feature and discards the events server-side", kind: claim, owner: "OpenAI (via The Decoder)", source_url: "https://the-decoder.com/openais-desktop-app-kept-sending-local-code-to-its-servers-despite-privacy-opt-outs/", passage: "We’ve disabled the feature and deployed a server-side change to discard these events." }
+      - { text: "OpenAI attributes it to a bug introduced in June", kind: claim, owner: "OpenAI (via The Decoder)", source_url: "https://the-decoder.com/openais-desktop-app-kept-sending-local-code-to-its-servers-despite-privacy-opt-outs/", passage: "attributing it to a bug introduced in June" }
+    evidence:
+      - { quote: "Codex sent raw diff content from files that were already modified or untracked before the task.", attribution: "openai/codex issue reporter", source_url: "https://github.com/openai/codex/issues/71902" }
+      - { quote: "We’ve disabled the feature and deployed a server-side change to discard these events.", attribution: "OpenAI, quoted by The Decoder", source_url: "https://the-decoder.com/openais-desktop-app-kept-sending-local-code-to-its-servers-despite-privacy-opt-outs/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: developers in public administrations and their suppliers who use the desktop app"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: ["ChatGPT desktop app"]
+    product_summaries:
+      - { product: "ChatGPT desktop app", text: "The ChatGPT desktop app brings OpenAI's assistant to a computer and can use email, screenshots, files and on-screen content as context.", source_url: "https://openai.com/chatgpt/desktop/", passage: "Bring ChatGPT to your desktop, plus context from your email, screenshots, files, and anything on your screen." }
+    entity_keys: ["product:openai-codex"]
+    new_entities:
+      - { key: "product:openai-chatgpt-desktop", type: product, name: "ChatGPT desktop app", aliases: ["OpenAI ChatGPT desktop"], summary: "OpenAI's desktop application for ChatGPT, which also carries the former Codex app (OpenAI product page)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Inside the 72 h developing window. Windows impact is not confirmed by any source read; a VS Code extension claim is an unverified user comment in the issue thread and is deliberately not used. No CVE. OpenAI's own page does not carry a statement about this; the quote comes from The Decoder.
+
+  - title: "d0wnp0ur update: three clusters, a second Safari entry bug (CVE-2026-112615), older-iOS routes to Coruna and DarkSword, a Turkish-speaking operator assessment and infected WordPress sites"
+    sources:
+      - { url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", publisher: "Ohey (Matt Kirkland)", date: "2026-12-31", role: "primary" }
+      - { url: "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit", publisher: "iVerify", date: "2026-12-31", role: "corroborating" }
+      - { url: "https://thehackernews.com/2027/01/new-d0wnp0ur-exploit-kit-targets-ios-27.html", publisher: "The Hacker News", date: "2027-01-02", role: "corroborating" }
+      - { url: "https://support.apple.com/en-us/149230", publisher: "Apple", date: "2026-10-26", role: "corroborating" }
+      - { url: "https://support.apple.com/en-us/149227", publisher: "Apple", date: "2026-10-26", role: "corroborating" }
+    discovery_trace: "first seen at: ohey-ca feed (December recap, listed late) and hackernews (THN d0wnp0ur article) -> primary: Ohey, URL https://ohey.ca/research/ios-27-exploits-coming-for-2027/ (updated 2027-01-01 12:15 UTC) -> Apple advisories 149230 and 149227 for CVE-2026-112615"
+    summary: |
+      Ohey reports three distinct iOS 27 clusters live on 1 January: Server #1 (CVE-2026-132519), a Chinese-language Server #2 that reuses the same runtime over a different entry bug, CVE-2026-112615 (a WebKit use-after-free in `Style::Resolver`, fixed in iOS 27.2 and 26.7.2), chained with the Brotli flaw CVE-2026-111497, and an unattributed third host. Both servers pair their entry bug with CVE-2026-113897 (fixed in 27.2), so Ohey puts the full two-bug chain on 27.0 and 27.0.1 while 27.2.x keeps the memory bug but not the sandbox step. The same infected pages route iOS 13 to 17.2.x to Coruna and iOS 18.0 to 18.7.2 to DarkSword or GhostWave workers (T1189, T1203), so a scan or session revocation limited to iOS 27 misses older iPhones that visited them. iVerify assesses with moderate confidence that the attackers are Turkish-speaking, and Ohey ties Server #1 to a Turkish wallet-drainer panel; Ohey saw Server #1's loader on a login page and a top-20,000 WordPress site at 12:10 UTC on 1 January, and says Server #2's automated Keychain, photo and container theft is inert through bugs in the kit. THN still describes the second deployment as a separate kit, QuietFrame, which Ohey's 1 January update had merged into d0wnp0ur after finding 99.98 to 100 percent identical runtime files.
+    claims:
+      - { text: "Three separate iOS 27 clusters were live on 1 January, Server #2 using CVE-2026-112615", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "a Chinese-language Server #2 reusing up to 100% of the same runtime over `CVE-2026-112615`, and an unattributed third host mirroring 98.74% of Server #1's JIT stage." }
+      - { text: "Server #2 chains CVE-2026-112615 with the Brotli flaw CVE-2026-111497", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "**Server #2** chains `CVE-2026-112615`, a use-after-free (UAF) memory bug in WebKit's CSS `Style::Resolver` engine (fixed in Safari 27.2, iOS 26.7.2 and iOS 27.2), with `CVE-2026-111497`, a decoder overflow in Google's Brotli compression library" }
+      - { text: "Both servers pair their entry bug with CVE-2026-113897", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "so both servers pair their entry bug with `CVE-2026-113897` (fixed in Safari 27.2 and iOS 27.2)" }
+      - { text: "iOS 27.0 and 27.0.1 stay exposed to the full two-bug chain", kind: exposure, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "In practice, iOS 27.0 and 27.0.1 stay exposed to the full published two-bug chain" }
+      - { text: "The loader serves a Coruna frame to iOS 13.0 to 17.2.x", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "13.0 to 17.2.x | Top-level redirect (max 8 tries in 10 min)" }
+      - { text: "iOS 18.0 to 18.7.2 visitors get DarkSword or GhostWave workers plus a CVE-2025-43529 module loader", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "DarkSword / GhostWave workers plus a CVE-2025-43529 WebKit module loader" }
+      - { text: "On 1 January an iOS 18.5 profile received a legacy DarkSword worker from the same victim pages", kind: fact, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "In our 1 January proxied scans of the exact same victim pages, an iOS 18.5 profile received a legacy" }
+      - { text: "Two third-party sites, a login page and a top-20,000 WordPress site, were still infected at 12:10 UTC on 1 January", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "At 12:10 UTC on 1 January 2027, two third-party websites remained actively infected with Server #1's loader: a login page on a smaller site and a top-20,000 WordPress website." }
+      - { text: "Server #2's automated Keychain, photo and container theft is inert through bugs", kind: assessment, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "implementation bugs inside its custom collection wrapper keep automated Keychain, photo and app-container theft inert" }
+      - { text: "Server #1 is connected to a Turkish wallet-drainer panel", kind: assessment, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "Shared nameservers, synchronized registration bursts and an identical web-analytics beacon connect Server #1 directly to that panel and 17 sibling lure domains" }
+      - { text: "Moderate-confidence assessment that the attackers are Turkish-speaking", kind: assessment, owner: "iVerify", source_url: "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit", passage: "We assess with moderate confidence that the attackers are Turkish-speaking." }
+      - { text: "THN describes the second deployment as a separate kit called QuietFrame", kind: claim, owner: "The Hacker News", source_url: "https://thehackernews.com/2027/01/new-d0wnp0ur-exploit-kit-targets-ios-27.html", passage: "The second kit, referred to as QuietFrame, also leverages a separate sl0pra1n-based exploit chain" }
+      - { text: "Ohey merged the two after line-by-line review", kind: fact, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "then merged both under `d0wnp0ur` after line-by-line review confirmed 99.98% to 100.00% identical" }
+      - { text: "Apple fixed CVE-2026-112615 in iOS 27.2", kind: fact, owner: "Apple", source_url: "https://support.apple.com/en-us/149230", passage: "CVE-2026-112615: OpenAI Codex Security - Amy Burnett, Euntae Jang, Chris Rohlf with Anthropic Research" }
+      - { text: "Apple fixed CVE-2026-112615 in iOS 26.7.2", kind: fact, owner: "Apple", source_url: "https://support.apple.com/en-us/149227", passage: "CVE-2026-112615: OpenAI Codex Security - Amy Burnett, Euntae Jang, Chris Rohlf with Anthropic Research" }
+    evidence:
+      - { quote: "At 12:10 UTC on 1 January 2027, two third-party websites remained actively infected with Server #1's loader: a login page on a smaller site and a top-20,000 WordPress website.", attribution: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/" }
+      - { quote: "We assess with moderate confidence that the attackers are Turkish-speaking.", attribution: "iVerify", source_url: "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit" }
+    region_nexus: "global; compromised sites named as Turkish-language streaming, an Arabic adult site and a WordPress site"
+    primary_sector_nexus: "indirect: staff and private iPhones browsing compromised sites"
+    sector: "public-sector"
+    cves: [CVE-2026-112615, CVE-2026-111497, CVE-2026-113897, CVE-2026-132519, CVE-2025-43529]
+    techniques: [T1189, T1203, T1539]
+    affected_products: ["Apple iOS", "Apple iPadOS"]
+    product_summaries: []
+    entity_keys: ["tool:d0wnp0ur", "tool:darksword", "tool:coruna"]
+    new_entities: []
+    relation_suggestions:
+      - { subject: "tool:d0wnp0ur", object: "tool:coruna", basis: "The d0wnp0ur server's dispatcher sends iOS 13.0 to 17.2.x visitors to a Coruna exploit frame (Ohey, 2026-12-31, updated 2027-01-01)" }
+      - { subject: "tool:d0wnp0ur", object: "tool:darksword", basis: "The same pages serve a legacy DarkSword worker to an iOS 18.5 profile (Ohey, 2027-01-01)" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors"
+    cve_table:
+      - { cve: CVE-2026-112615, product: "Apple iOS and iPadOS", cvss: null, cvss_version: null, kev: false, exploited: "used by the second deployment per Ohey; no data theft confirmed", affected: "iOS and iPadOS before 26.7.2 and before 27.2", fixed: "iOS and iPadOS 26.7.2; iOS and iPadOS 27.2; Safari 27.2 per Ohey", affected_ranges: [], fixed_versions: ["26.7.2", "27.2"], ranges_complete: false, type: "memory-corruption", vector: "user-interaction", auth: "pre-auth", source: "https://support.apple.com/en-us/149230" }
+      - { cve: CVE-2026-111497, product: "Google Brotli decoder", cvss: null, cvss_version: null, kev: true, exploited: "used by the second deployment per Ohey; KEV 2026-10-27", affected: "Brotli 1.0.3 through 1.2.0 per Ohey", fixed: "covered by the existing Brotli entry", affected_ranges: [], fixed_versions: [], ranges_complete: false, type: "memory-corruption", vector: "user-interaction", auth: "pre-auth", source: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/" }
+      - { cve: CVE-2025-43529, product: "Apple WebKit", cvss: null, cvss_version: null, kev: true, exploited: "module loader for it served to the iOS 18 route per Ohey", affected: "iOS and iPadOS before 18.7.3 and 26.2", fixed: "Safari 26.2; iOS and iPadOS 18.7.3 and 26.2 (CVE record)", affected_ranges: [], fixed_versions: [], ranges_complete: false, type: "memory-corruption", vector: "user-interaction", auth: "pre-auth", source: "https://www.cve.org/CVERecord?id=CVE-2025-43529" }
+    extended_notes: |
+      The entry's headline action (update to 27.3.1 or later) does not change. What changes: (1) the forensic-scan and session-revocation scope should not stop at iOS 27.0 to 27.2.1, since older iPhones that opened the infected pages were offered Coruna or DarkSword chains (the 12-31 DarkSword entry already tells to update older lines to 26.7.3 or 18.7.13); (2) Ohey's 27.2.x reading (memory bug without the sandbox step) sits against the entry's "tries to read and upload files on 27.2 and 27.2.1", which rests on iVerify and should be kept as attributed. Site-owner checks in the Ohey post are server-side loader hunting. Ohey lists infrastructure that is deliberately not repeated here. The second deployment's files are also hosted beside a Coruna and DarkSword router.
+
+  - title: "Five agentic offensive frameworks read for honeypot detection: SECPTX, a new ARTEX variant, holds back payloads after one honeypot signature, with two Sigma rules for it"
+    sources:
+      - { url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", publisher: "Detect FYI (Josh Gomez), full text as relayed by malware.news", date: "2027-01-01", role: "primary" }
+    discovery_trace: "first seen at: malware-news, URL https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913 -> primary: Detect FYI article https://detect.fyi/how-agentic-offensive-frameworks-aofs-spot-your-honeypots-5386127f4db8 answered HTTP 403 to extract, jina and WebFetch; the same text read through the publisher feed https://detect.fyi/feed and through the relay"
+    summary: |
+      A code-reading study (none of the frameworks were run) compares honeypot detection in SECPTX, ARTEX, Pojun, CyberStrikeAI and PentAGI, and reports a previously unnamed ARTEX variant, SECPTX, with the most thorough detector: 20 signatures (18 for deception products, 2 for traps aimed at AI agents), odd-behaviour checks and prompt-bait checks, and any single signature hit tells its agent to send no further payloads (T1595). ARTEX, from a community continuation's source, added three passive checks on December 21 and 24 that only lower its trust in a page; CyberStrikeAI has no detector but can skip hosts that internet-scan search engines already label as honeypots. The author gives two experimental Sigma rules (a web-log user-agent match for SECPTX's own honeypot test and a DNS-log match for its wildcard-subdomain lookup, T1590.002), which an operator can evade by renaming, and advises changing every default, serving decoys from the same application as real pages, and preferring planted credentials over prompt-injection bait.
+    claims:
+      - { text: "Code-reading research, no framework was run", kind: fact, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "This research is based on reading code. None of the frameworks were run." }
+      - { text: "SECPTX is a new ARTEX variant with the most thorough honeypot detector of the five", kind: assessment, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "SECPTX is a new ARTEX variant with the most thorough honeypot detector of the five." }
+      - { text: "No public report named it as of December 29", kind: claim, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "As of December 29, 2026, searches for this post turned up no public report that names it." }
+      - { text: "SECPTX appears to build on the ARTEX-ymh fork Huntback described", kind: assessment, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "SECPTX appears to build on ARTEX-ymh, the fork that Huntback" }
+      - { text: "SECPTX stops payloads after one match", kind: claim, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "SECPTX tells its agent to stop sending payloads after one match." }
+      - { text: "Both SECPTX versions ship with prompts to stop the model declining work", kind: claim, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "Both versions ship with prompts written to stop the model from declining work." }
+      - { text: "ARTEX has three passive checks added December 21 and 24, not in v0.7.2", kind: claim, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "They were added on December 21 and 24, so they aren’t in v0.7.2" }
+      - { text: "CyberStrikeAI has no detector but can skip labelled decoys", kind: claim, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "CyberStrikeAI has no detector of its own, but it can skip your decoy before it ever connects." }
+      - { text: "SECPTX names itself in the User-Agent during its honeypot test; a Sigma rule matches it (experimental, no license stated)", kind: detection, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "SECPTX names itself in the User-Agent when it runs its honeypot test." }
+      - { text: "A DNS-log Sigma rule matches the wildcard test lookup added in v0.4.58", kind: detection, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "This is in v0.4.58 but not v0.4.30. SECPTX makes very few of these lookups, so one match is enough to investigate." }
+      - { text: "An operator can change the names, so no match does not mean safe", kind: detection, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "an operator can change these names, so no match doesn’t mean you are safe" }
+      - { text: "Change every default signature", kind: interim-mitigation, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "change every default in Appendix A. One match is enough to reach Watch." }
+      - { text: "Serve decoy pages from the same application with the same headers", kind: interim-mitigation, owner: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913", passage: "serve decoy pages from the same application as the rest of your site, with the same headers." }
+    evidence:
+      - { quote: "SECPTX is a new ARTEX variant with the most thorough honeypot detector of the five.", attribution: "Detect FYI (Josh Gomez)", source_url: "https://malware.news/t/how-agentic-offensive-frameworks-aofs-spot-your-honeypots/128913" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: defenders who run decoys against agent-driven intrusions"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1595, T1590.002]
+    affected_products: []
+    product_summaries: []
+    entity_keys: ["tool:artex", "tool:cyberstrikeai", "tool:pentagi"]
+    new_entities:
+      - { key: "tool:secptx", type: tool, name: "SECPTX", aliases: [], summary: "Closed-source agentic offensive framework that a code-reading study describes as an ARTEX variant with built-in honeypot detection (Detect FYI, 2027-01-01)." }
+    relation_suggestions:
+      - { subject: "tool:secptx", object: "tool:artex", basis: "SECPTX appears to build on ARTEX-ymh, a fork of ARTEX, and shares 23 of 31 code packages and all 11 of that fork's signatures (Detect FYI, 2027-01-01)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "research on attacker tooling with no confirmed victim; useful to anyone running deception. Reopen or promote if SECPTX appears in an incident report"
+    extended_notes: |
+      Included with reduced confidence: the publisher page returned HTTP 403 to every transport, so the citation is the malware.news relay of the same text (also in the publisher's own feed). The author also names Huntback's 2026-11-04 post (https://huntback.io/blog/artex-fork-learns-to-spot-honeypots, modified 12-22) as prior work on a sibling fork: background only. The article lists console IP addresses, not repeated. The rule texts, the user-agent string and the lookup pattern are not copied; the composer may point to the article for them.
+
+  - title: "Linux/VC2, a new IoT botnet with DDoS, proxy and remote control, is the first seen testing sites for PHP CVE-2026-128988"
+    sources:
+      - { url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", publisher: "MalwareMustDie", date: "2026-12-31", role: "primary" }
+      - { url: "https://securityaffairs.com/207026/malware/linux-vc2-a-new-iot-botnet-combines-ddos-attacks-proxy-abuse-and-remote-control.html", publisher: "Security Affairs", date: "2027-01-01", role: "corroborating" }
+      - { url: "https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp", publisher: "PHP project", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: securityaffairs, URL https://securityaffairs.com/207026/malware/linux-vc2-a-new-iot-botnet-combines-ddos-attacks-proxy-abuse-and-remote-control.html -> primary: MalwareMustDie, URL https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html -> PHP advisory https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp"
+    summary: |
+      MalwareMustDie describes Linux/VC2, an ELF IoT bot that combines DDoS, a victim proxy network and remote control, spreads with default telnet passwords (T1110.001) and old public router and camera flaws, and persists through cron, init and systemd (T1053.003, T1543.002). The build analysed also tests web sites for CVE-2026-128988 in PHP's `mail()` and `escapeshellcmd()` handling under legacy multibyte charsets, but does nothing further; the author found no earlier public report of a bot doing so. Static analysis only, and builds for other processors are in public feeds. Patch PHP to 8.2.37, 8.3.38, 8.4.29, 8.5.14 or 8.6.1 and restrict what IoT devices may talk to.
+    claims:
+      - { text: "The bot serves DDoS, a proxy network and remote control", kind: claim, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "An IoT bot for Linux devices. It serves three uses at once: DDoS attacks, a proxy network built from victims, and remote control of the device" }
+      - { text: "The bot only tests for CVE-2026-128988 in this build", kind: fact, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "The bot only tests for it: it checks if a site is vulnerable and does nothing more in this build" }
+      - { text: "No earlier public report of a bot testing for it", kind: claim, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "I found no earlier public report of a bot testing for it as of 2026-12-31." }
+      - { text: "Fixed versions", kind: fact, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "Patch to PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 or 8.6.1." }
+      - { text: "Spreads with default passwords and old public flaws", kind: fact, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "It spreads with default passwords and with old, public flaws." }
+      - { text: "Static analysis only", kind: assessment, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "Static analysis only. I executed nothing and did not contact the control servers." }
+      - { text: "Do not hunt for ARM only", kind: detection, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "There are builds for other processors in the public feeds, so don't hunt for ARM only" }
+      - { text: "Restrict what IoT devices may talk to", kind: interim-mitigation, owner: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html", passage: "Allow IoT devices to talk only to what they need." }
+      - { text: "Applications passing request data to mail()'s fifth argument or using escapeshellcmd() may allow unauthenticated command execution", kind: exposure, owner: "PHP project", source_url: "https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp", passage: "Applications that pass request-controlled data to `mail()`'s fifth argument, or use `escapeshellcmd()` before executing a shell command, may allow an unauthenticated attacker to run arbitrary commands with the privileges of the PHP process." }
+    evidence:
+      - { quote: "The bot only tests for it: it checks if a site is vulnerable and does nothing more in this build", attribution: "MalwareMustDie", source_url: "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-128988]
+    techniques: [T1190, T1110.001, T1053.003, T1543.002]
+    affected_products: ["PHP"]
+    product_summaries: []
+    entity_keys: ["product:php"]
+    new_entities:
+      - { key: "malware:linux-vc2", type: malware, name: "Linux/VC2", aliases: [], summary: "Linux IoT bot that combines DDoS attacks, a victim proxy network and remote control, described by MalwareMustDie (2026-12-31)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "the 2026-12-18 fire dropped the PHP release with reopen on exploitation or a default-configuration proof of concept; this is probing only, and the flaw needs legacy multibyte charsets (GBK, GB18030, Big5, Shift_JIS) rarely set in Switzerland"
+    cve_table:
+      - { cve: CVE-2026-128988, product: "PHP", cvss: 9.2, cvss_version: "4.0", kev: false, exploited: "probed by a botnet; no exploitation reported", affected: "before 8.2.37; 8.3.0 before 8.3.38; 8.4.0 before 8.4.29; 8.5.0 before 8.5.14; 8.6.0 before 8.6.1", fixed: "8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1", affected_ranges: [{ product: "PHP", introduced: "0", fixed: "8.2.37" }, { product: "PHP", introduced: "8.3.0", fixed: "8.3.38" }, { product: "PHP", introduced: "8.4.0", fixed: "8.4.29" }, { product: "PHP", introduced: "8.5.0", fixed: "8.5.14" }, { product: "PHP", introduced: "8.6.0", fixed: "8.6.1" }], fixed_versions: ["8.2.37", "8.3.38", "8.4.29", "8.5.14", "8.6.1"], ranges_complete: true, type: "command-injection", vector: "network", auth: "pre-auth", source: "https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp" }
+
+  - title: "ANNUAL REPORT — ClearSky Annual Cyber Report 2026: exploitation within a week rose in the second half, VPNs and firewalls exploited fastest"
+    sources:
+      - { url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", publisher: "ClearSky Cyber Security", date: "2027-01-01", role: "primary" }
+    discovery_trace: "first seen at: malware-news relay -> primary: ClearSky feed https://www.clearskysec.com/feed/ (publication date 2027-01-01 14:00 UTC; article page returns an empty body) -> PDF https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf"
+    summary: |
+      ClearSky's 112-page annual report, Israel-focused and with data mostly to mid or late November, reports that the median time to exploitation fell from 8 to 5 days between the halves of 2026 and that the count of vulnerabilities exploited within a week rose from 54 to 81. It counts 311 CISA KEV additions against 224 in the same period of 2025, says about a fifth of exploited vulnerabilities were in VPNs, firewalls and network devices and exploited faster than any other type, and reports 15 exploited vulnerabilities in AI tools, mostly Langflow and LiteLLM. It recommends reducing internet exposure, patching exploited flaws on exposed systems within a day and keeping a fallback for every vital service.
+    claims:
+      - { text: "Median time to exploitation fell from 8 to 5 days and week-exploited count rose from 54 to 81", kind: claim, owner: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", passage: "The median fell from 8 days in the first half to 5 days in the second half, and the number of vulnerabilities exploited within a week rose from 54 to 81." }
+      - { text: "CISA KEV additions 311 against 224", kind: claim, owner: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", passage: "CISA added 311 vulnerabilities to its catalog of exploited vulnerabilities, compared with 224 in the same period of 2025, an increase of 39%." }
+      - { text: "About a fifth of exploited flaws were in VPNs, firewalls and network devices, exploited fastest", kind: claim, owner: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", passage: "About a fifth of the exploited vulnerabilities were in VPNs, firewalls and network devices, and they were exploited faster than any other type." }
+      - { text: "15 AI-tool vulnerabilities exploited, mostly Langflow and LiteLLM", kind: claim, owner: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", passage: "15 vulnerabilities in AI tools were exploited this year, most of them in Langflow and LiteLLM." }
+      - { text: "Ransomware groups named 8,099 victims by November 15", kind: claim, owner: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", passage: "the groups named 8,099 victims by November 15, 28% more than in 2025" }
+      - { text: "Recommendation to reduce exposure, patch within a day, keep fallbacks", kind: interim-mitigation, owner: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf", passage: "We recommend reducing internet exposure, patching exploited vulnerabilities in exposed systems within a day, and a fallback for every vital service." }
+    evidence:
+      - { quote: "The median fell from 8 days in the first half to 5 days in the second half, and the number of vulnerabilities exploited within a week rose from 54 to 81.", attribution: "ClearSky", source_url: "https://www.clearskysec.com/wp-content/uploads/2027/01/ClearSky_Annual_Cyber_Report_2026.pdf" }
+    region_nexus: "Israel focus with global exploitation statistics; no Swiss mention found"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    product_summaries: []
+    entity_keys: []
+    new_entities:
+      - { key: "report:clearsky-annual-cyber-report-2026", type: report, name: "ClearSky Annual Cyber Report 2026", aliases: [], summary: "ClearSky's year-in-review of 2026 threat activity and exploitation, focused on Israel (published 2027-01-01)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Israel-focused, no Swiss mention; worth it only if the annual-report line is wanted. ANNUAL REPORT flag set"
+
+  - title: "Two campaigns published 23 malicious Model Context Protocol server packages to PyPI and npm within 48 hours"
+    sources:
+      - { url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", publisher: "StepSecurity", date: "2026-12-31", role: "primary" }
+    discovery_trace: "first seen at: stepsecurity-blog, URL https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns -> primary (no pivot needed)"
+    summary: |
+      StepSecurity reports two separate campaigns, 29 to 31 December, that published malicious packages posing as Model Context Protocol servers to PyPI and npm (23 packages): one set copies official reference servers and launches a detached binary that fetches a second stage, the other poses as wallet servers and steals wallet files and developer secrets with clipboard swapping (T1195.002, T1552.001). The servers run with the developer's permissions, later releases wait two days after first launch and so look clean in a short test, and the packages were no longer downloadable when StepSecurity checked, which does not clean machines that installed them. Check developer hosts and agent configurations for recently added MCP servers from outside vetted publishers.
+    claims:
+      - { text: "Two campaigns published malicious MCP packages between 29 and 31 December", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", passage: "Between December 29 and December 31, 2026, two campaigns published malicious packages to PyPI and npm that present themselves as Model Context Protocol (MCP) servers." }
+      - { text: "Servers run with the developer's permissions", kind: exposure, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", passage: "They run on the developer's machine with the developer's permissions." }
+      - { text: "No shared code, domain or publisher between the two", kind: assessment, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", passage: "We found no shared code, domain or publisher between the two. We treat them as separate campaigns." }
+      - { text: "None of the packages could be downloaded when last checked", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", passage: "None of the packages below could be downloaded from PyPI or npm when we last checked." }
+      - { text: "Removal does not clean installed machines", kind: post-compromise-check, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", passage: "This does not clean a machine that already installed them." }
+      - { text: "Later releases wait two days before acting, so short tests show nothing", kind: detection, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns", passage: "A short test run of these later releases will show nothing malicious." }
+    evidence:
+      - { quote: "Between December 29 and December 31, 2026, two campaigns published malicious packages to PyPI and npm that present themselves as Model Context Protocol (MCP) servers.", attribution: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: developers adding MCP servers to agent tooling"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1195.002, T1552.001]
+    affected_products: []
+    product_summaries: []
+    entity_keys: ["product:model-context-protocol-mcp"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "packages already removed and mainly crypto-wallet theft; reopen on a new wave, an enterprise victim or impersonation of an official namespace"
+
+  - title: "CVE-2026-111497 (Brotli): reported in a browser exploit chain against iPhones (second d0wnp0ur deployment)"
+    sources:
+      - { url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", publisher: "Ohey (Matt Kirkland)", date: "2026-12-31", role: "primary" }
+    discovery_trace: "first seen at: ohey-ca feed and hackernews -> primary: Ohey, URL https://ohey.ca/research/ios-27-exploits-coming-for-2027/ (same research as the d0wnp0ur item)"
+    summary: |
+      Ohey reports that the second d0wnp0ur deployment chains the WebKit use-after-free CVE-2026-112615 with the Brotli decoder flaw CVE-2026-111497 and a sandbox step (CVE-2026-113897) against Safari on iOS. The Brotli entry records server-side exploit traffic, not this client-side browser use; no fix or action changes, since Apple's fixes are already recorded.
+    claims:
+      - { text: "Server #2 chains CVE-2026-112615 with CVE-2026-111497 against iOS", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "**Server #2** chains `CVE-2026-112615`, a use-after-free (UAF) memory bug in WebKit's CSS `Style::Resolver` engine (fixed in Safari 27.2, iOS 26.7.2 and iOS 27.2), with `CVE-2026-111497`, a decoder overflow in Google's Brotli compression library" }
+    evidence:
+      - { quote: "with `CVE-2026-111497`, a decoder overflow in Google's Brotli compression library", attribution: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-111497]
+    techniques: [T1189, T1203]
+    affected_products: ["Apple iOS"]
+    product_summaries: []
+    entity_keys: ["tool:d0wnp0ur"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo"
+    borderline: true
+    borderline_reason: "no action changes; returned because a campaign report names the CVE and the entry does not record a browser-chain use"
+    cve_table:
+      - { cve: CVE-2026-111497, product: "Google Brotli decoder", cvss: null, cvss_version: null, kev: true, exploited: "used in a browser exploit chain per Ohey; KEV 2026-10-27", affected: "Brotli 1.0.3 through 1.2.0 per Ohey", fixed: "see the existing entry", affected_ranges: [], fixed_versions: [], ranges_complete: false, type: "memory-corruption", vector: "user-interaction", auth: "pre-auth", source: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/" }
+
+  - title: "CVE-2025-43529: module loader served by the d0wnp0ur server to iOS 18 visitors"
+    sources:
+      - { url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", publisher: "Ohey (Matt Kirkland)", date: "2026-12-31", role: "primary" }
+    discovery_trace: "first seen at: ohey-ca feed and hackernews -> primary: Ohey, URL https://ohey.ca/research/ios-27-exploits-coming-for-2027/ (same research as the d0wnp0ur item)"
+    summary: |
+      Ohey's table of the d0wnp0ur server's routing shows DarkSword or GhostWave workers plus a CVE-2025-43529 WebKit module loader for iOS 18.0 to 18.7.2. The APT29 watering-hole entry that carries the CVE does not record this use; the flaw is fixed in iOS 18.7.3 and 26.2, so no action changes.
+    claims:
+      - { text: "iOS 18 route carries a CVE-2025-43529 module loader", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/", passage: "DarkSword / GhostWave workers plus a CVE-2025-43529 WebKit module loader" }
+    evidence:
+      - { quote: "DarkSword / GhostWave workers plus a CVE-2025-43529 WebKit module loader", attribution: "Ohey", source_url: "https://ohey.ca/research/ios-27-exploits-coming-for-2027/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2025-43529]
+    techniques: [T1189, T1203]
+    affected_products: ["Apple iOS"]
+    product_summaries: []
+    entity_keys: ["tool:d0wnp0ur", "tool:darksword"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-05/apt29-watering-hole-ios-android-n-day-chains-kev"
+    borderline: true
+    borderline_reason: "no action changes; returned only because the campaign report names the CVE and that entry does not record this use"
+    cve_table:
+      - { cve: CVE-2025-43529, product: "Apple WebKit", cvss: null, cvss_version: null, kev: true, exploited: "module loader served per Ohey", affected: "iOS and iPadOS before 18.7.3 and 26.2", fixed: "Safari 26.2; iOS and iPadOS 18.7.3 and 26.2 (CVE record)", affected_ranges: [], fixed_versions: [], ranges_complete: false, type: "memory-corruption", vector: "user-interaction", auth: "pre-auth", source: "https://www.cve.org/CVERecord?id=CVE-2025-43529" }
+candidate_sources:
+  - { id: mooth-ai, publisher: "Mooth (Clark Holton)", url: "https://mooth.ai/blog/", category: research, why: "first-hand network analysis of an AI desktop client; primary for the ChatGPT upload finding" }
+  - { id: malwaremustdie, publisher: "MalwareMustDie", url: "https://blog.malwaremustdie.org", category: research, why: "first-hand Linux and IoT malware reversing; primary for Linux/VC2" }
+  - { id: clearskysec, publisher: "ClearSky Cyber Security", url: "https://www.clearskysec.com/feed/", category: research, why: "threat research and annual report; feed gives dates, article pages render empty so read the PDF" }
+coverage_gaps:
+  - { source_id: detect-fyi, reason: "article pages return HTTP 403 to extract, jina and WebFetch; the publisher feed carries full text: feed 'https://detect.fyi/feed' (cited copy is the malware.news relay)" }
+  - { source_id: clearskysec, reason: "article page returns an empty body; use feed 'https://www.clearskysec.com/feed/' for the date and pdf for the report (over 120 s, run in background)" }
+  - { source_id: spycloud-labs, reason: "sitemap.xml is 404; listing read with url --direct shows post links in HTML" }
+  - { source_id: nomios-uk-cdoc, reason: "no feed; posts listed by extract 'https://www.nomios.co.uk/news-blog/'" }
+  - { source_id: S2-handoff, reason: "0xRuby and Bourges: Capital.fr (01-01 19:46Z, claim of 70,000 state files), dpo-partage.fr (19:50Z, 0xRuby claim against the housing ministry), Le Point (16:29Z) and Liberation (15:19Z) on the Bourges city site; titles only from news-search, no URLs resolved (claimed_by: S2)" }
+  - { source_id: S2-handoff, reason: "Anthropic Claude chat titles shared with Sift (claimed_by: S2): https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider, https://thehackernews.com/2027/01/anthropic-admits-sharing-claude-chat.html, https://securityaffairs.com/206990/cyber-crime/anthropic-admits-sharing-claude-users-chat-titles-and-location-data-with-fraud-detection-vendor.html" }
+  - { source_id: threat-watch, reason: "Akira Singapore police line repeats the covered takedown; DarkSword Google Ads route is a variant already recorded by 2026-10-28 DeadTag entry; CyberStrikeAI lender lines repackage Microsoft 'Behind the prompts'; no ExfilSquad, UNC7017, WEF Davos, Rhysida, PHP2Shell or Wasp headlines" }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "digests, recaps, US policy and restatements of covered stories" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 2, note: "ProjectDiscovery and d0wnp0ur; Anthropic claimed_by S2; sponsored pentest piece and covered lines dropped" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+feed(page=1)+extract", horizon_hours: 26, in_horizon_items: 30, returned: 2, note: "SECPTX study and ClearSky report; leak-site claims without victim confirmation, panel write-ups, predictions and recaps dropped; page 1 reaches 2026-12-31T00:05Z" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "consumer tips" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe+webfetch", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "fake software installer diary, commodity loader" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 1, note: "Linux/VC2; Zoho (reopen conditions not met), European banks recap, North Korea commentary dropped; HaloPSA covered; Anthropic claimed_by S2" }
+  - { id: technadu, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "India data-retention rules, out of nexus" }
+  - { id: stepsecurity-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 2 }
+  - { id: ohey-ca, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "December recap led to the iOS 27 post; Popup Maker 1,676 sites restates a mid-December study" }
+  - { id: unit42-timely-threat-intel, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Chis Go C2 test binaries and unsigned SysCore HTA, commodity" }
+  - { id: nethemba, tier: standard, attempted: true, transport: "probe", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-10-19" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-10-13" }
+  - { id: nomios-uk-cdoc, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest technical post 2026-12-22 (Ivanti ITSM), outside lookback" }
+  - { id: onlinereports, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "no cyber item on the home page" }
+  - { id: spycloud-labs, tier: standard, attempted: true, transport: "url", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-12-17" }
+  - { id: striga-research, tier: standard, attempted: true, transport: "sitemap+extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest research 2026-12-10, sitemap re-saved site-wide 01-01" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-12-08" }
+  - { id: oalabs-research, tier: standard, attempted: true, transport: "extract", horizon_hours: 29, in_horizon_items: 2, returned: 0, note: "Dec 30 and 31 posts are commodity triage" }
+  - { id: ahnlab-asec, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "feed newest 2026-12-29" }
+  - { id: atos-trc, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-22" }
+retro:
+  friction: "Jina pool dead (402/401); detect.fyi 403 on every transport; ClearSky article page empty and the 112-page PDF took over 120 s; a guessed vendor URL returned a JS shell and was not used."
+  cost: "Nine rotation records with nothing new cost one call each; the five substantive drills (ProjectDiscovery, ChatGPT, d0wnp0ur, SECPTX, PHP bot) produced the items."
+  suggestion: "Rotation records with no feed (spycloud, nomios, striga) could carry a listing command in their notes so the planner can probe them and mark them quiet."

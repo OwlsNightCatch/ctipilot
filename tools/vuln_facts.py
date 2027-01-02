@@ -175,7 +175,7 @@ def changed(built: dict[str, dict], now: dict[str, dict], written: dict[str, dic
         if i in have:
             if line != have[i][1]:
                 out[i] = (have[i][0], line)
-        elif i in written and i not in on_file or since and i in heard and (now[i].get("seen") or "") >= since and not now[i].get("gone"):
+        elif i in written and i not in on_file or since and i in heard and i in on_file and (now[i].get("seen") or "") >= since and not now[i].get("gone"):
             out[i] = (vw.path_of(now[i]), line)
     for i, (name, line) in have.items() if catalogue is not None else ():
         if i not in built and (new := with_listing(line, catalogue.get(i))) != line:

@@ -1,0 +1,198 @@
+domain: S8
+run_id: 2027-01-02T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2027-01-02T03:59:02Z
+ended_at: 2027-01-02T04:06:46Z
+duration_seconds: 464
+self_telemetry: { webfetch_calls: 1, websearch_calls: 9, bridge_fetches: 45 }
+
+items:
+  - title: "Rocket.Chat: account takeover without login, exploited in the wild, upgrade now (CVE-2026-162163, Meteor framework)"
+    sources:
+      - { url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", publisher: "Rocket.Chat (GitHub security advisory)", date: "2027-01-01", role: "primary" }
+      - { url: "https://www.vulncheck.com/advisories/meteor-before-3.3.4-3.4.3-and-3.5.4-prototype-pollution-via-ejson-escape", publisher: "VulnCheck (CNA for the Meteor flaw)", date: "2026-12-29", role: "corroborating" }
+      - { url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1758/", publisher: "CERT-FR", date: "2026-12-30", role: "corroborating" }
+      - { url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", publisher: "Ostorlab", date: "2026-12-30", role: "corroborating" }
+    discovery_trace: "first seen at: cve-stream lead L14 (CVE-2026-162163, Meteor) -> cve-record, refs VulnCheck advisory, URL https://www.vulncheck.com/advisories/meteor-before-3.3.4-3.4.3-and-3.5.4-prototype-pollution-via-ejson-escape -> WebSearch (\"Meteor EJSON $escape prototype pollution account takeover Rocket.Chat security update December 2026\") -> pivot: securityonline.info tracker, URL https://securityonline.info/cve-watchtower/cve-2026-162163/ (quotes the Rocket.Chat advisory) -> primary: Rocket.Chat advisory list, URL https://github.com/RocketChat/Rocket.Chat/security/advisories -> primary: GHSA-c4hh-x6mf-88r9"
+    summary: |
+      Rocket.Chat states it has observed exploitation in the wild of CVE-2026-162163, a Meteor flaw that lets an attacker with no account read a user's password-reset token, set a new password and log in as that user, administrators included (advisory published 1 January 2027; the CVE is not in CISA KEV, catalogue 2026.12.31). The unauthenticated DDP/WebSocket method /users/updateAsync should accept only a user id, but the EJSON $escape decoder lets a __proto__ value set the decoded object's prototype and pass the id check; the different server responses form a yes/no oracle that recovers the token character by character, and the same technique recovers TOTP secrets, so 2FA does not protect. The attacker first requests a reset for the target's address, which stores the token even if the mail cannot be sent. Fixed in Rocket.Chat 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7 and 8.5.8; the vendor knows no workaround and says disabling Password Reset does not help. Upgrading does not evict an attacker already in: review administrator accounts and recent password changes, reset privileged users' passwords and 2FA, revoke sessions and personal access tokens. Other applications built on Meteor with accounts are exposed too: CERT-FR lists Meteor before 3.4.4 and 3.5.x before 3.5.5, which also covers the sibling CVE-2026-162164 (unauthenticated operator injection through requestLoginTokenForUser in accounts-passwordless; Rocket.Chat's advisory does not mention it).
+    claims:
+      - { text: "Rocket.Chat says it has observed the vulnerability being exploited in the wild", kind: claim, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'We have observed this vulnerability being exploited in the wild. Upgrade immediately.' }
+      - { text: "An unauthenticated attacker can take over any account with a reset token, including an administrator", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'An attacker without an account can read a user''s password reset token, set a new password and log in as that user, including as an administrator.' }
+      - { text: "Meteor exposes /users/updateAsync over DDP without login", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'method over the WebSocket (DDP) connection, and it can be called without logging in.' }
+      - { text: "The response difference is the oracle: 0 for no match, Access denied for a match", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'The update itself is rejected, but the server''s response shows whether the query matched a user: `0` for no match, `Access denied` for a match.' }
+      - { text: "Attack starts with a reset request that stores the token in plain text even if mail cannot be sent", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'The attacker requests a password reset for the target''s email address. This requires no login, and the token is stored in the database in plain text, even if the email cannot be sent.' }
+      - { text: "2FA is not sufficient protection", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'Two-factor authentication is not sufficient protection, because the same technique can be used to recover TOTP secrets.' }
+      - { text: "Fixed in 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8 or later", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'Upgrade to 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8 or later. These releases update Meteor to a fixed version.' }
+      - { text: "No known workaround; disabling Password Reset does not prevent exploitation", kind: interim-mitigation, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'There is no known workaround. Disabling the **Password Reset** setting does not prevent exploitation.' }
+      - { text: "Upgrading does not remove an attacker already in", kind: post-compromise-check, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'Upgrading does not remove an attacker who already has access.' }
+      - { text: "Review administrator accounts and recent password changes", kind: post-compromise-check, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'Review administrator accounts and recent password changes.' }
+      - { text: "Reset privileged users' passwords and 2FA, revoke sessions and personal access tokens", kind: post-compromise-check, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9", passage: 'Reset the passwords and two-factor authentication of privileged users, and revoke their sessions and personal access tokens.' }
+      - { text: "DDP frames are not logged by default, so missing logs prove nothing; where a proxy or WAF records WebSocket frames, search DDP messages for the prototype-pollution and passwordless markers (a hit is a lead only)", kind: detection, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", passage: 'DDP frames are not logged by default, so a missing log is not proof that no attempt occurred.' }
+      - { text: "Where WebSocket frames are recorded, look for requestLoginTokenForUser, $expr and __proto__ in DDP messages", kind: detection, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", passage: 'If a reverse proxy or WAF records WebSocket frames, search for `requestLoginTokenForUser`, `$expr` and `__proto__` in the DDP messages. A hit is a lead, not proof.' }
+      - { text: "A default Meteor accounts application exposes DDP to untrusted clients", kind: exposure, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", passage: 'A default Meteor accounts application does this.' }
+      - { text: "Meteor 3.3.4 fixes only CVE-2026-162163; 3.4.4 or 3.5.5 fixes both", kind: fact, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", passage: 'No release on the 3.3 line or older fixes both issues, so move to 3.4.4 or 3.5.5' }
+      - { text: "CERT-FR lists Meteor before 3.4.4 and 3.5.x before 3.5.5 as affected", kind: fact, owner: "CERT-FR", source_url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1758/", passage: 'Meteor versions 3.5.x antérieures à 3.5.5' }
+      - { text: "CERT-FR lists Meteor versions before 3.4.4 as affected", kind: fact, owner: "CERT-FR", source_url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1758/", passage: 'Meteor versions antérieures à 3.4.4' }
+      - { text: "CVE-2026-162164 is a missing argument check in requestLoginTokenForUser (accounts-passwordless)", kind: fact, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", passage: 'CVE-2026-162164 is a missing argument check in the `accounts-passwordless` method `requestLoginTokenForUser`.' }
+      - { text: "VulnCheck: unauthenticated DDP clients recover reset tokens and TOTP secrets through /users/updateAsync", kind: fact, owner: "VulnCheck", source_url: "https://www.vulncheck.com/advisories/meteor-before-3.3.4-3.4.3-and-3.5.4-prototype-pollution-via-ejson-escape", passage: 'use differing responses as a Boolean oracle to recover password-reset tokens and TOTP secrets for account takeover.' }
+      - { text: "As of 30 December Ostorlab had seen no public proof of concept or exploitation (predates Rocket.Chat's statement)", kind: claim, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html", passage: 'No public proof of concept or in-the-wild exploitation is reported.' }
+      - { text: "Rocket.Chat 10 December advisory: a separate pre-auth RCE chain (BSON command injection via failed login plus JavaScript injection), no CVE, affects 7.9.0 to 9.1.0-rc.4", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq", passage: 'Two security issues form a complete pre-auth RCE chain:' }
+      - { text: "The 10 December chain needs no credentials and no victim interaction and works against an admin with TOTP", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq", passage: 'The chain requires no credentials or victim interaction and works against an administrator with TOTP enabled.' }
+      - { text: "Affected and patched versions of the 10 December chain", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq", passage: 'affected >= 7.9.0, <= 9.1.0-rc.4 · patched >=9.1.0, >=9.0.1, >=8.9.2, >=8.8.3, >=8.7.3, >=8.6.5, >=8.5.6' }
+      - { text: "Interim mitigation for the 10 December chain covers the first issue only (disable the multiple-failed-login blocking settings)", kind: interim-mitigation, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq", passage: 'mitigates the first issue, but not the second issue. The second issue, however, requires an admin account to be exploited.' }
+      - { text: "28 December advisory: SAML signature wrapping allows impersonation with access to a signed IdP response (patched 8.5.7, 8.6.6, 8.7.4, 8.8.4, 8.9.3, 9.0.2, 9.1.2)", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-v4fc-75v8-ph8j", passage: 'Improper signature validation in SAML authentication allows an attacker with access to a signed response from the configured identity provider to impersonate another user.' }
+      - { text: "28 December advisory: CAS login tokens not bound to the browser allow account takeover by crafted link on CAS workspaces", kind: fact, owner: "Rocket.Chat", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-pr2f-7mx5-m6wq", passage: 'An attacker could take over another account, including an administrator account. This affects workspaces with CAS authentication enabled.' }
+    evidence:
+      - { quote: "We have observed this vulnerability being exploited in the wild. Upgrade immediately.", attribution: "Rocket.Chat advisory GHSA-c4hh-x6mf-88r9", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9" }
+      - { quote: "There is no known workaround. Disabling the **Password Reset** setting does not prevent exploitation.", attribution: "Rocket.Chat advisory GHSA-c4hh-x6mf-88r9", source_url: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9" }
+    region_nexus: "global; self-hosted team chat marketed to government and defence users, no Swiss deployment named by a source"
+    primary_sector_nexus: "indirect (the project's own README presents it as secure collaboration for government and defence)"
+    sector: "public-sector"
+    cves: [CVE-2026-162163, CVE-2026-162164]
+    techniques: [T1190, T1212, T1078]
+    affected_products: ["Rocket.Chat", "Meteor"]
+    product_summaries:
+      - { product: "Rocket.Chat", text: "Rocket.Chat is an open-source team communications platform written in TypeScript, for organisations with high data-protection standards.", source_url: "https://github.com/RocketChat/Rocket.Chat", passage: "is an open-source, secure, fully customizable communications platform developed in TypeScript for organizations with high standards of data protection." }
+      - { product: "Meteor", text: "Meteor is a JavaScript platform for building web, mobile and desktop applications from one code base.", source_url: "https://github.com/meteor/meteor", passage: "Use the same code whether you’re developing for web, iOS, Android, or desktop for a seamless update experience for your users." }
+    entity_keys: ["product:rocket-chat"]
+    new_entities:
+      - { key: "product:meteor", type: product, name: "Meteor", aliases: ["Meteor.js"], summary: "Meteor is a JavaScript application platform (web, mobile and desktop from one code base) on which Rocket.Chat is built (github.com/meteor/meteor README; Rocket.Chat advisory, 2027-01-01)." }
+    relation_suggestions: []
+    cve_table:
+      - cve: CVE-2026-162163
+        product: "Rocket.Chat"
+        cvss: "9.3"
+        cvss_version: "4.0"
+        kev: false
+        exploited: "yes, observed by Rocket.Chat (advisory of 2027-01-01)"
+        affected: "Rocket.Chat before 8.5.8, 8.6.0 before 8.6.7, 8.7.0 before 8.7.5, 8.8.0 before 8.8.5, 8.9.0 before 8.9.4, 9.0.0 before 9.0.3, 9.1.0 before 9.1.3; Meteor before 3.3.4, 3.4.0 before 3.4.3, 3.5.0 before 3.5.4"
+        fixed: "Rocket.Chat 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8; Meteor 3.3.4, 3.4.3, 3.5.4"
+        affected_ranges:
+          - { product: "Rocket.Chat", introduced: "0", fixed: "8.5.8" }
+          - { product: "Rocket.Chat", introduced: "8.6.0", fixed: "8.6.7" }
+          - { product: "Rocket.Chat", introduced: "8.7.0", fixed: "8.7.5" }
+          - { product: "Rocket.Chat", introduced: "8.8.0", fixed: "8.8.5" }
+          - { product: "Rocket.Chat", introduced: "8.9.0", fixed: "8.9.4" }
+          - { product: "Rocket.Chat", introduced: "9.0.0", fixed: "9.0.3" }
+          - { product: "Rocket.Chat", introduced: "9.1.0", fixed: "9.1.3" }
+          - { product: "Meteor", introduced: "0", fixed: "3.3.4" }
+          - { product: "Meteor", introduced: "3.4.0", fixed: "3.4.3" }
+          - { product: "Meteor", introduced: "3.5.0", fixed: "3.5.4" }
+        fixed_versions: ["9.1.3", "9.0.3", "8.9.4", "8.8.5", "8.7.5", "8.6.7", "8.5.8", "3.3.4", "3.4.3", "3.5.4"]
+        ranges_complete: true
+        type: "prototype pollution (CWE-1321) giving a Boolean oracle over reset tokens and TOTP secrets"
+        vector: "network"
+        auth: "none"
+        source: "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9"
+      - cve: CVE-2026-162164
+        product: "Meteor"
+        cvss: "9.3"
+        cvss_version: "4.0"
+        kev: false
+        exploited: "no report found; not mentioned by Rocket.Chat's advisory"
+        affected: "Meteor before 3.4.4, 3.5.0 before 3.5.5"
+        fixed: "Meteor 3.4.4, 3.5.5"
+        affected_ranges:
+          - { product: "Meteor", introduced: "0", fixed: "3.4.4" }
+          - { product: "Meteor", introduced: "3.5.0", fixed: "3.5.5" }
+        fixed_versions: ["3.4.4", "3.5.5"]
+        ranges_complete: true
+        type: "NoSQL operator injection in accounts-passwordless"
+        vector: "network"
+        auth: "none"
+        source: "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html"
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Critical. Exploitation rests on Rocket.Chat's own statement only (no KEV listing, no second observer found). Rocket.Chat advisory is CVSS 3.1 9.8; the CNA (VulnCheck) scores the Meteor flaw 9.3 (4.0) and 9.1 (3.1): the cve_table takes the CNA's. The advisory does not say whether Rocket.Chat Cloud is patched.
+      The store never carried Rocket.Chat GHSA-275v-8m8g-q3wq (10 Dec, unauthenticated RCE chain, no CVE, no exploitation stated, no public PoC found in one search) nor the 28 Dec SAML-wrapping / CAS / users.info advisories; all their patched versions are lower than the 1 January releases, so one upgrade covers them (my assessment from the version numbers). The main agent decides whether the RCE chain also needs its own late entry.
+      Hunting idea (my inference from the mechanics, not a source statement): unsolicited password-reset mails to users or administrators, followed by a completed reset and a new login.
+      CERT-FR's title claims remote code execution for the two Meteor flaws; none of the CVE records describe code execution, so do not repeat it.
+
+  - title: "COPA-DATA zenon: unauthenticated network file write and default SQL credentials, fixed in zenon 16 build 714421 (CVE-2026-162484, CVE-2026-162487)"
+    sources:
+      - { url: "https://www.tenable.com/security/research/tra-2026-80", publisher: "Tenable Research (TRA-2026-80, discoverer and CNA)", date: "2026-12-30", role: "primary" }
+    discovery_trace: "first seen at: cve-stream lead L03 (CVE-2026-162484, CVE-2026-162487) -> cve-record, ref Tenable TRA-2026-80 -> primary: URL https://www.tenable.com/security/research/tra-2026-80; WebSearch (\"COPA-DATA zenon security advisory STRATON path traversal build 714421\") found no COPA-DATA bulletin"
+    summary: |
+      Tenable reports four flaws in COPA-DATA zenon (SCADA/HMI software for manufacturing and energy) before version 16 build 714421. CVE-2026-162484: STRATONRT.EXE, listening on TCP 1200, does not validate file names, so an unauthenticated remote attacker can read and delete files on its drive and create or overwrite files, executables included, anywhere under the top-level directory of its working path, with the service user's rights. CVE-2026-162487: the built-in zenOnSrv account of the ZENON_2022 SQL Server instance has default credentials, giving network access to the product databases. Two further flaws crash zrsLicSrv.exe (TCP 50779) and zenDBSrv.exe (TCP 1103, unsafe deserialization; Tenable says code execution may be possible). Fix: zenon 16 build 714421 or later. No exploitation or public exploit is known (CISA SSVC: exploitation none) and no COPA-DATA advisory of its own was found.
+    claims:
+      - { text: "STRATONRT.EXE on TCP 1200 does not validate file names in file operation requests", kind: fact, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'STRATONRT.EXE, which listens on TCP port 1200, does not properly validate file names supplied in file operation requests.' }
+      - { text: "Unauthenticated attacker can read, delete, create and overwrite files including executables", kind: fact, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'An unauthenticated remote attacker can use directory traversal sequences to read and delete arbitrary files on the drive used by STRATONRT.EXE, and to create or overwrite files, including executables, anywhere within the top-level directory of its working path.' }
+      - { text: "Default credentials on the built-in zenOnSrv SQL account", kind: fact, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'COPA-DATA zenon uses default credentials for the built-in zenOnSrv account of the ZENON\_2022 SQL Server instance.' }
+      - { text: "zrsLicSrv.exe (TCP 50779) integer overflow causes denial of service", kind: fact, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'An integer overflow exists in zrsLicSrv.exe, which listens on TCP port 50779' }
+      - { text: "zenDBSrv.exe (TCP 1103) type confusion on deserialization, code execution may be possible", kind: fact, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'zenDBSrv.exe, which listens on TCP port 1103, does not verify the type of objects deserialized from remote messages.' }
+      - { text: "Fixed in zenon 16 build 714421", kind: fact, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'Upgrade to COPA-DATA zenon 16 build 714421 or later.' }
+      - { text: "Exposure: zenon versions prior to 16 build 714421", kind: exposure, owner: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80", passage: 'Multiple vulnerabilities exist in COPA-DATA zenon versions prior to 16 build 714421.' }
+    evidence:
+      - { quote: "An unauthenticated remote attacker can use directory traversal sequences to read and delete arbitrary files on the drive used by STRATONRT.EXE", attribution: "Tenable", source_url: "https://www.tenable.com/security/research/tra-2026-80" }
+    region_nexus: "global; zenon is used in energy distribution and infrastructure (vendor), no Swiss deployment named by a source"
+    primary_sector_nexus: "indirect: operators of communal or public utilities that run zenon"
+    sector: "energy"
+    cves: [CVE-2026-162484, CVE-2026-162487]
+    techniques: [T1190, T1078.001]
+    affected_products: ["COPA-DATA zenon"]
+    product_summaries:
+      - { product: "COPA-DATA zenon", text: "zenon is COPA-DATA's software platform for engineering and automated operation of manufacturing and infrastructure equipment, including SCADA and HMI use in energy.", source_url: "https://www.copadata.com/en/products/zenon-software-platform-for-industrial-automation-energy-automation/", passage: "zenon is a software platform that makes the engineering and automated operation of manufacturing and infrastructure equipment incredibly easy." }
+    entity_keys: []
+    new_entities:
+      - { key: "product:copa-data-zenon", type: product, name: "COPA-DATA zenon", aliases: ["zenon"], summary: "zenon is COPA-DATA's software platform for engineering and automated operation of manufacturing and infrastructure equipment (COPA-DATA product page)." }
+    relation_suggestions: []
+    cve_table:
+      - cve: CVE-2026-162484
+        product: "COPA-DATA zenon"
+        cvss: "9.3"
+        cvss_version: "4.0"
+        kev: false
+        exploited: "no report found"
+        affected: "zenon before 16 build 714421"
+        fixed: "16 build 714421"
+        affected_ranges:
+          - { product: "COPA-DATA zenon", introduced: "0", fixed: "16 build 714421" }
+        fixed_versions: ["16 build 714421"]
+        ranges_complete: true
+        type: "path traversal"
+        vector: "network (TCP 1200)"
+        auth: "none"
+        source: "https://www.tenable.com/security/research/tra-2026-80"
+      - cve: CVE-2026-162487
+        product: "COPA-DATA zenon"
+        cvss: "9.3"
+        cvss_version: "4.0"
+        kev: false
+        exploited: "no report found"
+        affected: "zenon before 16 build 714421"
+        fixed: "16 build 714421"
+        affected_ranges:
+          - { product: "COPA-DATA zenon", introduced: "0", fixed: "16 build 714421" }
+        fixed_versions: ["16 build 714421"]
+        ranges_complete: true
+        type: "default credentials"
+        vector: "network"
+        auth: "none (default account)"
+        source: "https://www.tenable.com/security/research/tra-2026-80"
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Unauthenticated file write on SCADA/HMI software that public utilities can run, but OT network reach is needed, no exploitation or PoC, and only the discoverer publishes it (no COPA-DATA or CERT advisory found). Reopen on a vendor or CERT advisory, a public exploit or exploitation report."
+    extended_notes: |
+      Interim step (my assessment from Tenable's facts, not a source statement): restrict TCP 1200, 1103 and 50779 and the SQL instance to engineering and server hosts, and change the zenOnSrv default password where the product allows it.
+
+candidate_sources:
+  - { id: rocketchat-security-advisories, publisher: "Rocket.Chat (GitHub security advisories)", url: "https://github.com/RocketChat/Rocket.Chat/security/advisories", category: vendor, why: "first-party advisories for a team-chat server used by public bodies; carried an in-the-wild exploitation statement on 1 January and a pre-auth RCE chain on 10 December that no fire picked up" }
+coverage_gaps:
+  - { source_id: jina, reason: "reader credential balance exhausted (HTTP 402) and anonymous tier refused (401) during this sweep; cybersixt.com answered 403 to extract and WebFetch, not needed because the vendor primary was read" }
+fetch_failures: []
+
+source_ledger:
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "read by the CVE stream (slice Read state: euvd read 2027-01-02T03:56:11Z)" }
+  - { id: github-advisory, tier: standard, attempted: false, note: "the stream could not reach GitHub from this place (slice Read state); the watch reads it. Single advisory pages were read with extract while drilling L14" }
+  - { id: cve-stream, tier: standard, attempted: true, transport: "cve-record", horizon_hours: 26, in_horizon_items: 15, returned: 2, note: "L03 and L14 returned as items. L01 CVE-2026-161347 gate: Unmark self-hosted bookmark app, unauth SQLi, fixed 2026.2, repo archived 2026-12-29, SSVC exploitation none. L02 CVE-2026-61522 gate: cohere-terrarium sandbox, archived and unmaintained, no fix, Cyera research dated 2026-10-06. L04 CVE-2026-159752 gate: WordPress Parabola theme up to 2.4.3 blind SQLi, fixed 2.4.4, Patchstack expects exploitation (standard wording), none reported. L05 CVE-2026-159673 gate: Tempera theme up to 1.8.4, fixed 1.8.5, same. L06 CVE-2026-159675 gate: Responsive theme up to 6.5.5, fixed 6.5.6, same; read-only SQLi, reopen on reported exploitation. L07 CVE-2026-159735 gate: DirectoryPress up to 3.7.1, fixed 3.7.2, same. L08 CVE-2026-162577 gate: Youtube-dl-REST hobby project, public PoC in issue 50 (2026-10-28), no fix named. L09 CVE-2026-161356 gate: TimeTracker 5.20.0 before 5.23.0 SAML-mode login bypass, fixed 5.23.0, niche app, SSVC none. L10 CVE-2026-162000 gate: upload-server-1 npm tool up to 3.0.0, niche, no fix named. L11 CVE-2026-159725 gate: Groundhogg plugin up to 4.14.3 SQLi, fixed 4.14.4, none reported. L12 CVE-2026-161571 gate: Manage My Damn Life 0.10.5 before 0.11.1 password-reset flaw, niche self-hosted app. L13 CVE-2026-157129 gate: Gutenverse plugin up to 4.2.6 SQLi, fixed 4.2.8, none reported. L15 CVE-2026-162051 gate: NocoBase plugin-ai 2.1.0 before 2.2.66 needs a logged-in member (the CNA vector says PR:N, the description says logged-in), fixed 2.2.66. One WebSearch for the WordPress group found no exploitation report." }
+
+retro:
+  friction: "The CVE stream's record for the Meteor flaw (L14) shows neither Rocket.Chat nor exploitation; the exploitation statement sat in a downstream product's advisory found by a WebSearch. Jina reader balance is exhausted."
+  cost: "Most calls went into the Rocket.Chat pivot and its sibling advisories; it paid off with a critical exploited item. The 13 niche or WordPress leads cost little."
+  suggestion: "For framework or library leads with a 9+ unauthenticated score, have the stream also name the downstream products' advisories that cite the CVE (GitHub advisory search on the CVE id), and add Rocket.Chat's GitHub advisories as a source record."

@@ -1,0 +1,134 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.6 (claude-sonnet-5-6)",
+ "model_id": "unknown",
+ "subagent_type": "cti-verification",
+ "shards": 5,
+ "started_at": "2027-01-02T05:35:19Z",
+ "ended_at": "2027-01-02T05:40:19Z",
+ "duration_seconds": 300,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 9,
+ "advisory": 8,
+ "claims_in_scope": 168,
+ "claims_checked": 168,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "Every cited page says to rotate more than the log held. Post-mortem: 'rotate every secret that job had access to'. StepSecurity: 'Every secret the affected job could read.' SafeDep: 'every other secret of that job'. The logs only printed some secrets (variables with token-like names, a few files), so a team following this leaves the rest live, against actions[1] ('every secret that job could read'). Fix: 'rotate every secret an affected job could read', or cut the takeaway, which repeats actions[0] and actions[1].",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "takeaway cut; it repeated actions[0] and actions[1]"
+  },
+  {
+   "code": "F9",
+   "summary": "Only ProjectDiscovery sets that condition. SafeDep: 'Replace every secret of a workflow that ran `nuclei-action@v3` from 05:57 to 06:49 UTC, or `projectdiscovery/actions@v1` from 04:30 to 05:17 UTC'. StepSecurity: 'if your workflows ran ... rotate the secrets available to those jobs' and 'Missing markers do not rule out exposure if your logs are incomplete.' The iteration-1 text ordered rotation 'if it ran ...' and named the limit as ProjectDiscovery's; the fix made that limit the instruction, so a team with expired or partial logs rotates nothing. The action refs also follow 'could read:', so they read as the secrets rather than the runs. Fix: 'Rotate every secret readable by a job that ran <those actions> in <those windows> on 1 January (ProjectDiscovery limits this to logs showing its markers; StepSecurity says missing markers do not clear incomplete logs)', keeping the record-first and delete clauses.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "rotation no longer depends on the markers; ProjectDiscovery's limit and StepSecurity's caveat moved to Triage"
+  },
+  {
+   "code": "F8",
+   "summary": "Both lines search only v10.5.6, while the Exposure line also covers `main` templates of 04:14 to 06:54 UTC. StepSecurity: 'If you synced `main` between 04:14 and 06:55, or downloaded `v10.5.6`: Delete the `code/probes/` folder'; post-mortem: 'templates `v10.5.6` or `main` with `-code`'. A team that pulled `main` is exposed and finds nothing. Decision/detection: widen both lines to 'v10.5.6, or `main` synced 04:14 to 06:54 UTC' (replaces 'downloaded v10.5.6 templates' / 'v10.5.6 code templates').",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "both Detection lines cover `main` synced 04:14 to 06:54 UTC"
+  },
+  {
+   "code": "F11",
+   "summary": "'them' has no antecedent: the sentence before is about the old key. StepSecurity also limits the automatic update: 'unless that check is turned off'. Fix: 'Templates update automatically unless turned off, so a `-code` scan between 04:44 and 06:12 UTC may have run the v10.5.6 test templates'.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "names the v10.5.6 test templates and the off switch"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section, which adds that Siemens advises disabling external identity providers, reviewing users created or linked through them and signing out all realm sessions (check 10d). The change line carries part of it. Optional: add one short clause.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "record summary adds the advice to disable external identity providers"
+  },
+  {
+   "code": "F8",
+   "summary": "Decision: which build to deploy and who is still exposed. The only per-branch version list in the body is the fix list of the OTHER flaw (the GHSA-275v paragraph the iteration-1 fix added), and most of those builds are still open to the exploited CVE-2026-162163 (GHSA-c4hh: \">= 8.7.0, < 8.7.5\" is affected, yet 8.7.3 reads as \"fixed\"). The exploited flaw's own fixed releases appear nowhere in the body or actions[]. The advisory says \"Upgrade to 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8 or later\". \"8.5.8 to 9.1.3\" also reads as an affected range, and \"the releases here\" points at releases the text has not named. Fix: in Exposure write \"below 8.5.8, 8.6.7, 8.7.5, 8.8.5, 8.9.4, 9.0.3 or 9.1.3 (older than 8.5: move to 8.5.8 or later)\"; replace the GHSA-275v version list and \"all below the releases here\" with \"the upgrade for CVE-2026-162163 closes it too\"; optionally name the same seven releases in actions[0], which is otherwise not executable on its own.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "Exposure and actions[0] name the seven fixed releases; the other advisory's version list removed"
+  },
+  {
+   "code": "F11",
+   "summary": "The relative clause cannot apply to administrator accounts (an account owner does not make them), so the item gives no sign for those. The advisory says only \"Review administrator accounts and recent password changes\". Fix: \"password changes the account owner did not make, and administrator accounts your administrators cannot account for\".",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "Detection line separates password changes from administrator accounts"
+  },
+  {
+   "code": "F8",
+   "summary": "The driver layer is left without a countermeasure or a sign, and the one mitigation named can read as enough. Lupovis: 'With tamper protection on, most of this bounces ... The crew expected that, which is why the second layer exists', 'Enable the Microsoft vulnerable driver block list ... enforce it on servers too' and 'Hunt for driver loads from C:\\\\Windows\\\\Temp or any user-writable path, and for a new kernel service created right before it (System event 7045 with service type kernel driver, Sysmon event 6)'. Decision: block vulnerable drivers; detection: driver load. Fix: on the Exposure line say tamper protection does not stop the driver kill and to enable the vulnerable driver block list on servers too; add a Detection item for a kernel-driver service install or driver load from C:\\\\Windows\\\\Temp. It can replace the Application logs line (the Triage line already carries 5013).",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "driver block list on Exposure, driver load added to Detection"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page says 'Reset the domain account used by the crew first, then rotate krbtgt twice ..., then every privileged and service account'; the task removal follows in a separate sentence. The entry's 'then' puts the used-account reset after the removals. The page's 'first' may order only the credential resets. Fix: 'reset the used account first, rotate krbtgt twice (replicating between), then every privileged and service account; remove the proxy and tunnel tasks and any planted startup script, and bump the policy version before any reboot'.",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "takeaway follows the page's order, used account first"
+  },
+  {
+   "code": "F8",
+   "summary": "The one Power BI control the page gives is missing: 'Check the tenant setting that lets service principals use the Power BI APIs, and limit it to one security group.' Power BI was the largest source in the ledger. It changes a configuration decision that holds even if a secret leaks again. The body is past its 220-word bound, so replace: swap 'prefer certificates or managed identities' for 'limit which service principals may use the Power BI APIs to one security group' (same Lupovis page).",
+   "entry": "2027-01-02/lupovis-ai-agent-working-files-show-belgian-insurer-data",
+   "remediation_applied": "takeaway adds the Power BI service-principal setting"
+  },
+  {
+   "code": "F11",
+   "summary": "Reads as a property of the API, which no tenant can test. The page says the attacker's scripts held the hard-coded id and secret ('Finding them in an attacker's script means they leaked'). Say 'and own APIs that issue client-credentials tokens, if those secrets sit in code, configuration or documents'.",
+   "entry": "2027-01-02/lupovis-ai-agent-working-files-show-belgian-insurer-data",
+   "remediation_applied": "Exposure names secrets kept in code, configuration or documents"
+  },
+  {
+   "code": "F11",
+   "summary": "The build date is in a follow-up comment posted 2027-01-01, not in the 31 December report, and it says 'earliest verified release containing the dedicated raw-diff analytics implementation' (code inspection, no upload observed). Say 'and in a 1 January follow-up found the upload code from 26.601.20914 of 2 June 2026'.",
+   "entry": "2027-01-02/chatgpt-desktop-uploaded-uncommitted-git-diffs-and-untracked",
+   "remediation_applied": "dated to the reporter's 1 January follow-up and worded as code found"
+  },
+  {
+   "code": "F8",
+   "summary": "iPhones on iOS 26 are in none of the three groups, and the Exposure line ('version 27 below 27.3, iPadOS 26 below 26.7.4 and iOS 13 to 18.7.2') leaves them out too. They are affected: the entry's own cves[CVE-2026-132519] says 'iOS and iPadOS before 27.3', the CVE record lists iOS and iPadOS '0 < 27.3' with the 26.7.4 fix for iPadOS only, Report URI gives '26.7.4 for older iPads' as the only 26 fix, and Apple's iOS 27.3 page (150141) is for iPhone 11 and later. An admin working the list leaves an iOS 26 iPhone unpatched. Fix, no longer than now: 'Update every iPhone and iPad below 27.3 to 27.3.1 or later, iPads that stay on iPadOS 26 to 26.7.4 or later and devices that cannot run 27 to their latest release'; in Exposure write 'iPhones below 27.3 (iOS 26 included)'.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "action and Exposure cover iOS 26 iPhones below 27.3"
+  },
+  {
+   "code": "F8",
+   "summary": "Both narrow the main task. Foxit says 'Even if you have not seen any suspicious activity, delete all client secrets used for Foxit directory sync, including older and replacement secrets'; 'revoke exposed' applies only to other integrations ('If a credential may have been exposed, revoke it'). A reader of headline and summary would delete only secrets known to be exposed (the headline before this run said 'delete every Foxit app's client secrets in Entra ID', and the body no longer states the deletion as a task). Fix: 'Foxit: delete its Entra ID sync secrets and replace eSign API keys, incident not yet fully contained', and in the summary 'delete every directory-sync client secret, even without suspicious activity'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "headline and summary say delete the Entra ID sync secrets"
+  },
+  {
+   "code": "F10",
+   "summary": "Still true and nothing newer replaces it: Foxit's 31 December notice and the status page say 'Foxit also observed unauthorized sign-ins to Microsoft Entra ID applications', and the 2 January update says nothing against it. The entry now carries only eSentire's token observation, so Foxit's own confirmation that the stolen Entra secrets were used is gone, which is why a team treats them as used. Fix: restore the sentence in the first paragraph with its Morningstar citation (restoring published text is not a cut candidate). Search: 'Foxit observed unauthorized sign-ins Microsoft Entra ID applications'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "Foxit's statement on unauthorised sign-ins restored with its citation"
+  },
+  {
+   "code": "F8",
+   "summary": "The 2 January condition on eSign is dropped: 'Organizations using the Foxit eSign API should revoke and replace existing API keys and associated access tokens ... Contact Foxit before reconnecting affected integrations and follow Foxit's instructions on the secure generation of replacement credentials.' The action asks to contact Foxit only for Google, Okta and other identity-provider integrations, so a team would reconnect eSign with self-made keys while the incident is not contained. Fix: 'revoke and replace every Foxit eSign API key and access token and contact Foxit before reconnecting that integration, confirm the old ones no longer work ...'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "eSign: contact Foxit before reconnecting"
+  },
+  {
+   "code": "F11",
+   "summary": "The entry already names two flaws the kit uses (CVE-2026-132519 and CVE-2026-113897), and this update adds two more, so 'a second flaw' miscounts: it is a second server's entry flaw. Fix: 'A second server enters through another Safari flaw, CVE-2026-112615; ...'.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "change line says a second server enters through another flaw"
+  },
+  {
+   "code": "F11",
+   "summary": "Foxit and the section say identity-provider credentials; 'identity credentials' reads as user identities. Fix: 'Identity-provider credentials'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "\"Identity-provider credentials\""
+  }
+ ],
+ "subagent_tokens": 764648,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 24
+ }
+}
