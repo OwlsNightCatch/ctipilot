@@ -597,7 +597,7 @@ Links to github.com in findings and sources stay. They are public sources of oth
 
 Three things stay and harm nothing on another host: the build writes `.nojekyll`, copies `CNAME`, and warns when the site passes 700 MiB with a reason that names GitHub Pages.
 
-On GitHub itself nothing has to change: the shipped workflows run as before. The patch that reduces them to these commands waits for the operator in [operator-patches.md](operator-patches.md).
+On GitHub itself nothing has to change: the shipped workflows call these same commands.
 
 ## Not proven
 

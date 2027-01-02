@@ -42,8 +42,13 @@ name: Auto-merge claude/* branches to main
 #      CVE records, entities and source-recipe fixes. After resolution,
 #      complete the merge, push main,
 #      delete the branch. Any path merge_state.py cannot prove sound, and
-#      any conflict outside these paths, fails loud with an `::error::`
-#      annotation so the operator notices and resolves.
+#      any conflict outside these paths, fails the run so the operator
+#      notices and resolves.
+#
+# The three cases, the allowlist of branch names and the delete are the
+# command `python3 tools/ci.py merge <branch>`, the same on every host. This file only
+# clones and hands it GitHub's values. tools/test_ci.py holds the bash this
+# file carried until then and proves that the command gives the same result.
 #
 # This workflow is shell-only — no third-party Actions — because the
 # org's policy restricts Actions to the OwlsNightCatch org. The work
@@ -91,125 +96,26 @@ jobs:
           git config user.name  "Claude Code"
           git config user.email "noreply@anthropic.com"
 
-      - name: Determine source branch
-        id: branch
-        # Untrusted inputs (`github.event.inputs.branch`, `github.ref_name`)
-        # are read via env vars, NOT interpolated directly into the shell
-        # body. A branch named e.g. `claude/foo$(curl evil)` would otherwise
-        # let a workflow_dispatch caller — or a push of a pathological branch
-        # name — execute arbitrary shell here.
+      - name: Merge the branch into main
+        # The four cases, the allowlist of branch names and the delete with a
+        # lease are `python3 tools/ci.py merge <branch>` (its --help says each of them).
+        # This step only hands it GitHub's values. Untrusted inputs
+        # (`github.event.inputs.branch`, `github.ref_name`) are read via env
+        # vars, NOT interpolated into the shell body, and `--` keeps a name
+        # that begins with a dash from being read as an option.
         env:
           INPUT_BRANCH: ${{ github.event.inputs.branch }}
           REF_BRANCH: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          if [ -n "${INPUT_BRANCH:-}" ]; then
-            BRANCH="$INPUT_BRANCH"
-          else
-            BRANCH="$REF_BRANCH"
-          fi
-          # Strict allowlist for the branch name — must be `claude/<token>`
-          # where token is alphanumeric + `-` `_` `.` `/`. Anything else
-          # is rejected loudly. This is defence-in-depth: branch names with
-          # shell metacharacters cannot have come from the routine, but a
-          # workflow_dispatch caller could attempt one.
-          case "$BRANCH" in
-            claude/*) ;;
-            *)
-              echo "refused: branch '$BRANCH' is not under claude/" >&2
-              exit 1
-              ;;
-          esac
-          if printf '%s' "$BRANCH" | grep -qE '[^A-Za-z0-9._/-]'; then
-            echo "refused: branch '$BRANCH' contains disallowed characters" >&2
-            exit 1
-          fi
-          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
-
-      - name: Merge feature branch into main
-        env:
-          BRANCH: ${{ steps.branch.outputs.name }}
           EVENT: ${{ github.event_name }}
           PUSHED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-
-          # Pull the feature branch into local refs. The strict allowlist
-          # in the previous step guarantees `$BRANCH` cannot start with `-`.
-          if ! git fetch origin "$BRANCH"; then
-            # An earlier run that fetched a newer tip has already merged and
-            # deleted the branch: fine if this run's commit is in main.
-            # `ls-remote --exit-code` returns 2 only when the ref is absent,
-            # so a transport error still fails the run.
-            ls_rc=0
-            git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null || ls_rc=$?
-            if [ "$EVENT" = "push" ] && [ "$ls_rc" -eq 2 ]; then
-              git fetch --no-tags origin main
-              if git merge-base --is-ancestor "$PUSHED_SHA" origin/main; then
-                echo "::notice::$BRANCH is gone and $PUSHED_SHA is already in main; nothing to do."
-                exit 0
-              fi
-            fi
-            echo "::error::could not fetch $BRANCH and its commit is not known to be in main."
-            exit 1
+          export CTIPILOT_OUTPUT="$GITHUB_OUTPUT"
+          BRANCH="${INPUT_BRANCH:-$REF_BRANCH}"
+          # Only a push names the commit that started this run. With it, a
+          # branch that an earlier run already merged and deleted is no error.
+          if [ "$EVENT" = "push" ]; then
+            python3 tools/ci.py merge --sha "$PUSHED_SHA" -- "$BRANCH"
+          else
+            python3 tools/ci.py merge -- "$BRANCH"
           fi
-
-          # Delete the branch only if it still points at the commit merged
-          # here. A push that lands in between keeps the branch, and its own
-          # run merges it (a plain delete would drop that commit).
-          TIP="$(git rev-parse "origin/$BRANCH")"
-          delete_branch() {
-            git push --force-with-lease="refs/heads/$BRANCH:$TIP" origin ":refs/heads/$BRANCH" || true
-          }
-
-          # Case 1 — fast-forward. Feature branch is a strict descendant
-          # of main. This is the common path when no other work landed
-          # on main during the routine's run.
-          if git merge-base --is-ancestor main "origin/$BRANCH"; then
-            echo "::notice::origin/$BRANCH fast-forwards from main; FF merge."
-            git merge --ff-only "origin/$BRANCH"
-            git push origin main
-            delete_branch
-            echo "Merged $BRANCH into main (fast-forward); deleted feature branch."
-            exit 0
-          fi
-
-          # Case 2 — already merged. Feature branch tip is an ancestor
-          # of main (e.g. PR-merged via the GitHub UI without deleting
-          # the branch, or a re-push of already-landed work). Just
-          # delete the feature branch.
-          if git merge-base --is-ancestor "origin/$BRANCH" main; then
-            echo "::notice::origin/$BRANCH is already in main; deleting feature branch."
-            delete_branch
-            echo "Deleted feature branch $BRANCH (already merged)."
-            exit 0
-          fi
-
-          # Case 3 — main advanced. Both branches have unique commits.
-          # Try a regular merge (creates a merge commit). Most routine
-          # runs touch disjoint paths (entries/<date>/<slug>.md and
-          # runs/<date>/<run-id>.md are unique per run; state JSON and
-          # registry appends are usually at non-overlapping positions),
-          # so git's auto-merge resolves cleanly.
-          echo "::warning::main advanced since $BRANCH was created; attempting merge commit."
-          if git merge --no-edit -m "Auto-merge $BRANCH into main" "origin/$BRANCH"; then
-            git push origin main
-            delete_branch
-            echo "Merged $BRANCH into main (merge commit); deleted feature branch."
-            exit 0
-          fi
-
-          # Conflict — resolve the shared state files structurally (see the
-          # header). merge_state.py exits 0 when every conflicted path is
-          # resolved; otherwise it leaves the rest in the index and lists them.
-          if python3 tools/merge_state.py resolve; then
-            git commit -m "Auto-merge $BRANCH into main (state files merged structurally by tools/merge_state.py)"
-            git push origin main
-            delete_branch
-            echo "Merged $BRANCH into main (merge commit + structural state merge); deleted feature branch."
-            exit 0
-          fi
-          echo "::error::Merge conflict that tools/merge_state.py could not resolve; resolve manually."
-          git diff --name-only --diff-filter=U
-          git merge --abort || true
-          exit 1
