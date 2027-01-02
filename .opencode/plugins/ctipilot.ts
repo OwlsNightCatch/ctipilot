@@ -2,10 +2,10 @@
 //
 // It does under OpenCode what two Claude Code settings do:
 //
-// 1. `omitClaudeMd: true` in .claude/agents/<name>.md: that sub-agent starts without CLAUDE.md. OpenCode gives
-//    CLAUDE.md to every agent and has no switch per agent, so the `context` hook cuts the CLAUDE.md part out
-//    of the system prompt of the agents named below. The files of `instructions` in opencode.jsonc
-//    (.opencode/instructions/harness.md) stay.
+// 1. `omitClaudeMd: true` in .claude/agents/<name>.md: that sub-agent starts without the project
+//    instruction file. OpenCode gives AGENTS.md to every agent and has no switch per agent, so the `context`
+//    hook cuts the AGENTS.md part out of the system prompt of the agents named below. The files of
+//    `instructions` in opencode.jsonc (.opencode/instructions/harness.md, the harness sheet) stay.
 // 2. The PreCompact hook of .claude/settings.json: the compaction request gets what
 //    .claude/hooks/precompact.sh prints. The script is run, so its text exists once.
 //
@@ -13,17 +13,22 @@
 // OpenCode documentation marks "experimental and may change"
 // (https://opencode.ai/docs/build/plugins/server/, § Model requests, read 2026-12-31 for 2.6.7).
 // So both hooks fail soft. Whatever is not as expected leaves the request as OpenCode built it: a sub-agent
-// then reads CLAUDE.md as well (about 32 KB more per request), and a compaction loses the script's lines.
+// then reads AGENTS.md as well (about 32 KB more per request), and a compaction loses the script's lines.
 // After an OpenCode update, run one fire with CTIPILOT_PLUGIN_TRACE=<file>: the plugin then appends one JSON
-// line per hook call (which agent, which CLAUDE.md it cut, how much text the compaction got). A sub-agent
+// line per hook call (which agent, which project file it cut, how much text the compaction got). A sub-agent
 // line with an empty `cut` means that point 1 no longer works.
 import { Plugin } from "@opencode/plugin"
 import { execFileSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
 
-// The agents whose definition says `omitClaudeMd: true`. GENERATED LINE: tools/harness_files.py --write
-// rewrites it from .claude/agents/*.md, and --check fails when it differs. Do not edit it by hand.
-const OMIT_CLAUDE_MD = new Set<string>(["cti-research", "cti-verification"])
+// The sub-agents that start without the project instruction file. GENERATED LINE: tools/harness_files.py
+// --write rewrites it from agents/*.md and config/harnesses.yaml (the roles whose Claude Code definition says
+// `omitClaudeMd: true`), and --check fails when it differs. Do not edit it by hand.
+const WITHOUT_PROJECT_FILE = new Set<string>(["cti-research", "cti-verification"])
+
+// The project instruction file. OpenCode reads AGENTS.md. Where none exists it reads CLAUDE.md in its place,
+// so that name is cut as well.
+const PROJECT_FILES = new Set<string>(["AGENTS.md", "CLAUDE.md"])
 
 // OpenCode starts each instruction file with this line, followed by the file's text.
 const SOURCE_LINE = /^Instructions from: (.+)$/gm
@@ -39,9 +44,9 @@ function trace(row: Record<string, unknown>): void {
   }
 }
 
-// The text of the `core/instructions` source without the parts that came from a CLAUDE.md.
+// The text of the `core/instructions` source without the parts that came from a project instruction file.
 // undefined when there is nothing to cut or the text is not laid out as expected.
-function withoutClaudeMd(text: string): { kept: string; cut: string[] } | undefined {
+function withoutProjectFile(text: string): { kept: string; cut: string[] } | undefined {
   const marks = [...text.matchAll(SOURCE_LINE)]
   if (marks.length === 0) return undefined
   let kept = text.slice(0, marks[0].index)
@@ -49,7 +54,7 @@ function withoutClaudeMd(text: string): { kept: string; cut: string[] } | undefi
   marks.forEach((mark, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].index : text.length
     const path = mark[1].trim()
-    if (path.split(/[\\/]/).pop() === "CLAUDE.md") cut.push(path)
+    if (PROJECT_FILES.has(path.split(/[\\/]/).pop() ?? "")) cut.push(path)
     else kept += text.slice(mark.index, end)
   })
   return cut.length > 0 ? { kept, cut } : undefined
@@ -62,7 +67,7 @@ export default Plugin.define({
 
     await ctx.session.hook("context", (event) => {
       try {
-        if (!OMIT_CLAUDE_MD.has(event.agent)) return
+        if (!WITHOUT_PROJECT_FILE.has(event.agent)) return
         const seen: string[] = []
         for (const part of event.system as any[]) {
           const list = part?.metadata?.experimental?.instructions
@@ -70,7 +75,7 @@ export default Plugin.define({
           for (const item of list) {
             if (item?.key !== "core/instructions" || typeof item.text !== "string") continue
             const at = part.text.indexOf(item.text)
-            const found = withoutClaudeMd(item.text)
+            const found = withoutProjectFile(item.text)
             if (at < 0 || !found) continue
             part.text = part.text.slice(0, at) + found.kept + part.text.slice(at + item.text.length)
             seen.push(...found.cut)
@@ -85,7 +90,7 @@ export default Plugin.define({
     await ctx.session.hook("compaction", (event) => {
       try {
         // A sub-agent's rules are its definition, and that is its system prompt: it survives a compaction.
-        if (OMIT_CLAUDE_MD.has(event.agent)) return
+        if (WITHOUT_PROJECT_FILE.has(event.agent)) return
         const text = execFileSync("bash", [PRECOMPACT], {
           cwd: directory,
           encoding: "utf8",

@@ -1,6 +1,6 @@
 # Goals
 
-What ctipilot is for, for whom, and what it will not do. The reasons behind the design are in the [decision records](adr/README.md). The rules in force are in `CLAUDE.md`, `prompts/` and [pipeline.md](pipeline.md).
+What ctipilot is for, for whom, and what it will not do. The reasons behind the design are in the [decision records](adr/README.md). The rules in force are in `AGENTS.md`, `prompts/` and [pipeline.md](pipeline.md).
 
 ## Purpose
 
@@ -44,7 +44,7 @@ Two kinds of reader rank equally ([0008](adr/0008-triage-ready-vendor-neutral-en
 
 ## Hard invariants
 
-These may get cheaper or sharper, never weaker. Only the operator changes them. `CLAUDE.md` § Self-evolution holds the binding list.
+These may get cheaper or sharper, never weaker. Only the operator changes them. `AGENTS.md` § Self-evolution holds the binding list.
 
 - Every run states openly that AI wrote the content, in its run record.
 - No indicators of compromise ([0001](adr/0001-no-iocs.md)).

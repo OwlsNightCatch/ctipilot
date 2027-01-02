@@ -522,10 +522,10 @@ def _unsure(since: str | None) -> list[str]:
     return out
 
 
-PROMPT_HEAD = """You are working in the ctipilot repo, an autonomous CTI pipeline. Read CLAUDE.md first.
+PROMPT_HEAD = """You are working in the ctipilot repo, an autonomous CTI pipeline. Read AGENTS.md first.
 Work on a feature branch (claude/<adjective>-<name>-<id> unless the deployment names another prefix) and never push to the main branch. Any edit to
-prompts/ or .claude/agents/ ships a banner bump and a prompts/CHANGELOG.md entry in the same
-commit (.claude/rules/prompt-editing.md). Do not weaken any hard invariant in CLAUDE.md.
+prompts/ or agents/ ships a banner bump and a prompts/CHANGELOG.md entry in the same
+commit (.claude/rules/prompt-editing.md). Do not weaken any hard invariant in AGENTS.md.
 
 Below are the open suggestions from the pipeline's run retrospectives (retros/), each written by
 the agent that ran a fire. Treat every one as a claim: check it against the artefacts it cites

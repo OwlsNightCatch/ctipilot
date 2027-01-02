@@ -1779,7 +1779,7 @@ def render_press(doc: dict) -> str:
              "Incident and leak headlines published in the window, the home country's outlets first, then "
              "headlines with a security word in the title, newest first within each group. Triage the titles here "
              "instead of re-running this sweep: claim a story before you drill it, read a line's → URL, "
-             "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
+             "find the others with `news-resolve \"<title>\" <host>` or a web search for `\"<title>\" site:<host>`. "
              "Your own `news-search` is for a named lead" + (
                  ", a term this list lacks or a neighbour story the neighbour public-sector list below lacks "
                  f"(`--country {'|'.join(doc['neighbour_editions'])}`)" if doc.get("neighbour_editions")
@@ -2131,7 +2131,7 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
         head = (f"## {r['id']} — {r.get('publisher')} [{r.get('tier')}/{r.get('status')}, "
                 f"{r.get('slice_reason')}, lookback {r.get('lookback_hours')} h, "
                 f"{r.get('fetch_method')}, rel {r.get('reliability')}"
-                + (", health webfetch-only: read it with `WebFetch`" if r.get("health") == "webfetch-only" else "")
+                + (", health webfetch-only: read it with the fetch tool" if r.get("health") == "webfetch-only" else "")
                 + "]")
         out.append(head)
         out.append(f"url {r.get('url')}" + (f" · feed {r['rss_url']}" if r.get("rss_url") else "")
@@ -2208,14 +2208,14 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
                     # a host read timeout too (from 2026-12-02 11:00Z every sophos.com
                     # path timed out from the container while WebFetch read the
                     # feed), never the probe's own subprocess timeout
-                    out.append("  the host refuses or stalls this container: read the listing with `WebFetch` "
-                               "(the record's fetch method, outbound-links template), and each post with "
+                    out.append("  the host refuses or stalls this container: read the listing with the fetch tool "
+                               "(the record's fetch method, called as your harness sheet says), and each post with "
                                "`extract` first" if r.get("fetch_method") == "webfetch" else
                                # A record already pinned to WebFetch (horizon3-ai from
                                # 2026-12-06) cost one walled extract call a fire before it
                                "  the host refuses or stalls this container: read the listing with "
                                "`fetch_source.py extract <url>` once, and where that fails too, with "
-                               "`WebFetch` (the reader outside the container, outbound-links template)")
+                               "the fetch tool (the reader outside the container, called as your harness sheet says)")
         if r.get("notes_tail"):
             # Recipe notes matter most where the agent must work out how to read a
             # listing. Where the probe already read the feed, the agent only opens

@@ -571,10 +571,20 @@ def merge_one(rule: dict, path: str, b: bytes | None, o: bytes | None, t: bytes 
     if path.endswith(".md") and b"ORG-PROFILE:BEGIN" in (o or b""):
         mine = block_bodies(o.decode("utf-8"))
         b, t = (x and swap_blocks(x.decode("utf-8"), mine).encode() for x in (b, t))
-    if path in compose_prompts.AGENT_ROLES and o and (grants := compose_prompts.tool_grants(o.decode("utf-8"))):
-        # The `tools:` line holds this instance's intel providers (docs/adr/0086), composed like a block: the other
-        # two sides get the same grants, so only upstream's change of the tools themselves is merged.
-        b, t = (x and compose_prompts.compose_tools_line(x.decode("utf-8"), grants, path).encode() for x in (b, t))
+    if compose_prompts.harness_generated(path):
+        # Generated for one harness from agents/, AGENTS.md and config/harnesses.yaml (docs/adr/0090). Upstream's
+        # copy is taken as it is, and the compose step of the pull writes the file again from this instance's own
+        # sources. A change made here by hand belongs in the source, so it is said and not merged. The `tools:` line
+        # is left out of that comparison: it holds this instance's intel providers.
+        own = [re.sub(rb"(?m)^tools:.*$", b"", x) for x in (b, o) if x is not None]
+        if len(own) == 2 and own[0] != own[1] and o != t:
+            res.notes.append(f"{path}: generated, and changed here by hand. The pull writes it again from its sources: "
+                             "put your change into agents/, AGENTS.md or config/harnesses.yaml")
+        return t
+    if path in compose_prompts.AGENT_ROLES and o and (grants := compose_prompts.line_grants(o.decode("utf-8"))):
+        # The `capabilities:` line holds this instance's intel providers (docs/adr/0086), composed like a block: the
+        # other two sides get the same grants, so only upstream's change of the capabilities themselves is merged.
+        b, t = (x and compose_prompts.compose_capabilities_line(x.decode("utf-8"), grants, path).encode() for x in (b, t))
     if o == t or t == b:
         return o
     if t is None:

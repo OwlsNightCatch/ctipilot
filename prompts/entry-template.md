@@ -65,7 +65,7 @@ mechanism, so it carries no citation of its own.
 
 ## Entry skeleton — vulnerability
 
-`entries/<YYYY-MM-DD>/<slug>.md` — one `Write` per file. Field semantics:
+`entries/<YYYY-MM-DD>/<slug>.md` — one write per file. Field semantics:
 [`docs/pipeline.md`](../docs/pipeline.md). Every taxonomy value from
 `site/taxonomy.yaml`; every entity key from `entities/registry.yaml`.
 
@@ -233,7 +233,7 @@ Variants:
 A finding has ONE entry for its whole life. A development, correction or
 improvement on covered ground is appended to that entry — never a second
 file (`prompts/cti-run.md` Phase 4 § Updating an existing entry; normative:
-`docs/pipeline.md` § Entry lifecycle). `Read` the entry, bring its
+`docs/pipeline.md` § Entry lifecycle). Read the entry, bring its
 frontmatter and analysis to the current state, then write the record with
 `python3 tools/entry_record.py add <entry-id> <type> --run-id "$RUN_ID" --fields <from diff> --section-file F`
 (`cti-run.md` Phase 4 § Updating an

@@ -64,7 +64,7 @@ in the repository stores a cadence. The window of a run comes from the gap since
 the last intel run that swept (`tools/cadence.py`): at least 24 hours, else the
 gap plus 2 hours.
 
-**Before the first step** Claude Code loads `CLAUDE.md` and the memory index, and
+**Before the first step** the harness loads `AGENTS.md` (Claude Code through the generated `CLAUDE.md`, which imports it) and the memory index, and
 runs two hooks: `setup-memory.sh` links the memory folder into the repository,
 `setup-deps.sh` installs the pinned Python packages.
 
@@ -234,8 +234,10 @@ means for safety: [security.md](security.md#who-can-publish).
 | `config/` | The organization, the branding, product names, the fork manifest, see [below](#config-what-a-deployment-sets) | Operator, platform sessions | Tools, prompts (composed), site |
 | `prompts/` | What the routines load, see [below](#prompts-and-agents) | Platform sessions, routines under the versioning rule | Both routines, `/about/` |
 | `.claude/` | Agents, hooks, rules, memory, settings, see [below](#claude-code-setup) | Platform sessions, memory by every session | Claude Code |
-| `CLAUDE.md` | The rules every main session starts with. Sub-agents do not load it | Platform sessions | Claude Code |
-| `.opencode/`, `opencode.jsonc` | What OpenCode needs for a fire on the operator's own hardware: the two sub-agent definitions (generated copies), the platform part of its configuration (generated), the tool-name map and a plugin. Claude Code reads none of it, see [local-runner.md](local-runner.md) | `tools/harness_files.py`, platform sessions | OpenCode, gate (drift check) |
+| `AGENTS.md` | The rules every main session starts with, under either harness. Sub-agents do not load it. `CLAUDE.md` is generated: it imports this file and adds the Claude Code sheet | Platform sessions | Both harnesses |
+| `agents/` | The two sub-agent definitions, written for both harnesses. Each harness reads a generated copy | Platform sessions, `compose_prompts.py` (the ORG-PROFILE blocks) | `tools/harness_files.py` |
+| `config/harnesses.yaml` | What differs between the harnesses: the tool behind each capability word, sub-agent frontmatter, model roles, one text per topic, and the names the gate refuses in a prompt | Platform sessions | `tools/harness_files.py` |
+| `.opencode/`, `opencode.jsonc` | What OpenCode needs for a fire on the operator's own hardware: the two sub-agent definitions (generated copies), the platform part of its configuration (generated), its harness sheet (generated) and a plugin. Claude Code reads none of it, see [local-runner.md](local-runner.md) | `tools/harness_files.py`, platform sessions | OpenCode, gate (drift check) |
 | `tools/` | The command line tools and their tests, see [below](#tools) | Platform sessions | Both routines, workflows, operator |
 | `site/` | The static site generator, see [below](#the-site) | Platform sessions | `deploy-site.yml`, gate |
 | `docs/` | Documentation ([index](README.md)), decision records, audit reports, measurements | Platform sessions, the audit (`docs/audits/`) | People, `/about/` (without the audit reports). The routines read `pipeline.md`, the audit also earlier reports |
@@ -307,12 +309,12 @@ diff and in `sources_changed[]` of the run record.
 The routine text and the catalogue of prompts stand in
 [routines.md](routines.md).
 
-Two sub-agents do the reading, both defined under `.claude/agents/`:
+Two sub-agents do the reading, both defined under `agents/`, from which `tools/harness_files.py` writes the copy each harness reads (`.claude/agents/`, `.opencode/agents/`):
 
 | Agent | Job | May write |
 |---|---|---|
-| [`cti-research`](../.claude/agents/cti-research.md) | The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7, the vulnerability stream as S8 and S9, deep reads (DR), and the coverage re-sweeps G1 to G3 of an audit | `work/<run-id>/` only |
-| [`cti-verification`](../.claude/agents/cti-verification.md) | The cold reader. Compares every claim in its scope with the cited page, and reports. The audit's truth passes use it too | Its own verdict files, through `Bash` and `tools/verify_close.py` |
+| [`cti-research`](../agents/cti-research.md) | The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7, the vulnerability stream as S8 and S9, deep reads (DR), and the coverage re-sweeps G1 to G3 of an audit | `work/<run-id>/` only |
+| [`cti-verification`](../agents/cti-verification.md) | The cold reader. Compares every claim in its scope with the cited page, and reports. The audit's truth passes use it too | Its own verdict files, through `Bash` and `tools/verify_close.py` |
 
 Neither touches entries, state or git. The main agent makes every edit.
 
@@ -324,7 +326,7 @@ Neither touches entries, state or git. The main agent makes every edit.
 | `.claude/hooks/setup-memory.sh` | At session start: links Claude Code's memory folder to `.claude/memory/`, so that what a session learns is committed |
 | `.claude/hooks/setup-deps.sh` | At session start: installs the pinned packages of `tools/requirements.txt` (page text extraction, YAML) |
 | `.claude/hooks/precompact.sh` | Before a compaction: tells the summary what to keep and that the prompt section must be read again |
-| `.claude/rules/prompt-editing.md` | The versioning rule. Loads when a session opens a file under `prompts/` or `.claude/agents/` |
+| `.claude/rules/prompt-editing.md` | The versioning rule. Loads when a session opens a file under `prompts/` or `agents/`, or `config/harnesses.yaml` |
 | `.claude/rules/decision-records.md` | When to read or write a decision record. Loads with `prompts/`, `tools/`, `config/`, `site/` and `docs/` |
 | `.claude/memory/` | Lessons and operator orders, one topic per file. `MEMORY.md` is the index every main session loads. Memory that does not reach `main` is lost |
 
@@ -348,13 +350,14 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 |---|---|
 | `prompts/cti-run.md` | Mission and audience, profile and attack surface, `org-policy-watch` |
 | `prompts/verification.md` | `org-certs`, the national CERTs trusted as a single source |
-| `.claude/agents/cti-research.md` | Mission and audience, attack surface, `org-certs`, `org-policy-watch` |
-| `.claude/agents/cti-verification.md` | Organization context |
+| `agents/cti-research.md` | Mission and audience, attack surface, `org-certs`, `org-policy-watch` |
+| `agents/cti-verification.md` | Organization context |
 
-The same command then runs `tools/harness_files.py`, which writes the OpenCode
-copies of the two definitions (`.opencode/agents/`, the same body under
-OpenCode's own header) and `opencode.jsonc`. The gate fails when a copy differs
-from its source.
+The same command then runs `tools/harness_files.py`, which writes what each
+harness reads: `CLAUDE.md`, the two definitions under `.claude/agents/` and
+`.opencode/agents/` (the same body under each harness's own header), the
+OpenCode sheet and `opencode.jsonc`. The gate fails when a copy differs from
+its source.
 
 Nobody edits a block or a copy by hand. The rules around the blocks name no
 organization. The shipped values are the example profile "Swiss Government
@@ -439,7 +442,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `window_review.py` | Facts and lists about the entries of a window: priorities, ratings, techniques | Audit | Nothing, or a file you name |
 | `fire_review.py` | What the verifier loops of a window say about the platform, and the hours from a CVE record to its entry, read from the public CVE API | Audit | Nothing, or a file you name |
 | `recall_check.py` | Which high-rated advisories of NCSC-NL and CERT-EU the store misses | Audit | Nothing |
-| `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/`, the site, `config/`, workflows or `CLAUDE.md`, which merges carry a change of their own, and their diffs. Reads git only | Audit | Nothing |
+| `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/`, the site, `config/`, workflows, `agents/`, `AGENTS.md` or a harness layer, which merges carry a change of their own, and their diffs. Reads git only | Audit | Nothing |
 | `reader_issues.py` | The open GitHub issues of readers, each line marked as untrusted | Audit | Nothing |
 | `legacy_review.py` | The audit's queue of high and critical entries no audit read claim by claim | Audit | `state/legacy_review.json` |
 | `prune_work.py` | Folders under `work/` older than 14 days: lists them, saves what later fires need of them (`--save`), removes them (`--apply`) | Audit | `work/`, and with `--save` five files under `state/` |
@@ -452,7 +455,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 |---|---|---|---|
 | `lookup.py` | One question to the store: CVE, product, actor, technique or words | Analyst, triage agent | Nothing |
 | `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The four composed files, and the OpenCode layer through `harness_files.py` |
-| `harness_files.py` | Generates the OpenCode layer from `.claude/agents/` and checks it for drift | `compose_prompts.py`, platform sessions | `.opencode/agents/`, `opencode.jsonc`, one line of `.opencode/plugins/ctipilot.ts` |
+| `harness_files.py` | Generates what each harness reads (`CLAUDE.md`, `.claude/agents/`, the OpenCode layer) from `config/harnesses.yaml`, `AGENTS.md` and `agents/`, checks it for drift and refuses a harness name in a prompt | `compose_prompts.py`, platform sessions | `.opencode/agents/`, `opencode.jsonc`, one line of `.opencode/plugins/ctipilot.ts` |
 | `gitconf.py` | The one place that says which remote, main branch, branch prefix, commit identity and publish mode hold: `deployment` of the profile, the `CTIPILOT_*` variables win | Every tool that runs git | Library |
 | `ci.py` | The pipeline steps as commands, the same on every host: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git` | Intel, audit (Phase 0), the launcher, a pipeline of any host | The main branch (`merge`, `cve-watch`), the site directory (`site`) |
 | `fire.sh`, `fire.py` | The launcher of a fire on the operator's own hardware: checks the container, prepares the clone, starts Claude Code or OpenCode without a terminal, watches for a stall, and merges afterwards in publish mode `merge` | A timer or a pipeline job | Nothing itself. The session it starts writes the fire |
@@ -519,7 +522,7 @@ container cannot reach, and `jina`, a paid reader, last. `pdf` takes the text
 out of a PDF and says so when there is none. It accepts https only, refuses
 private addresses, checks redirects and caps the size. With `--run` a page is
 kept in the fire's cache, so that composer, gate and verifier read the same
-text. The whole ladder: `.claude/agents/cti-research.md` § Fetch ladder.
+text. The whole ladder: `agents/cti-research.md` § Fetch ladder.
 
 ### How verification is scoped
 

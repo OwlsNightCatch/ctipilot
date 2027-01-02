@@ -2,7 +2,7 @@
 
 Every text that tells an agent what to do: the one-line prompts of the two
 routines, the prompts in [`prompts/`](../prompts/), and the two sub-agent
-definitions in [`.claude/agents/`](../.claude/agents/). How to create the routines
+definitions in [`agents/`](../agents/). How to create the routines
 stands in [operating.md](operating.md#4-set-up-the-routines), what one run does step
 by step in [architecture.md](architecture.md#one-intel-run-step-by-step).
 
@@ -78,8 +78,8 @@ says which model ran. The main agent's model is set in the routine.
 
 | Definition | What it does |
 |---|---|
-| [`cti-research.md`](../.claude/agents/cti-research.md) | Reads one domain and returns findings with their quotes. It checks each candidate against what is covered and marks a development on an old finding as such. It never writes an entry. The names S1 to S9, G1 to G3 and DR are briefs of this one definition ([who reads what](architecture.md#one-intel-run-step-by-step)) |
-| [`cti-verification.md`](../.claude/agents/cti-verification.md) | Reads what a run wrote as a stranger would, claim by claim against the cited pages. It has no tool to edit files and reports findings of the types F1 to F18. Each pass is a new agent, and `tools/claim_ledger.py` writes which claims it answers for. The audit uses it for its truth checks as well |
+| [`cti-research.md`](../agents/cti-research.md) | Reads one domain and returns findings with their quotes. It checks each candidate against what is covered and marks a development on an old finding as such. It never writes an entry. The names S1 to S9, G1 to G3 and DR are briefs of this one definition ([who reads what](architecture.md#one-intel-run-step-by-step)) |
+| [`cti-verification.md`](../agents/cti-verification.md) | Reads what a run wrote as a stranger would, claim by claim against the cited pages. It has no tool to edit files and reports findings of the types F1 to F18. Each pass is a new agent, and `tools/claim_ledger.py` writes which claims it answers for. The audit uses it for its truth checks as well |
 
 Never use `general-purpose` for research or verification. What each definition may do,
 and why the tools of the routine have to match it:

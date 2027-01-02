@@ -474,7 +474,7 @@ def kickoff(c: dict, publish: str) -> str:
     facts = []
     if c["harness"] == "opencode":
         facts.append("The harness is OpenCode. Its tool names and how it waits for sub-agents stand in your "
-                     "instructions (.opencode/instructions/harness.md).")
+                     "harness sheet (.opencode/instructions/harness.md).")
     if c["slots"]:
         n = c["slots"]
         facts.append(f"Spawn at most {n} sub-agent{'s' if n > 1 else ''} at a time, and wait for "
@@ -682,7 +682,7 @@ def link_memory(checkout: Path, config_dir: Path) -> None:
             slot.symlink_to(target)
     except OSError as exc:
         note(f"the memory link under {config_dir} could not be made ({exc.__class__.__name__}): the session reads and "
-             "writes .claude/memory/ directly, as CLAUDE.md says")
+             "writes .claude/memory/ directly, as its harness sheet says")
 
 
 # --------------------------------------------------------------------------- the pipeline's own tools

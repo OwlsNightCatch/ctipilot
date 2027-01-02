@@ -126,7 +126,7 @@ So a change can work for up to a week before anybody else reads it, and the audi
 **A compromised upstream reaches the instance during the pull, not after the commit.** When the pull tool itself changed, the new version runs at once. Then the test suites, the gate and the site build of the new state run. All of it happens with the rights of whoever pulls, on a machine that knows the organization's real values. To read first:
 
 1. Clone upstream into a folder of its own and run nothing there.
-2. Read `git diff <synced_commit> origin/main -- tools site prompts .claude CLAUDE.md`. `synced_commit` stands in `config/instance.yaml`.
+2. Read `git diff <synced_commit> origin/main -- tools site prompts agents config/harnesses.yaml .claude AGENTS.md`. `synced_commit` stands in `config/instance.yaml`.
 3. Pull exactly that state with `pull --ref <commit>`, in an environment without keys.
 
 ## The repository's settings

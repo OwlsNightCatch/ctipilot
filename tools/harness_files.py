@@ -1,34 +1,49 @@
 #!/usr/bin/env python3
-"""The OpenCode layer, generated from the single sources and checked for drift.
+"""The files of each agent harness, generated from the neutral sources and checked for drift.
 
     python3 tools/harness_files.py --check            exit 0 in sync, 1 on drift or a broken rule, 2 on a source it cannot read
     python3 tools/harness_files.py --write            regenerate
-    python3 tools/harness_files.py --websearch-config the JSON a launcher adds to switch web search on
+    python3 tools/harness_files.py --print <path>     print one generated file as it must be, and write nothing
+    python3 tools/harness_files.py --sheet <harness>  print the sheet of one harness (claude-code, opencode)
+    python3 tools/harness_files.py --names            print every harness name in the neutral texts (exit 1 when there is one)
+    python3 tools/harness_files.py --websearch-config the JSON a launcher adds to switch web search on under OpenCode
 
-The prompts and the agent bodies exist once, in prompts/ and .claude/agents/.
-A local run under OpenCode (pinned: 2.6.7, npm `@opencode/cli`) needs the same
-text in another shape, so this tool writes it and the gate fails when a copy
-has moved away from its source:
+The repository is written for two harnesses, Claude Code and OpenCode (pinned:
+2.6.7, npm `@opencode/cli`), and names neither in its prompts (docs/adr/0090).
+The neutral sources exist once:
 
-    .opencode/agents/<name>.md       generated. The body of .claude/agents/<name>.md byte for byte (the
-                                     composed ORG-PROFILE blocks included, so `compose_prompts.py --write`
-                                     runs this after it composed), under OpenCode frontmatter. The
-                                     permissions come from the definition's `tools:` line through TOOL_MAP.
-    opencode.jsonc                   generated. The platform part only: the instruction file, what the
-                                     main agent may use, compaction, and the rule that only the provider
-                                     named `local` may be used. No provider, no model, no address and no
-                                     key: a launcher passes those at start (OPENCODE_CONFIG_CONTENT), and
-                                     without them a run stops instead of reaching a hosted model.
-    .opencode/plugins/ctipilot.ts    written by hand, one generated line: the agents that start without
-                                     CLAUDE.md (`omitClaudeMd: true` in the definition).
-    .opencode/instructions/harness.md  written by hand: the tool-name map and the harness facts. Checked:
-                                     every Claude Code tool the prompts and definitions name has a line.
+    AGENTS.md                the project instructions. OpenCode reads the file as it is.
+    agents/<role>.md         one definition per sub-agent. Its frontmatter names capabilities
+                             (`capabilities: read, fetch, ...`), never a tool of one harness.
+    prompts/                 the master prompts.
+    config/harnesses.yaml    what differs per harness: the tool behind each capability, the
+                             frontmatter of a sub-agent, the models, and one text per topic.
 
-Claude Code reads none of these files. No AGENTS.md may exist at the root: under
-OpenCode it would replace CLAUDE.md.
+From them this tool writes, and the gate fails when a copy has moved away:
 
-`compose_prompts.py --check` and `--write` call `sync()`, so one command keeps
-both layers. Stdlib only, as compose_prompts.py is.
+    CLAUDE.md                          a note, the line `@AGENTS.md` (Claude Code's import of that file),
+                                       then the Claude Code sheet.
+    .claude/agents/<role>.md           the definition with Claude Code's frontmatter (`tools:`, `model`,
+                                       ...), its body, then the Claude Code sheet: a sub-agent there
+                                       starts without CLAUDE.md.
+    .opencode/agents/<role>.md         the definition's body byte for byte under OpenCode frontmatter.
+                                       The permissions come from its `capabilities:` line.
+    .opencode/instructions/harness.md  the OpenCode sheet. opencode.jsonc names it under `instructions`,
+                                       so the main agent and the sub-agents read it.
+    opencode.jsonc                     the platform part only: the instruction file, what the main agent
+                                       may use, compaction, and the rule that only the provider named
+                                       `local` may be used. No provider, no model, no address and no
+                                       key: a launcher passes those at start (OPENCODE_CONFIG_CONTENT),
+                                       and without them a run stops instead of reaching a hosted model.
+    .opencode/plugins/ctipilot.ts      written by hand, one generated line: the sub-agents that start
+                                       without AGENTS.md.
+
+The two sheets have the same headings, because every harness must define every
+capability, every model role and every topic.
+
+`compose_prompts.py --check` and `--write` call `sync()` after they composed
+the ORG-PROFILE blocks into agents/, so one command keeps everything. Stdlib
+only, as compose_prompts.py is, whose YAML reader this tool uses.
 """
 from __future__ import annotations
 
@@ -37,38 +52,41 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compose_prompts  # noqa: E402  (its YAML subset reader. It imports this module only inside its main())
 
 ROOT = Path(__file__).resolve().parent.parent
 OPENCODE_VERSION = "2.6.7"  # what the frontmatter, the rules and the plugin were tested with
 
-SOURCE_DIR = ".claude/agents"
+HARNESS_CONFIG = "config/harnesses.yaml"
+PROJECT_FILE = "AGENTS.md"       # the one project instruction file
+SOURCE_DIR = "agents"            # the neutral sub-agent definitions
+CLAUDE, OPENCODE = "claude-code", "opencode"
+CLAUDE_FILE = "CLAUDE.md"
+IMPORT_LINE = "@" + PROJECT_FILE  # Claude Code reads AGENTS.md through this line and through nothing else
+CLAUDE_AGENT_DIR = ".claude/agents"
 AGENT_DIR = ".opencode/agents"
 CONFIG = "opencode.jsonc"
 INSTRUCTIONS = ".opencode/instructions/harness.md"
 PLUGIN = ".opencode/plugins/ctipilot.ts"
 WRITE_CMD = "python3 tools/harness_files.py --write"
+GENERATED_MARK = "GENERATED by tools/harness_files.py"
+# OpenCode starts each instruction file in a system prompt with this line, and the plugin splits on it.
+SPLIT_MARK = re.compile(r"^Instructions from: ", re.M)
 
-# --------------------------------------------------------------------------- the one mapping table
+# What a definition's frontmatter may hold. Everything of one harness comes from the configuration.
+SOURCE_KEYS = ("name", "description", "capabilities")
+# An intel provider of the profile on a `capabilities:` line, as tools/compose_prompts.py writes it.
+PROVIDER_PREFIX = "provider:"
+PROVIDER_ENTRY_RE = re.compile(r"^provider:([A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*)$")
+
+# --------------------------------------------------------------------------- the OpenCode ceiling
 #
-# Claude Code tool name -> OpenCode permission action. The generated rules of
-# both sub-agents, the main agent's rules in opencode.jsonc, the launcher's web
-# search rules and the tests all read this table. A name it does not hold stops
-# the generation.
-TOOL_MAP = {
-    "Read": "read",
-    "Grep": "grep",
-    "Glob": "glob",
-    "Bash": "shell",
-    "WebFetch": "webfetch",
-    "WebSearch": "websearch",
-    "Write": "edit",      # OpenCode's `edit` action covers its edit, write and patch tools
-    "Edit": "edit",
-    "Agent": "subagent",
-}
-# What the composer writes into a `tools:` line while the profile names an intel provider (`intel_providers`,
-# tools/compose_prompts.py): every tool of one MCP server. Under OpenCode no MCP server is configured and the
-# generated configuration refuses one, so such a name gives no rule and the tool stays denied with everything else.
-PROVIDER_GRANT_RE = re.compile(r"^mcp__[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*__\*$")
+# The capability -> tool table stands in config/harnesses.yaml. What follows is how OpenCode's permission
+# rules are built from it.
+#
 # Named by the role, not offered: a local run has no search provider, and a call without one ends the run with
 # exit 1 (probe 7). `python3 tools/fetch_source.py search` is the search path. A launcher that configured a
 # provider adds the rules of `websearch_config()`.
@@ -76,9 +94,10 @@ OFF_BY_DEFAULT = {"websearch"}
 # What a sub-agent may reach of an action it has (docs/operating.md § Sub-agent capability ceiling).
 # No entry means every resource. `*` also matches `/`, so `work/*` covers every depth.
 SUBAGENT_SCOPE = {"edit": "work/*"}
-SUBAGENT_NEVER = {"subagent"}  # a sub-agent never spawns
+SUBAGENT_NEVER = {"spawn", "continue"}  # a sub-agent never spawns, in either harness
 # The main agent composes, commits and publishes: the full set, as under Claude Code.
-MAIN_TOOLS = ("Read", "Grep", "Glob", "Bash", "Write", "Edit", "WebFetch", "WebSearch", "Agent")
+MAIN_CAPABILITIES = ("read", "grep", "glob", "shell", "write", "edit", "fetch", "search", "spawn")
+SPAWN_ACTION = "subagent"  # its resource is the name of a sub-agent
 # Needed beside the tools: without it the first rule (deny everything) also refuses the temp directory and
 # every other path outside the checkout that a tool or a shell command touches (probe 6).
 ALWAYS = ("external_directory",)
@@ -95,22 +114,6 @@ GIT_OPTION_FORM = "git -* {verb} *"
 # The pipeline's own tools that push or merge. Only the main agent and the launcher run them.
 PUSH_TOOLS = ("python3 tools/publish_run.py *", "python3 tools/ci.py *")
 
-# The tools of Claude Code 2.1.358 (https://code.claude.com/docs/en/tools-reference, read 2026-12-31), and
-# three older names. `used_tools` looks for these names in the prompts and definitions. Left out: PowerShell,
-# which in this repository's texts is the Windows shell an attacker uses, never a tool of the agent.
-CLAUDE_CODE_TOOLS = frozenset("""
-Agent Artifact AskUserQuestion Bash CodeHost CronCreate CronDelete CronList Edit EndConversation EnterPlanMode
-EnterWorktree ExitPlanMode ExitWorktree Glob Grep ListAgents ListConnectors ListMcpResourcesTool ListPlugins
-ListSkills LSP McpEvents Monitor NotebookEdit PushNotification Read ReadMcpResourceTool
-ReadNotifications RemoteTrigger REPL ReportFindings ScheduleWakeup SearchMcpRegistry SearchPlugins SearchSkills
-SendFeedback SendMessage SendUserFile ShareOnboardingGuide Skill SubagentHandback SuggestConnectors
-SuggestPluginInstall SuggestSkills Task TaskCreate TaskGet TaskList TaskOutput TaskStop TaskUpdate TodoWrite
-ToolSearch WaitForMcpServers WebFetch WebSearch Workflow Write MultiEdit BashOutput KillShell
-""".split())
-# Where a tool name counts. prompts/CHANGELOG.md is history: it names tools no agent is told to use.
-TOOL_NAME_SOURCES = ("prompts/*.md", f"{SOURCE_DIR}/*.md")
-TOOL_NAME_SKIP = {"prompts/CHANGELOG.md"}
-
 # The provider id a launcher gives its inference server. Every other provider is refused by policy, so a bare
 # `opencode run` in this repository finds no model and ends with exit 1. Without the policy OpenCode 2.6.7 falls
 # back to a hosted model and would send the fire's prompt there (follow-up probe F). `policies` with
@@ -126,11 +129,184 @@ DEPLOYMENT_KEY = re.compile(r"provider|model|base_?url|api_?key|token|secret|pas
 # ahead of time with requests of their own: off, because a local server often has one slot.
 COMPACTION = {"auto": True, "background": False, "buffer": "25%"}
 
-PLUGIN_LINE = re.compile(r"^const OMIT_CLAUDE_MD = new Set<string>\(\[[^\]\n]*\]\)$", re.M)
+PLUGIN_LINE = re.compile(r"^const WITHOUT_PROJECT_FILE = new Set<string>\(\[[^\]\n]*\]\)$", re.M)
 
 
 class HarnessError(Exception):
-    """A source this tool cannot turn into the OpenCode layer."""
+    """A source this tool cannot turn into the files of a harness."""
+
+
+# --------------------------------------------------------------------------- the configuration
+
+def _mapping(node: Any, where: str, bad: list[str]) -> dict:
+    if isinstance(node, dict):
+        return node
+    bad.append(f"{where}: must be a mapping")
+    return {}
+
+
+def _records(node: Any, where: str, key: str, bad: list[str]) -> dict[str, dict]:
+    """A list of mappings as {value of `key`: mapping}, each value once."""
+    out: dict[str, dict] = {}
+    if node in (None, "", []):
+        return out
+    if not isinstance(node, list) or not all(isinstance(x, dict) for x in node):
+        bad.append(f"{where}: must be a list of records with `{key}`")
+        return out
+    for rec in node:
+        name = rec.get(key)
+        if not isinstance(name, str) or not name:
+            bad.append(f"{where}: a record has no `{key}`")
+        elif name in out:
+            bad.append(f"{where}: `{name}` stands twice")
+        else:
+            out[name] = rec
+    return out
+
+
+def _text(rec: dict, key: str, where: str, bad: list[str], need: bool = False) -> str:
+    val = rec.get(key, "")
+    if not isinstance(val, str):
+        bad.append(f"{where}: `{key}` must be text")
+        return ""
+    if need and not val.strip():
+        bad.append(f"{where}: `{key}` is empty")
+    return val
+
+
+def validate_config(doc: Any) -> dict:
+    """The configuration in the shape the generator reads, or a HarnessError that names everything wrong.
+    A harness that lacks a capability, a model role or a topic is refused: the sheets must have the same
+    headings, and a prompt must be able to rely on every word."""
+    bad: list[str] = []
+    src = HARNESS_CONFIG
+    doc = _mapping(doc, src, bad)
+    sheet = _mapping(doc.get("sheet"), f"{src}: sheet", bad)
+    for key in ("title", "intro", "tools_heading", "models_heading"):
+        _text(sheet, key, f"{src}: sheet", bad, need=True)
+    caps = _records(doc.get("capabilities"), f"{src}: capabilities", "id", bad)
+    roles = _records(doc.get("model_roles"), f"{src}: model_roles", "id", bad)
+    topics = _records(doc.get("topics"), f"{src}: topics", "id", bad)
+    for name, group, word in (("capabilities", caps, "words"), ("model_roles", roles, "words"), ("topics", topics, "heading")):
+        if not group:
+            bad.append(f"{src}: `{name}` names nothing")
+        for key, rec in group.items():
+            _text(rec, word, f"{src}: {name} `{key}`", bad, need=True)
+    harnesses: dict[str, dict] = {}
+    raw = _records(doc.get("harnesses"), f"{src}: harnesses", "id", bad)
+    for hid in (CLAUDE, OPENCODE):
+        if hid not in raw:
+            bad.append(f"{src}: no harness `{hid}`. The generator writes the files of both")
+    for hid, rec in raw.items():
+        at = f"{src}: harness `{hid}`"
+        if hid not in (CLAUDE, OPENCODE):
+            bad.append(f"{at}: the generator knows no such harness (it writes {CLAUDE} and {OPENCODE})")
+            continue
+        h: dict[str, Any] = {"id": hid, "name": _text(rec, "name", at, bad, need=True)}
+        tools = _records(rec.get("tools"), f"{at}: tools", "capability", bad)
+        for cap in caps:
+            if cap not in tools:
+                bad.append(f"{at}: it defines no capability `{cap}`. Every harness says what each capability is, "
+                           "with a tool or with a note that says what stands in for one")
+        for cap, t in tools.items():
+            if cap not in caps:
+                bad.append(f"{at}: `{cap}` is no capability of `capabilities`")
+            extra = set(t) - {"capability", "tool", "note", "permission"}
+            if extra:
+                bad.append(f"{at}: capability `{cap}` has an unknown key {sorted(extra)}")
+            tool, note = _text(t, "tool", f"{at}: capability `{cap}`", bad), _text(t, "note", f"{at}: capability `{cap}`", bad)
+            if not tool.strip() and not note.strip():
+                bad.append(f"{at}: capability `{cap}` has no tool and no note. Say what the agent uses there")
+            if not re.fullmatch(r"[A-Za-z_]*", tool):
+                bad.append(f"{at}: capability `{cap}`: the tool `{tool}` is no plain tool name")
+        h["tools"] = {cap: {"tool": t.get("tool", "") or "", "note": (t.get("note", "") or "").strip("\n"),
+                            "permission": t.get("permission", "") or ""} for cap, t in tools.items() if cap in caps}
+        models = _records(rec.get("models"), f"{at}: models", "role", bad)
+        for role in roles:
+            if role not in models:
+                bad.append(f"{at}: it defines no model role `{role}`")
+            elif not (_text(models[role], "model", f"{at}: model role `{role}`", bad).strip()
+                      or _text(models[role], "note", f"{at}: model role `{role}`", bad).strip()):
+                bad.append(f"{at}: model role `{role}` has no model and no note")
+        bad += [f"{at}: `{m}` is no model role of `model_roles`" for m in models if m not in roles]
+        h["models"] = {r: {"model": m.get("model", "") or "", "note": m.get("note", "") or ""} for r, m in models.items() if r in roles}
+        texts = _mapping(rec.get("topics"), f"{at}: topics", bad)
+        for topic in topics:
+            if not isinstance(texts.get(topic), str) or not texts[topic].strip():
+                bad.append(f"{at}: it has no text for the topic `{topic}`. Every harness says something about each topic, "
+                           "if only that there is nothing of the kind")
+        bad += [f"{at}: `{t}` is no topic of `topics`" for t in texts if t not in topics]
+        h["topics"] = {t: texts[t].strip("\n") for t in topics if isinstance(texts.get(t), str)}
+        sub = _mapping(rec.get("subagent"), f"{at}: subagent", bad)
+        front = sub.get("frontmatter") or {}
+        if not isinstance(front, dict) or not all(isinstance(v, str) and v and "\n" not in v for v in front.values()):
+            bad.append(f"{at}: subagent.frontmatter must be a mapping of one-line values")
+            front = {}
+        per_role = _records(sub.get("roles"), f"{at}: subagent.roles", "role", bad)
+        grant = _text(sub, "provider_grant", f"{at}: subagent", bad)
+        if grant and "{server}" not in grant:
+            bad.append(f"{at}: subagent.provider_grant must hold `{{server}}`, or be empty for no grant")
+        h["subagent"] = {"frontmatter": dict(front), "provider_grant": grant,
+                         "roles": {r: {k: v for k, v in rec_.items() if k != "role"} for r, rec_ in per_role.items()}}
+        for r, keys in h["subagent"]["roles"].items():
+            if not all(isinstance(v, str) and v and "\n" not in v for v in keys.values()):
+                bad.append(f"{at}: subagent.roles `{r}` must hold one-line values")
+            clash = sorted(set(keys) & (set(front) | {"name", "description", "tools", "permissions"}))
+            if clash:
+                bad.append(f"{at}: subagent.roles `{r}` sets {clash} again")
+        pinned, role_model = front.get("model"), h["models"].get("subagent", {}).get("model")
+        if pinned and role_model and pinned != role_model:
+            bad.append(f"{at}: subagent.frontmatter pins the model `{pinned}` and the model role `subagent` says `{role_model}`")
+        for where, text in [(f"topic `{t}`", v) for t, v in h["topics"].items()] + \
+                           [(f"capability `{c}`", v["note"]) for c, v in h["tools"].items()]:
+            if SPLIT_MARK.search(text):
+                bad.append(f"{at}: {where} has a line that starts with \"Instructions from: \", the mark the plugin splits on")
+        harnesses[hid] = h
+    neutral = _mapping(doc.get("neutrality"), f"{src}: neutrality", bad)
+    enforce = neutral.get("enforce", "false")
+    if enforce not in ("true", "false"):
+        bad.append(f"{src}: neutrality.enforce must be \"true\" or \"false\"")
+    files = neutral.get("files") or []
+    if not isinstance(files, list) or not files or not all(isinstance(f, str) and f for f in files):
+        bad.append(f"{src}: neutrality.files must list the texts the check reads")
+        files = []
+    names, allow = [], []
+    for key, rec in _records(neutral.get("names"), f"{src}: neutrality.names", "id", bad).items():
+        _text(rec, "what", f"{src}: neutrality.names `{key}`", bad, need=True)
+        try:
+            names.append({"id": key, "what": rec.get("what", ""), "re": re.compile(_text(rec, "pattern", f"{src}: neutrality.names `{key}`", bad, need=True))})
+        except re.error as exc:
+            bad.append(f"{src}: neutrality.names `{key}`: the pattern does not compile ({exc})")
+    for key, rec in _records(neutral.get("allow"), f"{src}: neutrality.allow", "pattern", bad).items():
+        _text(rec, "why", f"{src}: neutrality.allow `{key}`", bad, need=True)  # an exception without a reason is refused
+        try:
+            allow.append({"why": rec.get("why", ""), "re": re.compile(key)})
+        except re.error as exc:
+            bad.append(f"{src}: neutrality.allow `{key}`: the pattern does not compile ({exc})")
+    skip = _records(neutral.get("skip"), f"{src}: neutrality.skip", "path", bad)
+    for key, rec in skip.items():
+        _text(rec, "why", f"{src}: neutrality.skip `{key}`", bad, need=True)
+    if not names:
+        bad.append(f"{src}: neutrality.names lists no name")
+    if bad:
+        raise HarnessError("\n  ".join([f"{src} does not hold ({len(bad)}):"] + bad))
+    return {"sheet": {k: sheet[k] for k in ("title", "intro", "tools_heading", "models_heading")},
+            "capabilities": [{"id": k, "words": v["words"]} for k, v in caps.items()],
+            "model_roles": [{"id": k, "words": v["words"]} for k, v in roles.items()],
+            "topics": [{"id": k, "heading": v["heading"]} for k, v in topics.items()],
+            "harnesses": harnesses,
+            "neutrality": {"enforce": enforce == "true", "files": list(files), "skip": sorted(skip), "names": names, "allow": allow}}
+
+
+def load_config(root: Path = ROOT) -> dict:
+    path = root / HARNESS_CONFIG
+    if not path.is_file():
+        raise HarnessError(f"{HARNESS_CONFIG}: missing. It says what each capability is in each harness")
+    try:
+        doc = compose_prompts.parse_yaml_subset(path.read_text(encoding="utf-8"), source=HARNESS_CONFIG)
+    except compose_prompts.ProfileError as exc:
+        raise HarnessError(str(exc)) from None
+    return validate_config(doc)
 
 
 # --------------------------------------------------------------------------- reading a definition
@@ -169,46 +345,149 @@ def _scalar(raw: str, source: str, key: str) -> str:
     return raw
 
 
-def role_tools(front: dict[str, str], source: str) -> list[str]:
-    """The names of the `tools:` line, each one known to TOOL_MAP. A provider's grant (`mcp__<server>__*`) is
-    read and left out: it names no tool that exists under OpenCode."""
-    raw = _scalar(front.get("tools", ""), source, "tools")
-    names = [t.strip() for t in raw.split(",") if t.strip() and not PROVIDER_GRANT_RE.match(t.strip())]
-    if not names:
-        raise HarnessError(f"{source}: no `tools:` line. A definition without one gets every tool under Claude "
-                           "Code, and this tool derives no ceiling from that")
-    unknown = [t for t in names if t not in TOOL_MAP]
+def read_role(text: str, source: str, cfg: dict) -> dict:
+    """One neutral definition: its name, its description line as written, its capabilities in their order,
+    the servers of the intel providers composed onto the line, and its body."""
+    front, body = split_definition(text, source)
+    unknown = [k for k in front if k not in SOURCE_KEYS]
     if unknown:
-        raise HarnessError(f"{source}: `tools:` names {', '.join(unknown)}, which TOOL_MAP in tools/harness_files.py "
-                           "does not know. Say there what the role gets under OpenCode")
-    return names
+        raise HarnessError(f"{source}: the frontmatter key {', '.join(unknown)} is none of {', '.join(SOURCE_KEYS)}. "
+                           f"What one harness needs (a model, a color, a tool name) stands in {HARNESS_CONFIG}")
+    role = Path(source).stem
+    if front.get("name", role) != role:
+        raise HarnessError(f"{source}: `name: {front['name']}` differs from the file name. Both harnesses know the role by it")
+    if not _scalar(front.get("description", ""), source, "description"):
+        raise HarnessError(f"{source}: no `description:`. A harness shows it to the agent that chooses a sub-agent")
+    entries = [t.strip() for t in _scalar(front.get("capabilities", ""), source, "capabilities").split(",") if t.strip()]
+    servers = [m[1] for t in entries if (m := PROVIDER_ENTRY_RE.match(t))]
+    caps = [t for t in entries if not PROVIDER_ENTRY_RE.match(t)]
+    if not caps:
+        raise HarnessError(f"{source}: no `capabilities:` line. A definition without one would get every tool, "
+                           "and this tool derives no ceiling from that")
+    known = [c["id"] for c in cfg["capabilities"]]
+    bad = [t for t in caps if t not in known]
+    if bad:
+        raise HarnessError(f"{source}: `capabilities:` names {', '.join(bad)}, which {HARNESS_CONFIG} does not know "
+                           f"({', '.join(known)}). A tool name of one harness never stands here")
+    never = [c for c in caps if c in SUBAGENT_NEVER]
+    if never:
+        raise HarnessError(f"{source}: `capabilities:` names {', '.join(never)}. A sub-agent never spawns "
+                           "(docs/operating.md § Sub-agent capability ceiling)")
+    return {"role": role, "description": front["description"], "capabilities": caps, "servers": servers, "body": body}
 
 
 def sources(root: Path = ROOT) -> list[Path]:
     return sorted((root / SOURCE_DIR).glob("*.md"))
 
 
-# --------------------------------------------------------------------------- rules
+def read_roles(root: Path, cfg: dict) -> list[dict]:
+    out = [read_role(src.read_bytes().decode("utf-8"), f"{SOURCE_DIR}/{src.name}", cfg) for src in sources(root)]
+    if not out:
+        raise HarnessError(f"{SOURCE_DIR}/ holds no definition")
+    return out
+
+
+# --------------------------------------------------------------------------- the sheet
+
+def render_sheet(cfg: dict, harness: str) -> str:
+    """What is particular to one harness, under the same headings for every harness."""
+    h, words = cfg["harnesses"][harness], cfg["sheet"]
+    out = ["# " + words["title"].replace("{name}", h["name"]), "", words["intro"].replace("{name}", h["name"]), "",
+           "## " + words["tools_heading"], ""]
+    for cap in cfg["capabilities"]:
+        rec = h["tools"][cap["id"]]
+        first, *rest = rec["note"].split("\n") if rec["note"] else [""]
+        line = f"- {cap['words']} → "
+        if rec["tool"]:
+            line += f"`{rec['tool']}`." + (f" {first}" if first else "")
+        else:
+            line += first
+        out.append(line)
+        out += [f"  {ln}" if ln else "" for ln in rest]
+    out += ["", "## " + words["models_heading"], ""]
+    for role in cfg["model_roles"]:
+        rec = h["models"][role["id"]]
+        out.append(f"- {role['words']} → " + " ".join(x for x in (f"`{rec['model']}`." if rec["model"] else "", rec["note"]) if x))
+    for topic in cfg["topics"]:
+        out += ["", "## " + topic["heading"], "", h["topics"][topic["id"]]]
+    return "\n".join(out) + "\n"
+
+
+def render_claude_md(cfg: dict) -> str:
+    """CLAUDE.md. Claude Code reads AGENTS.md only through the import line, so the check insists on it."""
+    return (f"<!-- {GENERATED_MARK} from {HARNESS_CONFIG}. Do not edit: {WRITE_CMD}\n"
+            f"     The rules of this repository stand in {PROJECT_FILE}, which the next line imports. Below it stands what\n"
+            f"     is particular to {cfg['harnesses'][CLAUDE]['name']}. -->\n\n{IMPORT_LINE}\n\n" + render_sheet(cfg, CLAUDE))
+
+
+def has_import(text: str) -> bool:
+    return IMPORT_LINE in text.splitlines()
+
+
+# --------------------------------------------------------------------------- the Claude Code definitions
+
+def claude_frontmatter(role: dict, cfg: dict) -> dict[str, str]:
+    """The keys of one generated definition, in the order Claude Code gets them."""
+    h = cfg["harnesses"][CLAUDE]
+    source = f"{SOURCE_DIR}/{role['role']}.md"
+    tools = []
+    for cap in role["capabilities"]:
+        tool = h["tools"][cap]["tool"]
+        if not tool:
+            raise HarnessError(f"{source}: `capabilities:` names {cap}, which is no tool under {h['name']} ({HARNESS_CONFIG})")
+        tools.append(tool)
+    grant = h["subagent"]["provider_grant"]
+    tools += [grant.replace("{server}", s) for s in role["servers"]] if grant else []
+    return {"name": role["role"], "description": role["description"], "tools": ", ".join(tools),
+            **h["subagent"]["frontmatter"], **h["subagent"]["roles"].get(role["role"], {})}
+
+
+def claude_sheet_mark(role: str) -> str:
+    return (f"<!-- {GENERATED_MARK} from {SOURCE_DIR}/{role}.md and {HARNESS_CONFIG}. Do not edit this file: change "
+            f"the source, then run {WRITE_CMD} -->")
+
+
+def render_claude_agent(role: dict, cfg: dict) -> str:
+    front = "".join(f"{k}: {v}\n" for k, v in claude_frontmatter(role, cfg).items())
+    body = role["body"] if role["body"].endswith("\n") else role["body"] + "\n"
+    return f"---\n{front}---\n{body}\n{claude_sheet_mark(role['role'])}\n\n" + render_sheet(cfg, CLAUDE)
+
+
+def omit_ids(root: Path = ROOT, cfg: dict | None = None) -> list[str]:
+    """The sub-agents that start without the project instruction file. Claude Code's frontmatter says it
+    (`omitClaudeMd: true`), and the OpenCode plugin does the same for the same roles."""
+    cfg = cfg or load_config(root)
+    return [r["role"] for r in read_roles(root, cfg) if claude_frontmatter(r, cfg).get("omitClaudeMd", "").lower() == "true"]
+
+
+# --------------------------------------------------------------------------- OpenCode's rules
 
 Rule = tuple[str, str, str]  # action, resource, effect
 
 
-def subagent_rules(tools: list[str], source: str = "") -> list[Rule]:
+def actions(capabilities: list[str] | tuple[str, ...], cfg: dict) -> list[str]:
+    """The permission actions behind capabilities, each once, in their order. A capability without a tool
+    under OpenCode gives none."""
+    tools = cfg["harnesses"][OPENCODE]["tools"]
+    out: list[str] = []
+    for cap in capabilities:
+        action = tools[cap]["permission"] or tools[cap]["tool"]
+        if action and action not in out:
+            out.append(action)
+    return out
+
+
+def subagent_rules(capabilities: list[str], cfg: dict, source: str = "") -> list[Rule]:
     """The allow-list of one role. Everything is denied first, so `subagent`, `question`, `skill` and Code Mode
     are not offered at all, and a tool whose action stays denied leaves the tool list."""
-    rules: list[Rule] = [("*", "*", "deny")]
-    seen: set[str] = set()
-    for tool in tools:
-        action = TOOL_MAP[tool]
-        if action in SUBAGENT_NEVER:
-            raise HarnessError(f"{source}: `tools:` names {tool}. A sub-agent never spawns "
-                               "(docs/operating.md § Sub-agent capability ceiling)")
-        if action in seen or action in OFF_BY_DEFAULT:
-            continue
-        seen.add(action)
-        rules.append((action, SUBAGENT_SCOPE.get(action, "*"), "allow"))
+    never = [c for c in capabilities if c in SUBAGENT_NEVER]
+    if never:
+        raise HarnessError(f"{source}: `capabilities:` names {', '.join(never)}. A sub-agent never spawns "
+                           "(docs/operating.md § Sub-agent capability ceiling)")
+    have = [a for a in actions(capabilities, cfg) if a not in OFF_BY_DEFAULT]
+    rules: list[Rule] = [("*", "*", "deny")] + [(a, SUBAGENT_SCOPE.get(a, "*"), "allow") for a in have]
     rules += [(a, "*", "allow") for a in ALWAYS]
-    if "shell" in seen:
+    if "shell" in have:
         rules += shell_denies()
     return rules
 
@@ -219,16 +498,13 @@ def shell_denies() -> list[Rule]:
     return out + [("shell", cmd, "deny") for cmd in PUSH_TOOLS]
 
 
-def main_rules(agent_ids: list[str]) -> list[Rule]:
+def main_rules(agent_ids: list[str], cfg: dict) -> list[Rule]:
     """The global rules. They stand before every agent's own, so a sub-agent's list starts from its own deny."""
     rules: list[Rule] = [("*", "*", "deny")]
-    seen: set[str] = set()
-    for tool in MAIN_TOOLS:
-        action = TOOL_MAP[tool]
-        if action in seen or action in OFF_BY_DEFAULT:
+    for action in actions(MAIN_CAPABILITIES, cfg):
+        if action in OFF_BY_DEFAULT:
             continue
-        seen.add(action)
-        if action == "subagent":  # only the two named sub-agents, never `general` or `explore`
+        if action == SPAWN_ACTION:  # only the named sub-agents, never `general` or `explore`
             rules += [(action, a, "allow") for a in agent_ids]
         else:
             rules.append((action, "*", "allow"))
@@ -258,44 +534,38 @@ def effect(rules: list[Rule], action: str, resource: str) -> str:
 
 def websearch_config(root: Path = ROOT) -> dict:
     """What a launcher merges into OPENCODE_CONFIG_CONTENT, beside its `websearch` provider, to offer the
-    `websearch` tool: to the main agent, and to each sub-agent whose definition names WebSearch. Rules of
-    that document stand after the generated ones (tested with 2.6.7), so they win."""
-    allow = [{"action": "websearch", "resource": "*", "effect": "allow"}]
-    agents = {}
-    for src in sources(root):
-        rel = f"{SOURCE_DIR}/{src.name}"
-        front, _ = split_definition(src.read_bytes().decode("utf-8"), rel)
-        if "WebSearch" in role_tools(front, rel):
-            agents[src.stem] = {"permissions": allow}
-    out: dict = {"agents": agents}
-    if "WebSearch" in MAIN_TOOLS:
+    `websearch` tool: to the main agent, and to each sub-agent whose definition names the capability `search`.
+    Rules of that document stand after the generated ones (tested with 2.6.7), so they win."""
+    cfg = load_config(root)
+    action = (actions(["search"], cfg) or ["websearch"])[0]
+    allow = [{"action": action, "resource": "*", "effect": "allow"}]
+    out: dict = {"agents": {r["role"]: {"permissions": allow} for r in read_roles(root, cfg) if "search" in r["capabilities"]}}
+    if "search" in MAIN_CAPABILITIES:
         out["permissions"] = allow
     return out
 
 
-# --------------------------------------------------------------------------- rendering
+# --------------------------------------------------------------------------- the OpenCode files
 
 def _yaml(value: str) -> str:
     """A YAML double-quoted scalar: JSON's escapes are a subset of YAML's."""
     return json.dumps(value, ensure_ascii=False)
 
 
-def render_agent(text: str, source: str) -> str:
-    front, body = split_definition(text, source)
-    tools = role_tools(front, source)
-    desc = _scalar(front.get("description", ""), source, "description")
-    if not desc:
-        raise HarnessError(f"{source}: no `description:`. OpenCode shows it to the agent that chooses a sub-agent")
-    off = [t for t in tools if TOOL_MAP[t] in OFF_BY_DEFAULT]
+def render_opencode_agent(role: dict, cfg: dict) -> str:
+    source = f"{SOURCE_DIR}/{role['role']}.md"
+    caps = role["capabilities"]
+    tools = cfg["harnesses"][OPENCODE]["tools"]
+    off = [c for c in caps if (tools[c]["permission"] or tools[c]["tool"]) in OFF_BY_DEFAULT]
     lines = ["---",
-             f"# GENERATED by tools/harness_files.py from {source}. Do not edit.",
-             "# Body: that file's body, byte for byte. Permissions: its `tools:` line",
-             f"# ({', '.join(tools)}) through TOOL_MAP of the tool. To change either, edit the",
+             f"# {GENERATED_MARK} from {source}. Do not edit.",
+             "# Body: that file's body, byte for byte. Permissions: its `capabilities:` line",
+             f"# ({', '.join(caps)}) through {HARNESS_CONFIG}. To change either, edit the",
              f"# source and run: {WRITE_CMD}",
-             f"description: {_yaml(desc)}",
-             "mode: subagent",
-             "permissions:"]
-    rules = subagent_rules(tools, source)
+             f"description: {_yaml(_scalar(role['description'], source, 'description'))}"]
+    lines += [f"{k}: {v}" for k, v in cfg["harnesses"][OPENCODE]["subagent"]["frontmatter"].items()]
+    lines.append("permissions:")
+    rules = subagent_rules(caps, cfg, source)
     first_deny = next((n for n, rule in enumerate(rules) if n and rule[2] == "deny"), None)
     for n, (action, resource, eff) in enumerate(rules):
         if n == 1:
@@ -306,27 +576,31 @@ def render_agent(text: str, source: str) -> str:
         if n == first_deny:
             lines.append("  # No git command that writes, and no publishing tool. After `shell * allow`, so these win.")
         lines += [f"  - action: {_yaml(action)}", f"    resource: {_yaml(resource)}", f"    effect: {eff}"]
-    return "\n".join(lines) + "\n---\n" + body
+    return "\n".join(lines) + "\n---\n" + role["body"]
 
 
-def config_doc(agent_ids: list[str]) -> dict:
+def config_doc(agent_ids: list[str], cfg: dict) -> dict:
     return {"$schema": "https://opencode.ai/config.json",
             "instructions": [INSTRUCTIONS],
-            "permissions": [{"action": a, "resource": r, "effect": e} for a, r, e in main_rules(agent_ids)],
+            "permissions": [{"action": a, "resource": r, "effect": e} for a, r, e in main_rules(agent_ids, cfg)],
             "policies": [dict(p) for p in POLICIES],
             "compaction": dict(COMPACTION)}
 
 
-def render_config(agent_ids: list[str]) -> str:
-    head = [f"// GENERATED by tools/harness_files.py. Do not edit: {WRITE_CMD}",
+def render_config(agent_ids: list[str], cfg: dict) -> str:
+    head = [f"// {GENERATED_MARK}. Do not edit: {WRITE_CMD}",
             f"// The platform part of the OpenCode configuration (tested with OpenCode {OPENCODE_VERSION}). Claude Code never reads it.",
-            "// `instructions`: the tool-name map and the harness facts, for the main agent and the sub-agents.",
+            "// `instructions`: the harness sheet (tool names and harness facts), for the main agent and the sub-agents.",
             "// `permissions`: what the main agent may use. The sub-agents' own lists are in .opencode/agents/.",
             f"// `policies`: only the provider `{LOCAL_PROVIDER}` may be used, and this file defines none. So a run without a",
             "// launcher's configuration finds no model and stops. It never falls back to a hosted one.",
             "// Provider, model, context limits, timeouts and web search are values of one deployment. A launcher",
             "// passes them at start in OPENCODE_CONFIG_CONTENT, which is read after this file. Never write them here."]
-    return "\n".join(head) + "\n" + json.dumps(config_doc(agent_ids), indent=2) + "\n"
+    return "\n".join(head) + "\n" + json.dumps(config_doc(agent_ids, cfg), indent=2) + "\n"
+
+
+def render_opencode_sheet(cfg: dict) -> str:
+    return (f"<!-- {GENERATED_MARK} from {HARNESS_CONFIG}. Do not edit: {WRITE_CMD} -->\n\n" + render_sheet(cfg, OPENCODE))
 
 
 def load_jsonc(text: str) -> dict:
@@ -359,113 +633,130 @@ def config_problems(doc: object) -> list[str]:
     return out
 
 
-def omit_ids(root: Path = ROOT) -> list[str]:
-    """The agents whose definition says `omitClaudeMd: true`."""
-    out = []
-    for src in sources(root):
-        front, _ = split_definition(src.read_bytes().decode("utf-8"), f"{SOURCE_DIR}/{src.name}")
-        if front.get("omitClaudeMd", "").lower() == "true":
-            out.append(src.stem)
-    return out
-
-
 def plugin_line(ids: list[str]) -> str:
-    return "const OMIT_CLAUDE_MD = new Set<string>([" + ", ".join(json.dumps(i) for i in ids) + "])"
+    return "const WITHOUT_PROJECT_FILE = new Set<string>([" + ", ".join(json.dumps(i) for i in ids) + "])"
 
 
-# --------------------------------------------------------------------------- the tool-name map
+# --------------------------------------------------------------------------- the neutrality check
 
-def used_tools(root: Path = ROOT) -> dict[str, list[str]]:
-    """Claude Code tool name -> the files that name it, over the prompts and the agent definitions.
-    A name counts in backticks (`Read`, `Bash(`), on a `tools:` line, or as a bare word when it has a
-    capital inside (SendMessage). A backticked CamelCase word before "tool" or "call" counts too, whatever
-    it is, so a tool this file's list does not know is still found."""
-    found: dict[str, set[str]] = {}
-    for pattern in TOOL_NAME_SOURCES:
-        for f in sorted(root.glob(pattern)):
-            rel = f.relative_to(root).as_posix()
-            if rel in TOOL_NAME_SKIP:
-                continue
-            text = f.read_text(encoding="utf-8")
-            names = set(re.findall(r"`([A-Za-z][A-Za-z_]+)(?:\(|`)", text)) & CLAUDE_CODE_TOOLS
-            names |= {n for n in re.findall(r"\b[A-Z][a-z]+[A-Z][A-Za-z]+\b", text) if n in CLAUDE_CODE_TOOLS}
-            names |= set(re.findall(r"`([A-Z][a-z]+(?:[A-Z][a-z]+)*)` (?:tool|call)s?\b", text))
-            if text.startswith("---\n"):
-                try:
-                    front = split_definition(text, rel)[0]
-                    names |= {t.strip() for t in _scalar(front.get("tools", ""), rel, "tools").split(",")
-                              if t.strip() and not PROVIDER_GRANT_RE.match(t.strip())}  # a grant names a server, no tool
-                except HarnessError:
-                    pass  # `expected` reports a definition it cannot read
-            for n in names:
-                found.setdefault(n, set()).add(rel)
-    return {n: sorted(v) for n, v in sorted(found.items())}
+_BLOCK_BEGIN = re.compile(r"^<!--\s*ORG-PROFILE:BEGIN\s")
+_BLOCK_END = re.compile(r"^<!--\s*ORG-PROFILE:END\s")
 
 
-def mapped_tools(text: str) -> set[str]:
-    """The Claude Code names the instruction file gives a line: the backticked names before the arrow of a
-    list line, as in "- `Write`, `Edit` → `write`, `edit`"."""
-    out: set[str] = set()
-    for line in text.splitlines():
-        m = re.match(r"^- ((?:`[A-Za-z_]+`(?:, | and )?)+) (?:→|->)", line)
-        if m:
-            out |= set(re.findall(r"`([A-Za-z_]+)`", m[1]))
+def name_hits(text: str, neutrality: dict) -> list[dict]:
+    """Every harness name in one text: {line, id, what, name, excerpt, composed}. A name is a match of a
+    pattern of `neutrality.names`. One that lies inside a match of `neutrality.allow` is none. `composed` says
+    that the line stands in an ORG-PROFILE block, whose words come from tools/compose_prompts.py."""
+    hits: list[dict] = []
+    composed = False
+    for n, line in enumerate(text.splitlines(), 1):
+        if _BLOCK_BEGIN.match(line):
+            composed = True
+        elif _BLOCK_END.match(line):
+            composed = False
+        allowed = [m.span() for rule in neutrality["allow"] for m in rule["re"].finditer(line)]
+        for rule in neutrality["names"]:
+            for m in rule["re"].finditer(line):
+                if any(a <= m.start() and m.end() <= b for a, b in allowed):
+                    continue
+                lo, hi = max(0, m.start() - 40), min(len(line), m.end() + 40)
+                hits.append({"line": n, "id": rule["id"], "what": rule["what"], "name": m.group(0), "composed": composed,
+                             "excerpt": ("…" if lo else "") + line[lo:hi].strip() + ("…" if hi < len(line) else "")})
+    return sorted(hits, key=lambda h: (h["line"], h["id"]))
+
+
+def neutral_files(root: Path, neutrality: dict) -> list[str]:
+    out: list[str] = []
+    for pattern in neutrality["files"]:
+        out += [f.relative_to(root).as_posix() for f in sorted(root.glob(pattern)) if f.is_file()]
+    return [rel for rel in dict.fromkeys(out) if rel not in neutrality["skip"]]
+
+
+def harness_names(root: Path = ROOT, cfg: dict | None = None) -> list[dict]:
+    """Every harness name in the neutral texts of the tree, each hit with its `file`."""
+    neutrality = (cfg or load_config(root))["neutrality"]
+    out: list[dict] = []
+    for rel in neutral_files(root, neutrality):
+        out += [{"file": rel, **hit} for hit in name_hits((root / rel).read_text(encoding="utf-8"), neutrality)]
     return out
+
+
+def names_report(hits: list[dict], every: bool = True) -> list[str]:
+    """One line per hit, then the counts by file and name."""
+    lines = [f"{h['file']}:{h['line']}: {h['id']} {h['name']!r}{' (composed block)' if h['composed'] else ''}: {h['excerpt']}"
+             for h in hits] if every else []
+    by_file: dict[str, dict[str, int]] = {}
+    for h in hits:
+        by_file.setdefault(h["file"], {}).setdefault(h["id"], 0)
+        by_file[h["file"]][h["id"]] += 1
+    for rel, counts in by_file.items():
+        lines.append(f"{rel}: {sum(counts.values())} ({', '.join(f'{k} {v}' for k, v in sorted(counts.items()))})")
+    composed = sum(1 for h in hits if h["composed"])
+    lines.append(f"{len(hits)} harness name(s) in {len(by_file)} file(s)"
+                 + (f", {composed} of them in composed blocks (their words stand in tools/compose_prompts.py)" if composed else ""))
+    return lines
 
 
 # --------------------------------------------------------------------------- check and write
 
-def expected(root: Path = ROOT) -> dict[str, str]:
+def expected(root: Path = ROOT, cfg: dict | None = None) -> dict[str, str]:
     """Every generated file, whole: path -> content."""
-    out: dict[str, str] = {}
-    ids = []
-    for src in sources(root):
-        rel = f"{SOURCE_DIR}/{src.name}"
-        out[f"{AGENT_DIR}/{src.name}"] = render_agent(src.read_bytes().decode("utf-8"), rel)
-        ids.append(src.stem)
-    if not ids:
-        raise HarnessError(f"{SOURCE_DIR}/ holds no definition")
-    out[CONFIG] = render_config(ids)
+    cfg = cfg or load_config(root)
+    roles = read_roles(root, cfg)
+    out: dict[str, str] = {CLAUDE_FILE: render_claude_md(cfg)}
+    for role in roles:
+        out[f"{CLAUDE_AGENT_DIR}/{role['role']}.md"] = render_claude_agent(role, cfg)
+    for role in roles:
+        out[f"{AGENT_DIR}/{role['role']}.md"] = render_opencode_agent(role, cfg)
+    out[INSTRUCTIONS] = render_opencode_sheet(cfg)
+    out[CONFIG] = render_config([r["role"] for r in roles], cfg)
     return out
 
 
-def problems(root: Path = ROOT) -> list[str]:
+def problems(root: Path = ROOT, cfg: dict | None = None) -> list[str]:
     """What is wrong beside drift: rules no generation can repair."""
+    cfg = cfg or load_config(root)
     out: list[str] = []
-    for name in ("AGENTS.md", "agents.md"):
-        if (root / name).exists():
-            out.append(f"{name}: must not exist at the root. OpenCode would read it in place of CLAUDE.md "
-                       "(what only OpenCode needs stands in " + INSTRUCTIONS + ")")
-    inst = root / INSTRUCTIONS
-    if not inst.is_file():
-        out.append(f"{INSTRUCTIONS}: missing. {CONFIG} names it under `instructions`")
-    else:
-        text = inst.read_text(encoding="utf-8")
-        have = mapped_tools(text)
-        for name, files in used_tools(root).items():
-            if name not in have:
-                out.append(f"{INSTRUCTIONS}: no line for the Claude Code tool `{name}` ({', '.join(files[:3])} "
-                           f"name it). Add one: \"- `{name}` → what to use here\"")
-        if re.search(r"^Instructions from: ", text, re.M):
-            out.append(f"{INSTRUCTIONS}: a line starts with \"Instructions from: \", the mark the plugin splits on")
-    claude = root / "CLAUDE.md"
-    if claude.is_file() and re.search(r"^Instructions from: ", claude.read_text(encoding="utf-8"), re.M):
-        out.append("CLAUDE.md: a line starts with \"Instructions from: \", the mark the plugin splits on")
+    project = root / PROJECT_FILE
+    if not project.is_file():
+        out.append(f"{PROJECT_FILE}: missing. It is the one project instruction file: OpenCode reads it as it is, and "
+                   f"{CLAUDE_FILE} imports it for Claude Code")
+    elif SPLIT_MARK.search(project.read_text(encoding="utf-8")):
+        out.append(f"{PROJECT_FILE}: a line starts with \"Instructions from: \", the mark the plugin splits on")
+    claude = root / CLAUDE_FILE
+    if claude.is_file() and not has_import(claude.read_text(encoding="utf-8")):
+        out.append(f"{CLAUDE_FILE}: no line that is exactly `{IMPORT_LINE}`. Without it Claude Code reads none of the rules "
+                   f"in {PROJECT_FILE}. The file is generated: run `{WRITE_CMD}`")
     if not (root / PLUGIN).is_file():
-        out.append(f"{PLUGIN}: missing. Without it every sub-agent reads CLAUDE.md, and a compaction loses "
-                   "what .claude/hooks/precompact.sh says")
-    cfg = root / CONFIG
-    if cfg.is_file():
+        out.append(f"{PLUGIN}: missing. Without it every sub-agent reads {PROJECT_FILE} under OpenCode, and a compaction "
+                   "loses what .claude/hooks/precompact.sh says")
+    conf = root / CONFIG
+    if conf.is_file():
         try:
-            out += config_problems(load_jsonc(cfg.read_text(encoding="utf-8")))
+            out += config_problems(load_jsonc(conf.read_text(encoding="utf-8")))
         except ValueError:
             pass  # reported as drift
+    if cfg["neutrality"]["enforce"]:
+        hits = harness_names(root, cfg)
+        out += [f"{h['file']}:{h['line']}: names a harness ({h['what']}): {h['name']!r}. Use the capability word, or move "
+                f"the fact to {HARNESS_CONFIG}" for h in hits[:20]]
+        if len(hits) > 20:
+            out.append(f"{len(hits) - 20} more harness name(s): `python3 tools/harness_files.py --names` prints all")
     return out
+
+
+def _generated(path: Path) -> bool:
+    try:
+        return GENERATED_MARK in path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
 
 
 def sync(write: bool, root: Path = ROOT) -> tuple[bool, list[str]]:
-    """Check or write the layer. (in sync, one message per file). Raises HarnessError on a source it cannot use."""
-    want = expected(root)
+    """Check or write every generated file. (in sync, one message per file). Raises HarnessError on a source
+    it cannot use."""
+    cfg = load_config(root)
+    want = expected(root, cfg)
     messages: list[str] = []
     ok = True
     for rel, text in want.items():
@@ -474,23 +765,29 @@ def sync(write: bool, root: Path = ROOT) -> tuple[bool, list[str]]:
         if have == text:
             messages.append(f"in-sync: {rel}")
         elif write:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(text.encode("utf-8"))
-            messages.append(f"generated: {rel}")
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(text.encode("utf-8"))
+                messages.append(f"generated: {rel}")
+            except OSError as exc:
+                ok = False
+                messages.append(f"broken: {rel}: cannot write it ({exc.__class__.__name__}). "
+                                f"`python3 tools/harness_files.py --print {rel}` prints what belongs there")
         else:
             ok = False
             messages.append(f"drift: {rel} ({'missing' if have is None else 'differs from its source'}, run `{WRITE_CMD}`)")
-    for stale in sorted((root / AGENT_DIR).glob("*.md")) if (root / AGENT_DIR).is_dir() else []:
-        rel = f"{AGENT_DIR}/{stale.name}"
-        if rel in want:
-            continue
-        if write and stale.read_text(encoding="utf-8", errors="replace").startswith("---\n# GENERATED by tools/harness_files.py"):
-            stale.unlink()
-            messages.append(f"removed: {rel} (its definition is gone)")
-        else:
-            ok = False
-            messages.append(f"drift: {rel} has no definition under {SOURCE_DIR}/ (delete it, or write the definition)")
-    plugin, line = root / PLUGIN, plugin_line(omit_ids(root))
+    for folder in (CLAUDE_AGENT_DIR, AGENT_DIR):
+        for stale in sorted((root / folder).glob("*.md")) if (root / folder).is_dir() else []:
+            rel = f"{folder}/{stale.name}"
+            if rel in want:
+                continue
+            if write and _generated(stale):
+                stale.unlink()
+                messages.append(f"removed: {rel} (its definition is gone)")
+            else:
+                ok = False
+                messages.append(f"drift: {rel} has no definition under {SOURCE_DIR}/ (delete it, or write the definition)")
+    plugin, line = root / PLUGIN, plugin_line(omit_ids(root, cfg))
     if plugin.is_file():
         text = plugin.read_text(encoding="utf-8")
         found = PLUGIN_LINE.findall(text)
@@ -501,12 +798,12 @@ def sync(write: bool, root: Path = ROOT) -> tuple[bool, list[str]]:
             messages.append(f"drift: {PLUGIN} must hold the line `{line}` exactly once (found {len(found)})")
         elif write:
             plugin.write_text(PLUGIN_LINE.sub(lambda _m: line, text), encoding="utf-8")
-            messages.append(f"generated: {PLUGIN} (the OMIT_CLAUDE_MD line)")
+            messages.append(f"generated: {PLUGIN} (the WITHOUT_PROJECT_FILE line)")
         else:
             ok = False
-            messages.append(f"drift: {PLUGIN} (the OMIT_CLAUDE_MD line differs from `omitClaudeMd` in the definitions, "
+            messages.append(f"drift: {PLUGIN} (the WITHOUT_PROJECT_FILE line differs from the sub-agents of {HARNESS_CONFIG}, "
                             f"run `{WRITE_CMD}`)")
-    for p in problems(root):
+    for p in problems(root, cfg):
         ok = False
         messages.append(f"broken: {p}")
     return ok, messages
@@ -532,14 +829,39 @@ def main() -> int:
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="exit 1 when a generated file differs from its source or a rule is broken")
     mode.add_argument("--write", action="store_true", help="regenerate the files")
+    mode.add_argument("--print", dest="show", metavar="PATH", help="print one generated file as it must be (a path --check names)")
+    mode.add_argument("--sheet", metavar="HARNESS", help=f"print the sheet of one harness ({CLAUDE}, {OPENCODE})")
+    mode.add_argument("--names", action="store_true",
+                      help="print every harness name in the neutral texts, with the counts by file (exit 1 when there is one)")
     mode.add_argument("--websearch-config", action="store_true",
                       help="print the JSON a launcher merges into OPENCODE_CONFIG_CONTENT to offer web search")
-    p.add_argument("--quiet", action="store_true", help="print only what is wrong")
+    p.add_argument("--quiet", action="store_true", help="print only what is wrong (--names: only the counts)")
     args = p.parse_args()
     try:
         if args.websearch_config:
             print(json.dumps(websearch_config(), indent=2))
             return 0
+        if args.show:
+            want = expected()
+            if args.show not in want:
+                print(f"harness_files: {args.show} is no generated file. They are: {', '.join(want)}", file=sys.stderr)
+                return 2
+            sys.stdout.write(want[args.show])
+            return 0
+        if args.sheet:
+            cfg = load_config()
+            if args.sheet not in cfg["harnesses"]:
+                print(f"harness_files: no harness {args.sheet!r}. They are: {', '.join(cfg['harnesses'])}", file=sys.stderr)
+                return 2
+            sys.stdout.write(render_sheet(cfg, args.sheet))
+            return 0
+        if args.names:
+            cfg = load_config()
+            hits = harness_names(ROOT, cfg)
+            print("\n".join(names_report(hits, every=not args.quiet)))
+            print("the gate " + ("refuses these" if cfg["neutrality"]["enforce"] else
+                                 f"does not look yet: neutrality.enforce in {HARNESS_CONFIG} is \"false\""))
+            return 1 if hits else 0
         ok, messages = sync(write=args.write)
     except HarnessError as exc:
         print(f"harness_files: ERROR: {exc}", file=sys.stderr)
@@ -548,7 +870,7 @@ def main() -> int:
         if not args.quiet or msg.startswith(("drift: ", "broken: ")):
             print(msg)
     if not ok:
-        print(f"harness_files: the OpenCode layer does not match its sources. Run `{WRITE_CMD}` for a drift "
+        print(f"harness_files: a generated file does not match its sources. Run `{WRITE_CMD}` for a drift "
               "and commit the result. A `broken` line needs the edit it names", file=sys.stderr)
         return 1
     return 0

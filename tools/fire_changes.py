@@ -9,8 +9,9 @@ its own, titled "tools: ...". Every commit of a cloud session carries a
 `Claude-Session:` trailer, and that joins it to the session's `run:` commit.
 
     python3 tools/fire_changes.py --since <YYYY-MM-DD or commit>
-        # each commit of a fire that touched tools/, prompts/, .claude/, site/,
-        # config/, .github/ or CLAUDE.md: date, title, run id, session, files
+        # each commit of a fire that touched tools/, prompts/, agents/, AGENTS.md,
+        # .claude/, site/, config/, .github/ or a file generated for one harness
+        # (CLAUDE.md, .opencode/, opencode.jsonc): date, title, run id, session, files
     python3 tools/fire_changes.py --since <YYYY-MM-DD or commit> --all
         # the commits of audits and other sessions in the same form
     python3 tools/fire_changes.py --diff <commit>
@@ -45,7 +46,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PATHS = ("tools/", "prompts/", ".claude/", "site/", "config/", ".github/", "CLAUDE.md")
+PATHS = ("tools/", "prompts/", "agents/", "AGENTS.md", ".claude/", "site/", "config/", ".github/", "CLAUDE.md",
+         ".opencode/", "opencode.jsonc")
 FETCH_MARGIN = 7   # days
 RUN_ID = r"\d{4}-\d{2}-\d{2}T\d{4}Z-(?:intel|audit)"
 _RECORD_RE = re.compile(rf"^A\truns/\d{{4}}-\d{{2}}-\d{{2}}/({RUN_ID})\.md$", re.M)

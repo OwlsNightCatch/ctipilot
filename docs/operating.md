@@ -307,7 +307,7 @@ What to watch for:
 |---|---|
 | A scheduled run without a run record | The container died before it pushed. This is the one outcome the prompts are built to avoid. Read the run log on claude.ai. The next run covers the window by itself, but look into it when it happens again |
 | `entries_published` is zero for many runs in a row | Fine for quiet windows within a day, suspicious over several days. The notes of the run records must say *why* |
-| `verification_residual_count` above zero on consecutive runs | The verifier keeps finding the same thing. Read the notes of the records. If a check is wrong, change `.claude/agents/cti-verification.md` under the versioning rule |
+| `verification_residual_count` above zero on consecutive runs | The verifier keeps finding the same thing. Read the notes of the records. If a check is wrong, change `agents/cti-verification.md` under the versioning rule |
 | `verification-confirmation` FAIL or WARN of the gate | The last verdict is CLEAN and the one before it was not. FAIL while there is room for another pass. WARN when the record gives the reason. Repeated waivers mean that the loop is cut short |
 | "open points" in the column Check of `/ops/` | One or two: the last pass still found something, and the run published. "After 8 checks": eight passes were not enough. Read the page of that run |
 | A warning that outlives an audit | After every audit `check_run.py --all` ends with 0 warnings and 0 failures. The audit repairs the cause, or acknowledges a warning on a finished run record in `state/warning_acknowledgments.json` with a reason. If that file grows, causes are not being repaired |
@@ -323,11 +323,11 @@ Each finding page and the footer link to an issue form of the repository in `sit
 
 ## Notifications
 
-**The channel is not in use yet.** `deployment.notify` in `config/org-profile.yaml` is empty, so a run sends no message about a critical finding and records none. A value such as `push` switches the step on: the run then prints the text, sends it with the notification tool and records what became of it. What may be sent stands in [CLAUDE.md](../CLAUDE.md) § Operator notification policy. Until then, watch the site or its feeds for critical findings. The [fire watch](#fire-watch) mails you when no run lands.
+**The channel is not in use yet.** `deployment.notify` in `config/org-profile.yaml` is empty, so a run sends no message about a critical finding and records none. A value such as `push` switches the step on: the run then prints the text, sends it with the notification tool and records what became of it. What may be sent stands in [AGENTS.md](../AGENTS.md) § Operator notification policy. Until then, watch the site or its feeds for critical findings. The [fire watch](#fire-watch) mails you when no run lands.
 
 ## Sub-agent capability ceiling
 
-The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`.claude/agents/`](../.claude/agents/) name the tools of each role in their `tools:` line. Claude Code enforces that line. For a local run under OpenCode, `tools/harness_files.py` turns the same line into the permissions of `.opencode/agents/<name>.md`, and the gate fails when the two differ. So there is one list per role.
+The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`agents/`](../agents/) name what each role may use in their `capabilities:` line. `tools/harness_files.py` turns that line into the `tools:` line of `.claude/agents/<name>.md`, which Claude Code enforces, and into the permissions of `.opencode/agents/<name>.md`, and the gate fails when a copy differs. So there is one list per role.
 
 | Role | Claude Code | OpenCode (tested with 2.6.7) | What both leave open |
 |---|---|---|---|

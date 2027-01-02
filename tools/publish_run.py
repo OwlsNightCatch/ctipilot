@@ -389,8 +389,8 @@ def _key_hits(root: Path, command: str, *args: str) -> list[tuple[str, str]]:
     return [(name, mask_keys(path)) for name, path in dict.fromkeys(hits)]
 
 
-PLATFORM_PATHS = ("tools/", "prompts/", "site/", "config/", ".github/", ".claude/agents/", ".claude/hooks/",
-                  ".claude/rules/", ".claude/settings.json", "CLAUDE.md", ".opencode/", "opencode.jsonc")
+PLATFORM_PATHS = ("tools/", "prompts/", "site/", "config/", ".github/", "agents/", "AGENTS.md", ".claude/agents/",
+                  ".claude/hooks/", ".claude/rules/", ".claude/settings.json", "CLAUDE.md", ".opencode/", "opencode.jsonc")
 
 
 def platform_files(staged: list[str]) -> list[str]:
@@ -727,7 +727,8 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     else:
         print("push: nothing new to commit")
     left = [ln for ln in sh(["git", "diff", "--name-only"], root).stdout.splitlines()
-            if ln.startswith(("tools/", "prompts/", "site/", "docs/", ".claude/agents/", "config/"))]
+            if ln.startswith(("tools/", "prompts/", "site/", "docs/", "agents/", "AGENTS.md", "CLAUDE.md", ".claude/agents/",
+                              ".opencode/", "opencode.jsonc", "config/"))]
     if left:
         # The 2026-12-25 fire committed its fetch_source fix apart and
         # pushed it a minute after the run, which raced the merge
@@ -881,7 +882,7 @@ def announce(root: Path, run_id: str) -> str:
         # The hint stands above the heading: below it, it read as one more text to send.
         lines = ["live: this run is not on main yet, so a link below does not open until the merge. "
                  "Not part of a text to send."] if rec.get("publish_status") == "pending" else []
-        lines += [f"live: {len(due)} critical finding(s) to notify (CLAUDE.md, Operator notification policy). "
+        lines += [f"live: {len(due)} critical finding(s) to notify (AGENTS.md, Operator notification policy). "
                   "Send each finding line as it stands with the PushNotification tool:"]
         site = _deployment(root)["site_url"]
         lines += [f"  {notification_text(e, site, why)}" for e, why in due]

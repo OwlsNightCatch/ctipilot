@@ -8,7 +8,7 @@ What this page does not claim:
 - **The quality audit on a local model is not tested and not supported.**
 - **Nothing is easier for a local run.** The prompts are the same, and so is the gate: `tools/check_run.py` must exit 0 and the verification loop runs, whatever harness and model do the work.
 
-The decisions behind it: [0087](adr/0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) for the local runner, [0088](adr/0088-remotes-branches-and-the-publish-mode-are-deployment.md) for the git settings and the pipeline commands. What is not proven stands in [one list](#not-proven) at the end.
+The decisions behind it: [0087](adr/0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) for the local runner, [0090](adr/0090-no-prompt-names-a-harness-agents-md-capability-words-and-one.md) for the texts both harnesses read, [0088](adr/0088-remotes-branches-and-the-publish-mode-are-deployment.md) for the git settings and the pipeline commands. What is not proven stands in [one list](#not-proven) at the end.
 
 ## The launcher
 
@@ -59,6 +59,28 @@ tools/fire.sh opencode cti-run --fresh --dry-run    # then: tools/fire.sh openco
 
 With `CTIPILOT_PUBLISH=merge`, set `deployment.confirm: main` in `config/org-profile.yaml` before the first fire. `confirm` has no variable. A server that serves one request at a time also needs `CTIPILOT_SPAWN_SLOTS=1`.
 
+## One repository for both harnesses
+
+The prompts, `AGENTS.md` and the sub-agent definitions under `agents/` are written for both harnesses. They name no tool and no mechanism of either. A prompt says "the fetch tool", "a shell call" or "spawn the sub-agent `cti-research`", and a model by its role (`strong`, `fast`, the sub-agent model).
+
+What differs stands in one file, `config/harnesses.yaml`, with one record per harness: the tool behind each capability word and how to call it, the frontmatter of a sub-agent, the model behind each role, and one text per topic (waiting for sub-agents, turns, session start, compaction, tool results, model identity, limits). Both records must hold every capability and every topic, so neither harness gets less.
+
+`tools/harness_files.py` generates from it, and nobody edits these files by hand:
+
+| File | What it is | Who reads it |
+|---|---|---|
+| `CLAUDE.md` | a note, the line `@AGENTS.md`, the Claude Code sheet | Claude Code, main agent |
+| `.claude/agents/<role>.md` | `agents/<role>.md` with Claude Code's frontmatter, then the Claude Code sheet | Claude Code, sub-agent |
+| `.opencode/instructions/harness.md` | the OpenCode sheet | OpenCode, every agent |
+| `.opencode/agents/<role>.md` | `agents/<role>.md` with OpenCode's frontmatter and permissions | OpenCode, sub-agent |
+| `opencode.jsonc` | the platform part of OpenCode's configuration | OpenCode |
+
+How `AGENTS.md` reaches each harness: OpenCode reads it by itself. Claude Code reads `CLAUDE.md`, and only where none exists `AGENTS.md`, so the generated `CLAUDE.md` imports it. A sub-agent starts without `AGENTS.md` in both.
+
+`python3 tools/compose_prompts.py --write` writes all of them, and `--check` fails when one differs. `python3 tools/harness_files.py --sheet claude-code` (or `opencode`) prints a sheet, and `--names` lists every harness name in a prompt, in `AGENTS.md` or in a definition. The gate refuses one.
+
+**What is not equal yet.** An intel provider is connected under Claude Code only. Usage figures exist under Claude Code only. Hooks run under Claude Code only: under OpenCode the launcher installs the dependencies, and memory is read and written in place. The platform review spawns general sub-agents, which the OpenCode layer does not allow. The paths `.claude/memory/`, `.claude/hooks/`, `.claude/rules/` and `.claude/settings.json` keep their names.
+
 ## Claude Code with a local endpoint
 
 **Claude Code with a local endpoint needs environment variables only.** Set `CTIPILOT_ENDPOINT`, `CTIPILOT_MODEL_ID` and `CTIPILOT_CONTEXT_TOKENS`. The server must speak the Anthropic Messages protocol at `<endpoint>/v1/messages`. The launcher sets Claude Code's own variables from these. No file of the repository changes, and the agent definitions keep `model: sonnet` ([0018](adr/0018-models-by-alias-at-high-effort.md)): the launcher points that alias at `CTIPILOT_SUBAGENT_MODEL_ID`, which is the main model unless you set it.
@@ -97,16 +119,16 @@ Claude Code refuses to run without approvals as root, so the launcher refuses ro
 
 OpenCode 2 only (npm `@opencode/cli`, tested with 2.6.7). Set `CTIPILOT_ENDPOINT`, `CTIPILOT_MODEL_ID` and `CTIPILOT_CONTEXT_TOKENS`. The server must speak the OpenAI chat protocol at `<endpoint>/v1/chat/completions`. The launcher never starts OpenCode without an endpoint.
 
-**The OpenCode layer is generated.** The repository has one definition of each sub-agent, under `.claude/agents/`. `tools/harness_files.py` writes the OpenCode copies from them, and nobody edits those by hand:
+**The OpenCode layer is generated**, like the Claude Code layer ([above](#one-repository-for-both-harnesses)). Its files:
 
 | File | What it is |
 |---|---|
-| `.opencode/agents/cti-research.md`, `cti-verification.md` | generated. The body of the definition, byte for byte, with OpenCode's frontmatter. The permissions come from the definition's `tools:` line |
+| `.opencode/agents/cti-research.md`, `cti-verification.md` | generated. The body of the definition under `agents/`, byte for byte, with OpenCode's frontmatter. The permissions come from the definition's `capabilities:` line |
 | `opencode.jsonc` | generated. The instruction file, the main agent's permissions, the rule that only the provider `local` may be used, compaction. No provider, no model, no address, no key |
-| `.opencode/instructions/harness.md` | written by hand. It maps the tool names of Claude Code, which the prompts use, to OpenCode's, and says how the main agent waits for sub-agents |
-| `.opencode/plugins/ctipilot.ts` | written by hand. It starts the sub-agents without `CLAUDE.md` and adds the text of the PreCompact hook at a compaction |
+| `.opencode/instructions/harness.md` | generated. The OpenCode sheet: the tool behind each capability word of the prompts, and how this harness waits, ends a turn, starts and compacts |
+| `.opencode/plugins/ctipilot.ts` | written by hand. It starts the sub-agents without `AGENTS.md` and adds the text of the PreCompact hook at a compaction |
 
-`python3 tools/compose_prompts.py --write` regenerates the layer together with the composed prompts, and `python3 tools/harness_files.py --check` fails when a generated file differs from its source. The gate runs that check. **No `AGENTS.md` exists, and none may:** under OpenCode it would replace `CLAUDE.md`. The prompts and `CLAUDE.md` are read as they are.
+`python3 tools/compose_prompts.py --write` regenerates the layer together with the composed prompts, and `python3 tools/harness_files.py --check` fails when a generated file differs from its source. The gate runs that check. OpenCode reads `AGENTS.md` and, where that exists, never `CLAUDE.md`. The prompts and `AGENTS.md` are read as they are.
 
 The launcher passes the deployment's part at start, in `OPENCODE_CONFIG_CONTENT`: the provider `local` with the address, the model entries with their limits, and the timeouts. The key is passed by reference (`{env:CTIPILOT_ENDPOINT_KEY}`) and never by value. Every provider but `local` is refused by policy, in the tracked file and again by the launcher. Without that rule OpenCode falls back to a hosted model of its maker. A run of OpenCode in this repository without the launcher finds no model and stops.
 
@@ -116,13 +138,13 @@ Before the start the launcher checks that the generated files match their source
 
 OpenCode's own web search stays off unless `CTIPILOT_OPENCODE_SEARCH_PROVIDER` names a provider whose key is in the environment. The agents otherwise search with [the search command](#web-search-without-the-harness). `CTIPILOT_REASONING_EFFORT` sends `reasoning_effort` with every request.
 
-An intel provider of the profile is not connected under OpenCode. The grant `mcp__<server>__*` that the composer writes on a `tools:` line gives no rule in the OpenCode copy, the generated configuration refuses an MCP server, and each agent writes the provider's `skipped` line as its prompt says for a tool list without it.
+An intel provider of the profile is not connected under OpenCode. The entry `provider:<server>` that the composer writes on a `capabilities:` line gives no rule in the OpenCode copy, the generated configuration refuses an MCP server, and each agent writes the provider's `skipped` line as its prompt says for a tool list without it.
 
-What differs for the agents, and `harness.md` tells them: a sub-agent always runs in the background, there is no stop hook and no hook at all, a `read` returns about 50 KB a call, and there is no `TodoWrite` and no question tool. After an update of OpenCode, run one fire with `CTIPILOT_PLUGIN_TRACE=<file>`: the plugin then writes one line per call, and a sub-agent line with an empty `cut` means that sub-agents read `CLAUDE.md` again.
+What differs for the agents, and the OpenCode sheet tells them: a sub-agent always runs in the background, there is no stop hook and no hook at all, a `read` returns about 50 KB a call, and there is no task list tool and no question tool. After an update of OpenCode, run one fire with `CTIPILOT_PLUGIN_TRACE=<file>`: the plugin then writes one line per call, and a sub-agent line with an empty `cut` means that sub-agents read `AGENTS.md` again.
 
 ## What a sub-agent can do in each harness
 
-Approvals are off in both harnesses, so every command a model writes is executed. What limits a sub-agent is its tool list. The list has one source, the `tools:` line of the definition in `.claude/agents/`. Claude Code enforces that line, and `tools/harness_files.py` turns it into the permissions of the OpenCode copy.
+Approvals are off in both harnesses, so every command a model writes is executed. What limits a sub-agent is its tool list. The list has one source, the `capabilities:` line of the definition in `agents/`. `tools/harness_files.py` turns it into the `tools:` line that Claude Code enforces and into the permissions of the OpenCode copy.
 
 | | Claude Code | OpenCode |
 |---|---|---|
@@ -132,7 +154,7 @@ Approvals are off in both harnesses, so every command a model writes is executed
 | Web search | off with an endpoint: the launcher disallows the tool | off unless the launcher configures a provider |
 | A sub-agent spawns another | no | no |
 | A sub-agent asks a question or loads a skill | no | no |
-| A sub-agent starts with `CLAUDE.md` | no | no, through the plugin |
+| A sub-agent starts with `AGENTS.md` | no | no, through the plugin |
 | Git writes and publishing tools in a sub-agent's shell | not refused | the plain forms are refused: `git commit`, `git push`, `git add`, `git checkout` and the other git commands that write, also behind `-C` or `-c`, and `python3 tools/publish_run.py` and `python3 tools/ci.py` |
 | **What the shell can still do** | **anything** | **anything** |
 
@@ -140,7 +162,7 @@ Approvals are off in both harnesses, so every command a model writes is executed
 
 So in both harnesses only the environment bounds the shell: [the container](#the-container-and-the-egress-allowlist), its egress allowlist and the credentials you put into it. The table by role, with what each role does by contract, stands in [operating.md](operating.md#sub-agent-capability-ceiling).
 
-Two edges of OpenCode's rules: a sub-agent is also refused a few git commands that only read (`git remote -v`, `git config --get`, `git stash list`), and a tool `opencode_worktree_remove` stands in the list of every agent that may edit. No rule takes it out, and `harness.md` tells the agents never to call it.
+Two edges of OpenCode's rules: a sub-agent is also refused a few git commands that only read (`git remote -v`, `git config --get`, `git stash list`), and a tool `opencode_worktree_remove` stands in the list of every agent that may edit. No rule takes it out, and the OpenCode sheet tells the agents never to call it.
 
 ## Slow inference and how every run still ends
 
@@ -617,7 +639,9 @@ The platform has run only as Claude Code routines on GitHub. Everything on this 
 - **Links to the platform's repository inside an entry.** Only documents and run records pass through the address rewrite. No entry links the repository today.
 - **A real model and a real inference server.** The launcher drove the real Claude Code 2.1.358 and the real OpenCode 2.6.7 to a pushed fire branch against a scripted stub server, on macOS. No model answered. Every statement about slow inference comes from documentation and probes, none from a slow run. The timeouts are set as documented and were never reached.
 - **A whole fire.** The stub session wrote a run record and pushed it. No session has run the prompt from its first phase to its last under the launcher.
-- **A model that follows `harness.md`.** That an agent maps the tool names of the prompts to OpenCode's is shown as possible with a scripted server, not as the behaviour of a model.
+- **A model that follows its harness sheet.** That an agent maps the capability words of the prompts to its tools is shown as possible with a scripted server, under both harnesses, not as the behaviour of a model. No fire has run on these prompts yet, in the cloud or locally.
+- **The import in a cloud session.** That Claude Code resolves `@AGENTS.md` was seen with 2.1.358 on a local machine against a stub server. A cloud session was not tried.
+- **Equal quality.** Both harnesses get the same rules and a sheet with the same headings. Whether a fire under OpenCode finds and writes what one under Claude Code does is not measured.
 - **A sub-agent spawn under the launcher with a real binary.** The pieces were proven apart: the model of the sub-agents under OpenCode, the `sonnet` alias under Claude Code.
 - **`CTIPILOT_SERIAL`.** Its three variables never ran together with a real binary.
 - **The watchdog against a real harness.** It was tested with stand-ins. That both binaries end on SIGTERM was probed.

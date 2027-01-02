@@ -1488,7 +1488,7 @@ def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
     prompt_edited: bool | None = None
     try:
         proc = subprocess.run(
-            ["git", "diff", "--name-only", _main_ref(), "--", "prompts", ".claude/agents"],
+            ["git", "diff", "--name-only", _main_ref(), "--", "prompts", "agents", ".claude/agents"],
             capture_output=True, text=True, cwd=ROOT, timeout=15)
         prompt_edited = bool(proc.stdout.strip()) if proc.returncode == 0 else None
     except Exception:
@@ -3381,7 +3381,7 @@ def check_source_urls_resolve(run_entries: list[dict], *, skip: bool,
     if ua_blocked:
         ok("source-urls",
            f"{len(ua_blocked)} URL(s) on UA-blocked hosts (CISA/NCSC.ch/etc.) — "
-           "403 from these never demotes; they are fetched via tools/fetch_source.py or WebFetch")
+           "403 from these never demotes; they are fetched via tools/fetch_source.py or the fetch tool of the harness")
     if not bad_404 and not other_errors:
         ok("source-urls", f"all {checked} source URL(s) returned HTTP 200 (or UA-blocked allowlisted)")
 
@@ -6091,7 +6091,7 @@ def check_fetch_failures(run: dict[str, Any]) -> None:
             f"missing rich-shape detail (sample: {thin_entries[:3]}). "
             "Sub-agents must include url_tried, fetch_method, status_code, error_class, "
             "attempted_methods, mitigation_applied, covered_anyway — see "
-            ".claude/agents/cti-research.md § fetch_failures.",
+            "agents/cti-research.md § fetch_failures.",
         )
     elif failures:
         ok("fetch-failure-detail",

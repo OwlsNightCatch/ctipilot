@@ -213,15 +213,15 @@ def test_a_failed_probe_names_its_cause_and_the_reader_that_works():
     assert err == "feed unreadable: direct=(upstream HTTP 403); jina returned no items", err
     rec = {"id": "x", "publisher": "X", "url": "https://x.example/", "probe": {"state": "failed", "error": err}}
     text = ps.render_slice("S3", [rec], 24)
-    assert "probe: failed — feed unreadable: direct=(upstream HTTP 403)" in text and "`WebFetch`" in text, text
+    assert "probe: failed — feed unreadable: direct=(upstream HTTP 403)" in text and "the fetch tool" in text, text
     rec["probe"]["error"] = "timeout after 45s"
-    assert "`WebFetch`" not in ps.render_slice("S3", [rec], 24)
+    assert "the fetch tool" not in ps.render_slice("S3", [rec], 24)
     rec["probe"]["error"] = "feed unreadable: direct=(The read operation timed out); jina returned no items"
-    assert "`WebFetch`" in ps.render_slice("S3", [rec], 24)
+    assert "the fetch tool" in ps.render_slice("S3", [rec], 24)
     # a record already pinned to WebFetch goes there first, with no walled extract call
     rec["fetch_method"] = "webfetch"
     text = ps.render_slice("S3", [rec], 24)
-    assert "read the listing with `WebFetch` (the record's fetch method" in text and "extract <url>` once" not in text
+    assert "read the listing with the fetch tool (the record's fetch method" in text and "extract <url>` once" not in text
 
 
 def test_a_listing_recipe_names_the_command_the_probe_ran():
