@@ -4,8 +4,10 @@
 //
 // 1. `omitClaudeMd: true` in .claude/agents/<name>.md: that sub-agent starts without the project
 //    instruction file. OpenCode gives AGENTS.md to every agent and has no switch per agent, so the `context`
-//    hook cuts the AGENTS.md part out of the system prompt of the agents named below. The files of
-//    `instructions` in opencode.jsonc (.opencode/instructions/harness.md, the harness sheet) stay.
+//    hook cuts the AGENTS.md part out of the system prompt of the agents named below. The harness sheet
+//    (.opencode/instructions/harness.md, named under `instructions` in opencode.jsonc) stays. The index of the
+//    project memory (memory/MEMORY.md, also under `instructions`) is cut with AGENTS.md: under Claude Code only
+//    the main agent gets it.
 // 2. The PreCompact hook of .claude/settings.json: the compaction request gets what
 //    .claude/hooks/precompact.sh prints. The script is run, so its text exists once.
 //
@@ -27,8 +29,8 @@ import { appendFileSync } from "node:fs"
 const WITHOUT_PROJECT_FILE = new Set<string>(["cti-research", "cti-verification"])
 
 // The project instruction file. OpenCode reads AGENTS.md. Where none exists it reads CLAUDE.md in its place,
-// so that name is cut as well.
-const PROJECT_FILES = new Set<string>(["AGENTS.md", "CLAUDE.md"])
+// so that name is cut as well. MEMORY.md is the index of the project memory, for the main agent only.
+const PROJECT_FILES = new Set<string>(["AGENTS.md", "CLAUDE.md", "MEMORY.md"])
 
 // OpenCode starts each instruction file with this line, followed by the file's text.
 const SOURCE_LINE = /^Instructions from: (.+)$/gm

@@ -64,8 +64,8 @@ in the repository stores a cadence. The window of a run comes from the gap since
 the last intel run that swept (`tools/cadence.py`): at least 24 hours, else the
 gap plus 2 hours.
 
-**Before the first step** the harness loads `AGENTS.md` (Claude Code through the generated `CLAUDE.md`, which imports it) and the memory index, and
-runs two hooks: `setup-memory.sh` links the memory folder into the repository,
+**Before the first step** the harness loads `AGENTS.md` (Claude Code through the generated `CLAUDE.md`, which imports it) and the memory index `memory/MEMORY.md`, and
+runs two hooks: `setup-memory.sh` links Claude Code's memory folder to `memory/`,
 `setup-deps.sh` installs the pinned Python packages.
 
 | Phase | What happens | Agents | Main tools | Leaves |
@@ -233,7 +233,8 @@ means for safety: [security.md](security.md#who-can-publish).
 | `work/<name>/` | Working files of reviews and one-time programs. They leave 14 days after their last commit | Interactive sessions | People |
 | `config/` | The organization, the branding, product names, the fork manifest, see [below](#config-what-a-deployment-sets) | Operator, platform sessions | Tools, prompts (composed), site |
 | `prompts/` | What the routines load, see [below](#prompts-and-agents) | Platform sessions, routines under the versioning rule | Both routines, `/about/` |
-| `.claude/` | Agents, hooks, rules, memory, settings, see [below](#claude-code-setup) | Platform sessions, memory by every session | Claude Code |
+| `.claude/` | Agents, hooks, rules, settings, see [below](#claude-code-setup) | Platform sessions | Claude Code |
+| `memory/` | What sessions learned and what the operator ordered, one topic per note, for both harnesses. `MEMORY.md` is the generated index every main session loads. `operator/` holds the orders and facts of this deployment. Memory that does not reach `main` is lost ([0091](adr/0091-project-memory-is-one-structured-folder-for-every-harness.md)) | Every session, through `tools/memory.py` | Both harnesses |
 | `AGENTS.md` | The rules every main session starts with, under either harness. Sub-agents do not load it. `CLAUDE.md` is generated: it imports this file and adds the Claude Code sheet | Platform sessions | Both harnesses |
 | `agents/` | The two sub-agent definitions, written for both harnesses. Each harness reads a generated copy | Platform sessions, `compose_prompts.py` (the ORG-PROFILE blocks) | `tools/harness_files.py` |
 | `config/harnesses.yaml` | What differs between the harnesses: the tool behind each capability word, sub-agent frontmatter, model roles, one text per topic, and the names the gate refuses in a prompt | Platform sessions | `tools/harness_files.py` |
@@ -323,12 +324,11 @@ Neither touches entries, state or git. The main agent makes every edit.
 | Path | What it does |
 |---|---|
 | `.claude/settings.json` | Starts the hooks, turns on repository memory, sets the compaction window and the effort, denies tools the routines never use |
-| `.claude/hooks/setup-memory.sh` | At session start: links Claude Code's memory folder to `.claude/memory/`, so that what a session learns is committed |
+| `.claude/hooks/setup-memory.sh` | At session start: links Claude Code's memory folder to `memory/`, so that what a session learns is committed |
 | `.claude/hooks/setup-deps.sh` | At session start: installs the pinned packages of `tools/requirements.txt` (page text extraction, YAML) |
 | `.claude/hooks/precompact.sh` | Before a compaction: tells the summary what to keep and that the prompt section must be read again |
 | `.claude/rules/prompt-editing.md` | The versioning rule. Loads when a session opens a file under `prompts/` or `agents/`, or `config/harnesses.yaml` |
 | `.claude/rules/decision-records.md` | When to read or write a decision record. Loads with `prompts/`, `tools/`, `config/`, `site/` and `docs/` |
-| `.claude/memory/` | Lessons and operator orders, one topic per file. `MEMORY.md` is the index every main session loads. Memory that does not reach `main` is lost |
 
 An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 
@@ -461,6 +461,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `fire.sh`, `fire.py` | The launcher of a fire on the operator's own hardware: checks the container, prepares the clone, starts Claude Code or OpenCode without a terminal, watches for a stall, and merges afterwards in publish mode `merge` | A timer or a pipeline job | Nothing itself. The session it starts writes the fire |
 | `prompt_section.py` | Prints one section of a prompt, after a compaction | Intel, audit | Nothing |
 | `adr.py` | Creates, indexes and checks decision records | Platform session | `docs/adr/` |
+| `memory.py` | Writes the frame of a memory note, generates the index and checks the notes | Every session that writes a note, the gate | `memory/` |
 | `fork_sync.py` | Makes a copy into an instance and later brings the platform's changes | Operator of an instance | The instance's files |
 | `suite_profile.py` | Helper for suites: tests must not depend on the values an organization fills in | Test suites | Library |
 

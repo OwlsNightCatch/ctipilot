@@ -227,7 +227,7 @@ python3 tools/fork_sync.py pull      # brings it into the working tree, on a new
 | The profile blocks inside prompts | render again from your profile |
 | `config/*.yaml` | keep every value. New keys are listed and arrive empty. Only true, false and numbers arrive as upstream set them, and the list shows them: check that you want each |
 | `sources/sources.json` | take new sources and repaired recipes, keep your read state, your choices and your removals |
-| `.claude/memory/` | take new lessons, keep your lines, never upstream's operator orders |
+| `memory/` | take new lessons, keep your lines. `memory/operator/` is yours alone: upstream's orders never arrive, and the index is written from the notes you hold |
 | `.claude/settings.json` | take new hooks and permissions, keep what you changed |
 | `.github/workflows/` | only report a change. A person applies it with `pull --by-hand` or copies it, because a session's token cannot push a workflow |
 | Entries, runs, registry, state, `intel/`, threat model records | nothing |

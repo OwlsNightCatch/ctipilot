@@ -2,7 +2,7 @@
 
 A record says what was decided, why, what was rejected and what would reopen the question. Read [the goals](../goals.md) first, then the records that touch your change.
 
-**Where things live.** A record holds a decision and its reasons. `prompts/CHANGELOG.md` holds what changed in each version. `.claude/memory/` holds working knowledge: traps, recipes, how to apply a rule. The prompts, `docs/pipeline.md` and `CLAUDE.md` hold the rule in force. Where a record and a rule in force disagree, stop: either the rule drifted, or somebody forgot the new record.
+**Where things live.** A record holds a decision and its reasons. `prompts/CHANGELOG.md` holds what changed in each version. `memory/` holds working knowledge: traps, recipes, how to apply a rule ([0091](0091-project-memory-is-one-structured-folder-for-every-harness.md)). The prompts, `docs/pipeline.md` and `AGENTS.md` hold the rule in force. Where a record and a rule in force disagree, stop: either the rule drifted, or somebody forgot the new record.
 
 ## When a record is required
 
@@ -64,7 +64,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0001](0001-no-iocs.md) | Entries carry no indicators of compromise | accepted, amended by 0083 | 2026-05-05 |
 | [0002](0002-two-source-verification.md) | A finding needs two independent sources, with two carve-outs | accepted | 2026-05-05 |
 | [0003](0003-feature-branch-and-auto-merge.md) | Everything reaches main through a feature branch and the auto-merge workflow | accepted, amended by 0088 | 2026-05-09 |
-| [0004](0004-memory-in-the-repository.md) | Project memory is committed to the repository | accepted | 2026-05-09 |
+| [0004](0004-memory-in-the-repository.md) | Project memory is committed to the repository | accepted, amended by 0091 | 2026-05-09 |
 | [0005](0005-organization-profile-composed-into-prompts.md) | The organization is configuration, composed into the prompts | accepted | 2026-07-02 |
 | [0006](0006-the-brief-is-rendered.md) | The brief is rendered from entries and is never a file | accepted | 2026-07-03 |
 | [0007](0007-no-tlp-gate.md) | No TLP gate and no public or private switch | accepted | 2026-07-05 |
@@ -151,4 +151,5 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0088](0088-remotes-branches-and-the-publish-mode-are-deployment.md) | Remotes, branches and the publish mode are deployment settings, and the launcher may merge after the session | accepted | 2026-12-31 |
 | [0089](0089-a-score-alone-makes-a-lead-only-for-a-product-on-the-list.md) | A score alone makes a lead only for a product on the list | accepted | 2027-01-01 |
 | [0090](0090-no-prompt-names-a-harness-agents-md-capability-words-and-one.md) | No prompt names a harness: AGENTS.md, capability words and one generated sheet per harness | accepted | 2027-01-02 |
+| [0091](0091-project-memory-is-one-structured-folder-for-every-harness.md) | Project memory is one structured folder for every harness | accepted | 2027-01-02 |
 <!-- adr-index:end -->

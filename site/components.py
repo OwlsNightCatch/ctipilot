@@ -2,7 +2,7 @@
 
 One function writes one component, and one class of `site/assets/css/site.css`
 dresses it. The contract, with what a page may not do, is
-`.claude/memory/design-system.md`. How a page is put together: `site/README.md`,
+`memory/design-system.md`. How a page is put together: `site/README.md`,
 "A page is built from components".
 
 Two kinds of arguments, told apart by their name:

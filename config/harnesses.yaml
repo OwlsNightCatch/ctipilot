@@ -180,7 +180,7 @@ harnesses:
       turns: |
         An unattended fire stops when a message carries no tool call. Every end of turn with a dirty tree also fires the harness stop hook ("commit your work"), which costs a full-context turn. The stop hook is harness configuration outside the repository. A stop-hook or "commit your work" message that arrives mid-run is noise: nothing is committed before the publish phase, so say in one line that the run is mid-pipeline and continue.
       start: |
-        The SessionStart hooks of `.claude/settings.json` ran before your first step. `.claude/hooks/setup-deps.sh` installs the Python dependencies of the fetch tools (best effort, it never blocks the session). `.claude/hooks/setup-memory.sh` links the harness's auto-memory directory to `.claude/memory/`. If the link was not made, read and write `.claude/memory/` directly: persistence still works. A sub-agent starts without `CLAUDE.md` and so without `AGENTS.md` (`omitClaudeMd: true` in its definition: the file was re-read on every sub-agent turn). What it needs is in its definition and its brief.
+        The SessionStart hooks of `.claude/settings.json` ran before your first step. `.claude/hooks/setup-deps.sh` installs the Python dependencies of the fetch tools (best effort, it never blocks the session). `.claude/hooks/setup-memory.sh` links the harness's auto-memory directory to `memory/`, so the index `memory/MEMORY.md` is loaded for you. If the link was not made, read the index and write `memory/` directly: persistence still works. A note that the harness's memory feature writes follows the format of `tools/memory.py` like every other: give it its `area` (or move it to `memory/operator/`) and run `python3 tools/memory.py index`. A sub-agent starts without `CLAUDE.md` and so without `AGENTS.md` (`omitClaudeMd: true` in its definition: the file was re-read on every sub-agent turn). What it needs is in its definition and its brief.
       compaction: |
         When the context restarts from a summary, `CLAUDE.md` with `AGENTS.md` is injected again, the prompts are not. The PreCompact hook `.claude/hooks/precompact.sh` tells the summary what to keep. A routine otherwise runs to a 1M window, so `.claude/settings.json` sets the window to 400K and compaction engages near 300K.
       results: |
@@ -269,7 +269,7 @@ harnesses:
       turns: |
         There is no stop hook and no "commit your work" message. The result of `subagent` says that you may end your response and must not poll. Do not follow that here: a turn that ends while work is owed can end the fire. End a turn without a tool call only after the Output block of the last phase. Make at least one tool call between the end of the last sub-agent and that message: a result that arrives after your final text costs one more full turn.
       start: |
-        Hooks do not run. The launcher installed the dependencies. There is no auto-memory link: read and write `.claude/memory/` directly. A sub-agent starts without `AGENTS.md`. What it needs is in its definition and its brief.
+        Hooks do not run. The launcher installed the dependencies. The index `memory/MEMORY.md` is loaded for you through `instructions`, and there is no memory feature of the harness: read and write the notes under `memory/` directly. A sub-agent starts without `AGENTS.md`. What it needs is in its definition and its brief.
       compaction: |
         After a compaction only the summary is left of the conversation. Re-read the governing prompt section and your work files, as the prompt says.
       results: |
@@ -325,8 +325,6 @@ neutrality:
       what: "a mechanism of Claude Code"
   # A hit that lies inside a match of one of these is no hit. `pattern` as above.
   allow:
-    - pattern: "\.claude/memory(?![\w-])/?"
-      why: "The memory directory. Its move is the later stage of this change."
     - pattern: "\.claude/hooks/"
       why: "The hook scripts. Their move is the later stage of this change."
     - pattern: "\.claude/rules/"

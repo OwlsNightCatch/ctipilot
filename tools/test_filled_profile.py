@@ -85,6 +85,7 @@ def build(root: Path, profile: str) -> None:
             dst.write_text(empty(src.read_text(encoding="utf-8")), encoding="utf-8")
         else:
             shutil.copy2(src, dst)
+    fs.write_memory_index(root)  # as `init` and `pull` do: upstream's operator notes did not come along
     (root / "config/org-profile.yaml").write_text(profile, encoding="utf-8")
     brand = (root / "config/branding.yaml").read_text(encoding="utf-8")
     for path, value in BRANDING.items():
