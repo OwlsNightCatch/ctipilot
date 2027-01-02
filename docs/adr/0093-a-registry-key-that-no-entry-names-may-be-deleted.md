@@ -18,7 +18,7 @@ A key that an entry names stays permanent and is never renamed or deleted. A rec
 
 The registry can lose what nothing uses, and the four texts say the same. The state merge already keeps a deletion when the other side left the record unchanged, and the gate already fails an edge or a tombstone that points at a missing key.
 
-A deleted record takes its aliases and summary with it. A name that returns later is registered anew, perhaps under the same key. The record also leaves the entity index of the site and the STIX export, so a consumer that stored the object keeps a copy the export no longer carries. This record deletes nothing by itself: the 188 records stand until a session removes them.
+A deleted record takes its aliases and summary with it. A name that returns later is registered anew, perhaps under the same key. The record also leaves the entity index of the site and the STIX export, so a consumer that stored the object keeps a copy the export no longer carries. The rule deletes nothing by itself. The operator then had the orphans removed the same day: 174 records went (71 incidents, 48 campaigns, 27 of the kind `policy`, 14 of the kind `trend`, 14 reports), and 14 stayed. Twelve are actors, tools and a malware family, whose aliases resolve names that are likely to return. Two are the target of a sourced relation on a record that entries name, and deleting them would have removed that relation.
 
 ## Alternatives rejected
 

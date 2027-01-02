@@ -31,7 +31,7 @@ The memory cleanup of v4.176 found places where a prompt or a document said some
 
 ### What stays
 
-A key is never renamed, and a key that an entry names is never deleted. A duplicate that an entry names becomes a tombstone. No record is deleted by this change: on 2027-01-02, 188 of the 1,124 records that are not products were named by no entry. The IOC scan, the gate and every bound are unchanged: only their description moved.
+A key is never renamed, and a key that an entry names is never deleted. A duplicate that an entry names becomes a tombstone. On 2027-01-02, 188 of the 1,124 records that are not products were named by no entry. The operator had 174 of them deleted in the same change. The 14 that stay are 12 actors, tools and a malware family, and 2 records that a sourced relation of a live record points at. The IOC scan, the gate and every bound are unchanged: only their description moved.
 
 ---
 
