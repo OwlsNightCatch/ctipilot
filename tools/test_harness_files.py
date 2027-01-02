@@ -645,6 +645,8 @@ def test_the_one_command_composes_and_generates_in_a_copy():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, root / rel)
         shutil.copy2(ROOT / "prompts/CHANGELOG.md", root / "prompts/CHANGELOG.md")
+        if (ROOT / "config/instance.yaml").is_file():  # an instance: one block of the audit prompt comes from it
+            shutil.copy2(ROOT / "config/instance.yaml", root / "config/instance.yaml")
         run = lambda *a: subprocess.run([sys.executable, str(root / "tools/compose_prompts.py"), *a], cwd=root,  # noqa: E731
                                         capture_output=True, text=True, timeout=120)
         p = run("--check")

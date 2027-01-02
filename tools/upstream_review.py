@@ -839,4 +839,5 @@ if __name__ == "__main__":
     # git runs in groups of its own, so a stop has to reach them through run_git
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, lambda n, _: sys.exit(128 + n))
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # `show … | head` ends quietly
     sys.exit(main())
