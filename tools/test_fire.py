@@ -46,6 +46,8 @@ import fire  # noqa: E402
 
 fire.POLL_SECONDS = 0.05   # the watchdog looks often, so a case takes a second
 fire.GRACE_SECONDS = 1.5
+if os.geteuid() == 0:  # a cloud or CI container may run the suite as root, where fire.py rightly refuses Claude Code
+    fire._uid = lambda: 1000  # the harness here is a stub. The refusal keeps its own case below, which sets 0
 KEY = "sk-endpoint-5d1e0c7a9b3f4e6288aa"    # all three made up
 TOKEN = "tok-77c0a9e15b3d4f62881e"
 SEARCH = "srch-0f9e8d7c6b5a41327788"
@@ -215,6 +217,12 @@ class World:
     def env(self, **more: str) -> dict:
         """The environment of one fire: a container, the git settings of this world, no key but the made-up ones."""
         keep = {k: v for k, v in os.environ.items() if k in ("TMPDIR", "LANG", "LC_ALL")}
+        if os.geteuid() == 0:
+            # A cloud or CI container may run the suite as root, where fire.py rightly refuses to start Claude Code. The
+            # harness here is a stub, so the fire's processes see an ordinary user. The refusal is tested in process.
+            (self.tmp / "nonroot").mkdir(exist_ok=True)
+            (self.tmp / "nonroot" / "sitecustomize.py").write_text("import os\nos.geteuid = lambda: 1000\n", encoding="utf-8")
+            keep["PYTHONPATH"] = str(self.tmp / "nonroot")
         return {**keep, "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', '')}", "HOME": str(self.tmp / "home"),
                 "GIT_CONFIG_NOSYSTEM": "1", "CTIPILOT_CONTAINER": "1", "CTIPILOT_SKIP_INSTALL": "1",
                 "CTIPILOT_STATE_DIR": str(self.state), "CTIPILOT_OUTPUT": str(self.output), "CTIPILOT_MAIN_BRANCH": "trunk",

@@ -275,7 +275,8 @@ class _Facts(dict):
 class Judge:
     """The rules, asked on one day. `products` is the list of well-known products as its own module reads it, `epss` {CVE id: value},
     `names` finds the id of a product (tools/vuln_names.py). A rule is asked when something of a flaw changed, and at each read
-    while a finding or a lead waits: a new EPSS value or another day alone raises nothing."""
+    while a finding or a lead waits. Another day alone raises nothing. An EPSS value that reaches the bar of a rule raises a flaw
+    once, while no rule ever raised it (`by_value`, `needs`, and the read in tools/vuln_stream.py)."""
 
     def __init__(self, rules: Rules, products, today: date | str, epss: dict | None = None, names=None):
         self.rules, self.products, self.epss, self.names, self.returned = rules, products, epss or {}, names, False
@@ -314,6 +315,26 @@ class Judge:
         """(action, name of the rule) of a flaw that something has to be done about, or None."""
         rule = self.won(row, returned)
         return (rule["then"], rule["name"]) if rule and ACTIONS[rule["then"]].cve else None
+
+    def lacks_only(self, row: dict | None, word: str) -> bool:
+        """Whether no rule raises the flaw and one would but for its words `word`. While the value of that word could not be read,
+        nobody knows whether the rule holds, so a lead or a finding that waits is kept and not ended."""
+        if not row or row.get("gone") or self.won(row):
+            return False
+        self.returned, facts = False, self._facts(row)
+        return any(ACTIONS[r["then"]].cve and any(t[0] == word for t in r["terms"]) and all(t[0] == word or holds([t], facts) for t in r["terms"])
+                   for r in self.rules.cve)
+
+    def by_value(self) -> set[str]:
+        """The flaws whose EPSS value meets the `epss` word of a rule that raises a flaw. Only for these can a new value alone
+        have brought a flaw under a rule, so only these rows are asked again without a change of their record."""
+        terms = [[t] for r in self.rules.cve if ACTIONS[r["then"]].cve for t in r["terms"] if t[0] == "epss"]
+        return {c for c, v in self.epss.items() if any(holds(t, {"epss": v}) for t in terms)} if terms else set()
+
+    def needs(self, row: dict | None, word: str) -> bool:
+        """Whether the rule that raises the flaw asks for `word`: without that value the flaw would not be raised as it is now."""
+        won = self.won(row)
+        return bool(won) and ACTIONS[won["then"]].cve and any(t[0] == word for t in won["terms"])
 
     def then_of(self, name) -> str:
         """The action of a rule by its name, "" for a name that the file does not have."""

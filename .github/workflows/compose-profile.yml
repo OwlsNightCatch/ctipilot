@@ -39,6 +39,9 @@ on:
       - "prompts/verification.md"
       - ".claude/agents/cti-research.md"
       - ".claude/agents/cti-verification.md"
+      - "tools/harness_files.py"
+      - ".opencode/**"
+      - "opencode.jsonc"
   workflow_dispatch: {}
 
 permissions:
@@ -113,7 +116,7 @@ jobs:
               exit 0
               ;;
             2)
-              echo "::error::config/org-profile.yaml is invalid — see the compose_prompts output above."
+              echo "::error::config/org-profile.yaml or an agent definition is invalid — see the compose_prompts output above."
               exit 1
               ;;
             3)
@@ -141,7 +144,10 @@ jobs:
           git add prompts/cti-run.md \
                   prompts/verification.md \
                   .claude/agents/cti-research.md \
-                  .claude/agents/cti-verification.md
+                  .claude/agents/cti-verification.md \
+                  .opencode/agents \
+                  .opencode/plugins/ctipilot.ts \
+                  opencode.jsonc
           if git diff --cached --quiet; then
             echo "::notice::--write produced no staged changes (drift resolved elsewhere)."
             exit 0

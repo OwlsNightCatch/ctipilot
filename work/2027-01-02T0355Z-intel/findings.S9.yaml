@@ -1,0 +1,350 @@
+domain: S9
+run_id: 2027-01-02T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2027-01-02T03:59:02Z
+ended_at: 2027-01-02T04:09:20Z
+duration_seconds: 618
+self_telemetry: { webfetch_calls: 0, websearch_calls: 6, bridge_fetches: 55 }
+items:
+  - title: "Robustel M1200 cellular modem/router: unauthenticated root command injection on the web login (CVE-2026-71999), fixed firmware not yet released"
+    sources:
+      - { url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231", publisher: "Robustel", date: "2026-12-31", role: "primary" }
+      - { url: "https://www.vulncheck.com/advisories/robustel-m1200-before-5.3.7-unauthenticated-os-command-injection-via-login-username", publisher: "VulnCheck", date: "2026-12-30", role: "corroborating" }
+    discovery_trace: "first seen at: CVE stream lead L23 (slice.S8.md, cve-record CVE-2026-71999) -> primary: Robustel Help Center, https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231 -> VulnCheck advisory -> M1200 firmware download page"
+    summary: |
+      Robustel's advisory of 2026-12-31 says an unauthenticated attacker who can reach the M1200 login endpoint can execute arbitrary commands as root (CVE-2026-71999, CVSS 3.1 9.8), on all firmware earlier than V5.3.7. VulnCheck, the CNA, describes the mechanism: when username validation or authentication fails, weblogin.lua places the unvalidated username into a shell command run through os.execute behind the /weblogin endpoint, so shell command substitution executes in the root nginx process (T1190, T1059.004). The planned fixed release V5.3.7 had not been released at publication, and the M1200 firmware page listed 5.3.6 (8 September 2025) as its latest release when read on 2027-01-02. Robustel advises restricting the web management interface (HTTP and HTTPS) to trusted networks until the update is available, and reviewing custom firewall rules and login-unblock settings. The same advisory lists three further flaws, which need an administrator login (CVE-2026-71997, CVE-2026-71998, CVE-2026-72000). Neither Robustel's advisory nor VulnCheck's page mentions exploitation, and CVE-2026-71999 is not in CISA KEV (catalog 2026.12.31). S9 assessment: where HTTP or WAF logs exist in front of the device, hunt POST requests to /weblogin whose username carries shell metacharacters.
+    claims:
+      - { text: "Unauthenticated attackers can execute arbitrary commands as root through the login endpoint", kind: fact, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231",
+          passage: "it can be exploited without authentication to execute arbitrary commands as root" }
+      - { text: "All firmware earlier than V5.3.7 is affected and V5.3.7 is only the planned fix", kind: fact, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231",
+          passage: "The affected firmware is M1200 before V5.3.7; the planned fixed version is V5.3.7." }
+      - { text: "The fixed firmware had not been released at publication", kind: fact, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231",
+          passage: "As the firmware containing the current fix has not yet been released, we are unfortunately unable to provide a download link" }
+      - { text: "The M1200 firmware page lists 5.3.6, released 8 September 2025, as its latest release", kind: fact, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/m1200-firmware-download",
+          passage: "M1200 · Released 8 September 2025" }
+      - { text: "On failed validation or authentication the raw username reaches a shell command run through os.execute behind /weblogin, as root in nginx", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/robustel-m1200-before-5.3.7-unauthenticated-os-command-injection-via-login-username",
+          passage: "When username validation or authentication fails, weblogin.lua concatenates the original, unvalidated username parameter into a double-quoted argument of a /usr/bin/black\\_box command run through os.execute, where shell command substitution remains active." }
+      - { text: "Restrict the web management interface (HTTP and HTTPS) to trusted networks until patched", kind: interim-mitigation, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231",
+          passage: "restrict inbound access to the web management interface (HTTP and HTTPS) to trusted networks only" }
+      - { text: "Devices with the management interface reachable from untrusted networks are the exposed ones", kind: exposure, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231",
+          passage: "Pay particular attention to devices whose management interface is reachable from untrusted networks." }
+      - { text: "Review custom firewall rules and login-unblock settings for unexpected changes", kind: post-compromise-check, owner: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231",
+          passage: "review custom firewall rules and login-unblock settings for unexpected changes" }
+    evidence:
+      - { quote: "it can be exploited without authentication to execute arbitrary commands as root", attribution: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231" }
+      - { quote: "As the firmware containing the current fix has not yet been released", attribution: "Robustel",
+          source_url: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231" }
+    region_nexus: "global; no Swiss or European deployment figures in the sources"
+    primary_sector_nexus: "indirect: industrial cellular modem for serial field equipment (utility and metering workflows per the vendor's product page)"
+    sector: "energy"
+    cves: [CVE-2026-71999, CVE-2026-71997, CVE-2026-71998, CVE-2026-72000]
+    techniques: [T1190, T1059.004]
+    affected_products: ["Robustel M1200"]
+    product_summaries:
+      - { product: "Robustel M1200", text: "A compact industrial LTE Cat-4 cellular modem and smart gateway from Robustel that connects serial equipment to IP networks.",
+          source_url: "https://www.robustel.com/product/m1200-industrial-gateway/",
+          passage: "The Robustel M1200-4L is a compact industrial LTE Cat-4 gateway that can run as a traditional modem or as a standalone smart gateway." }
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      Never dropped under the edge-class rule: anonymous request to root, no fix available. The datasheet and hardware manual state the M1200 has no Ethernet port, so exposure means the cellular-side or bridged IP path to the web management interface. The advisory's acknowledgements say the finder confirmed that the firmware he tested resolved the issues, so a fixed build exists but is not published. Reopen/update when V5.3.7 appears on the firmware page or exploitation is reported.
+    cve_table:
+      - { cve: CVE-2026-71999, product: "Robustel M1200", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "All versions earlier than V5.3.7", fixed: "none released: V5.3.7 planned (advisory of 2026-12-31)", affected_ranges: [{ product: "Robustel M1200", introduced: "0", fixed: "V5.3.7" }], fixed_versions: [], ranges_complete: true, type: "OS command injection in login endpoint (CWE-78)", vector: "network", auth: "none", source: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231" }
+      - { cve: CVE-2026-71997, product: "Robustel M1200", cvss: 6.5, cvss_version: "3.1", kev: false, exploited: "no report found", affected: "All versions earlier than V5.3.7", fixed: "none released: V5.3.7 planned", affected_ranges: [{ product: "Robustel M1200", introduced: "0", fixed: "V5.3.7" }], fixed_versions: [], ranges_complete: true, type: "OS command injection in custom firewall rule handling (file create or truncate as root)", vector: "network", auth: "administrator", source: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231" }
+      - { cve: CVE-2026-71998, product: "Robustel M1200", cvss: 4.9, cvss_version: "3.1", kev: false, exploited: "no report found", affected: "All versions earlier than V5.3.7", fixed: "none released: V5.3.7 planned", affected_ranges: [{ product: "Robustel M1200", introduced: "0", fixed: "V5.3.7" }], fixed_versions: [], ranges_complete: true, type: "stack buffer overflow in call records filtering (DoS)", vector: "network", auth: "high privilege", source: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231" }
+      - { cve: CVE-2026-72000, product: "Robustel M1200", cvss: 6.5, cvss_version: "3.1", kev: false, exploited: "no report found", affected: "All versions earlier than V5.3.7", fixed: "none released: V5.3.7 planned", affected_ranges: [{ product: "Robustel M1200", introduced: "0", fixed: "V5.3.7" }], fixed_versions: [], ranges_complete: true, type: "OS command injection in login-unblock feature", vector: "network", auth: "administrator", source: "https://support.robustel.com/portal/en/kb/articles/security-advisories-for-robustos-20261231" }
+
+  - title: "openDCIM: a default emergency LDAP account gives site administrator access on SAML or OIDC installations (CVE-2026-162566)"
+    sources:
+      - { url: "https://www.vulncheck.com/advisories/opendcim-20.01-before-26.02-authentication-bypass-via-default-ldap-credential", publisher: "VulnCheck", date: "2026-12-30", role: "primary" }
+      - { url: "https://github.com/opendcim/openDCIM/commit/aa3af2fef5edcd096375b92ed2034508f1ed427c", publisher: "openDCIM project", date: "2026-12-19", role: "corroborating" }
+    discovery_trace: "first seen at: CVE stream lead L16 (slice.S8.md, cve-record CVE-2026-162566) -> primary: VulnCheck advisory -> openDCIM fix commit aa3af2f -> openDCIM 26.02 login_ldap.php, create.sql, upgrade script and release notes"
+    summary: |
+      openDCIM 20.01 before 26.02 accepts a default emergency credential on its LDAP login page whatever authentication mode is configured, so on SAML or OIDC installations an unauthenticated request yields a site administrator session without the identity provider (VulnCheck, CVE-2026-162566, CVSS 4.0 9.3; T1190, T1078.001). The database schema seeds a non-empty value for the LDAP_Debug_Password setting, and the project's fix of 19 December 2026 makes login_ldap.php return 404 unless the configured mode is LDAP. The 26.01 to 26.02 upgrade script leaves the setting unchanged and the 26.02 release notes do not mention the bypass (S9 reading of the 26.02 files and notes). While the setting is non-empty the LDAP page accepts only the emergency account, so blanking it is the interim step. A first successful emergency login creates, if absent, a person record for the built-in account dcim named Emergency Administrator with site administrator rights, which is a direct check to run after patching. No exploitation report was found, and the CVE is not in CISA KEV (catalog 2026.12.31).
+    claims:
+      - { text: "openDCIM 20.01 before 26.02 accepts the default emergency credential regardless of configured authentication mode", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/opendcim-20.01-before-26.02-authentication-bypass-via-default-ldap-credential",
+          passage: "accepts the default LDAP\\_Debug\\_Password emergency credential regardless of configured authentication mode" }
+      - { text: "On SAML or OIDC installations unauthenticated attackers obtain site administrator sessions without the identity provider", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/opendcim-20.01-before-26.02-authentication-bypass-via-default-ldap-credential",
+          passage: "on SAML or OIDC installations to obtain site administrator sessions without the identity provider" }
+      - { text: "The fix stops login_ldap.php authenticating unless the configured mode is LDAP", kind: fact, owner: "openDCIM project",
+          source_url: "https://github.com/opendcim/openDCIM/commit/aa3af2fef5edcd096375b92ed2034508f1ed427c",
+          passage: "Make sure that the ldap_login page can only be used when the authentication method is set to ldap." }
+      - { text: "The 26.02 database schema seeds a non-empty default for the emergency setting and says a blank value disables it (the composer should not print the default value)", kind: fact, owner: "openDCIM project",
+          source_url: "https://raw.githubusercontent.com/opendcim/openDCIM/26.02/create.sql",
+          passage: "('LDAP_Debug_Password', 'dcimadmin', 'string', 'string', 'Leave blank to disable')" }
+      - { text: "While the emergency setting is set, the LDAP page accepts only the emergency account, and the product message gives the way to clear it", kind: interim-mitigation, owner: "openDCIM project",
+          source_url: "https://raw.githubusercontent.com/opendcim/openDCIM/26.02/login_ldap.php",
+          passage: "The ldap_debug_password is set and only the user dcim is valid for recovery.  Run UPDATE fac_Config SET Value='' WHERE Parameter='LDAP_Debug_Password'; to clear the debug password." }
+      - { text: "An emergency login creates a site administrator person record (dcim, Emergency Administrator) if none exists", kind: post-compromise-check, owner: "openDCIM project (code)",
+          source_url: "https://raw.githubusercontent.com/opendcim/openDCIM/26.02/login_ldap.php",
+          passage: "$person->SiteAdmin=true;" }
+      - { text: "The created record carries the name Emergency Administrator", kind: fact, owner: "openDCIM project (code)",
+          source_url: "https://raw.githubusercontent.com/opendcim/openDCIM/26.02/login_ldap.php",
+          passage: "$person->FirstName='Emergency';" }
+      - { text: "The 26.02 release notes list SQL injection and device template fixes, not this bypass", kind: fact, owner: "openDCIM project",
+          source_url: "https://github.com/opendcim/openDCIM/releases/tag/26.02",
+          passage: "Security fixes for sql injection" }
+    evidence:
+      - { quote: "accepts the default LDAP\\_Debug\\_Password emergency credential regardless of configured authentication mode", attribution: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/opendcim-20.01-before-26.02-authentication-bypass-via-default-ldap-credential" }
+    region_nexus: "global; open-source data-center inventory tool, originally developed at a US university"
+    primary_sector_nexus: "indirect: data-center management tool usable in public-sector and university server rooms"
+    sector: "public-sector"
+    cves: [CVE-2026-162566]
+    techniques: [T1190, T1078.001]
+    affected_products: ["openDCIM"]
+    product_summaries:
+      - { product: "openDCIM", text: "Open-source software for managing the infrastructure of a data center, from small to large.",
+          source_url: "https://github.com/opendcim/openDCIM",
+          passage: "An Open Source Software package for managing the infrastructure of a \ndata center, no matter how small or large." }
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      Management product: one anonymous request to admin with a published default. The project README carries a maintainer note about looking towards retirement and a planned final release (26.01, although 26.02 followed), so long-term maintenance is uncertain. Do not print the default password in the entry. Detection: web access-log POSTs to login_ldap.php on installations whose authentication mode is not LDAP (S9 assessment).
+    cve_table:
+      - { cve: CVE-2026-162566, product: "openDCIM", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "20.01 before 26.02", fixed: "26.02", affected_ranges: [{ product: "openDCIM", introduced: "20.01", fixed: "26.02" }], fixed_versions: ["26.02"], ranges_complete: true, type: "authentication bypass via default emergency credential (CWE-288)", vector: "network", auth: "none", source: "https://www.vulncheck.com/advisories/opendcim-20.01-before-26.02-authentication-bypass-via-default-ldap-credential" }
+
+  - title: "Pulumi MCP Server: unauthenticated code execution over its HTTP transport exposes Pulumi and cloud credentials (CVE-2026-82515)"
+    sources:
+      - { url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport", publisher: "VulnCheck", date: "2026-12-29", role: "primary" }
+      - { url: "https://www.npmjs.com/package/@pulumi/mcp-server/v/0.3.0", publisher: "Pulumi (npm package page)", date: "2026-12-22", role: "corroborating" }
+      - { url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-argument-injection-via-provider-parameter", publisher: "VulnCheck", date: "2026-12-29", role: "corroborating" }
+    discovery_trace: "first seen at: CVE stream lead L22 (slice.S8.md, cve-record CVE-2026-82515) -> primary: VulnCheck advisory -> Pulumi npm package page 0.3.0"
+    summary: |
+      The Pulumi MCP Server (@pulumi/mcp-server) from 0.1.6 to before 0.3.0 has an HTTP transport that binds to all interfaces by default and creates MCP sessions without any credential. Its registry tools pass a caller-supplied provider value to pulumi package get-schema, which fetches and runs the named provider, so an unauthenticated network attacker gets code execution as the server process, with access to the operator's Pulumi access token and cloud credentials (VulnCheck, CVE-2026-82515, CVSS 4.0 9.3; T1190). Only the HTTP transport is exposed: the documented client setups start the server with stdio. Version 0.3.0 requires a bearer token and listens on 127.0.0.1 by default, although its Docker image sets the listener to 0.0.0.0. Pulumi has deprecated the package in favour of its hosted server. 0.3.0 also fixes CVE-2026-82516, an argument injection in the same provider parameter (CVSS 4.0 6.9). No exploitation report was found, and CVE-2026-82515 is not in CISA KEV (catalog 2026.12.31). S9 assessment: on hosts that ran the HTTP mode, hunt get-schema child processes of the server with unfamiliar provider values and rotate the Pulumi token and cloud keys the process could read.
+    claims:
+      - { text: "The HTTP transport binds all interfaces by default and mints sessions without a credential", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport",
+          passage: "missing authentication vulnerability in its HTTP transport, which binds to all interfaces by default and mints MCP sessions without any credential" }
+      - { text: "Unauthenticated attackers can make the server load and execute a chosen provider, reaching the Pulumi token and cloud credentials", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport",
+          passage: "achieving code execution as the server process with access to the operator's Pulumi access token and cloud credentials" }
+      - { text: "0.1.6 to before 0.3.0 are affected", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport",
+          passage: "from 0.1.6 and prior to 0.3.0" }
+      - { text: "Pulumi states versions before 0.3.0 have known security vulnerabilities and the package is deprecated", kind: fact, owner: "Pulumi",
+          source_url: "https://www.npmjs.com/package/@pulumi/mcp-server/v/0.3.0",
+          passage: "Versions before 0.3.0 have known security vulnerabilities. If you cannot move to the hosted server yet, upgrade to 0.3.0." }
+      - { text: "Documented client setup starts the server with stdio", kind: exposure, owner: "Pulumi",
+          source_url: "https://www.npmjs.com/package/@pulumi/mcp-server/v/0.3.0",
+          passage: "claude mcp add -s user pulumi -- npx @pulumi/mcp-server@latest stdio" }
+      - { text: "0.3.0 HTTP mode requires a bearer token on every request", kind: fact, owner: "Pulumi",
+          source_url: "https://www.npmjs.com/package/@pulumi/mcp-server/v/0.3.0",
+          passage: "HTTP mode requires a bearer token on every request" }
+      - { text: "The Docker image sets the listener to all interfaces", kind: fact, owner: "Pulumi",
+          source_url: "https://www.npmjs.com/package/@pulumi/mcp-server/v/0.3.0",
+          passage: "The Docker image sets `MCP_HTTP_HOST=0.0.0.0` so that published ports work." }
+      - { text: "0.3.0 fixes a second flaw, argument injection via the provider parameter", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-argument-injection-via-provider-parameter",
+          passage: "contains an argument injection vulnerability in its registry tools" }
+    evidence:
+      - { quote: "binds to all interfaces by default and mints MCP sessions without any credential", attribution: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: developer and IaC tooling holding cloud credentials at IT providers and administrations that use Pulumi"
+    sector: "technology"
+    cves: [CVE-2026-82515, CVE-2026-82516]
+    techniques: [T1190]
+    affected_products: ["Pulumi MCP Server"]
+    product_summaries:
+      - { product: "Pulumi MCP Server", text: "A server that implements the Model Context Protocol for Pulumi, giving AI agents infrastructure-as-code tools, including previewing and deploying cloud infrastructure.",
+          source_url: "https://www.npmjs.com/package/@pulumi/mcp-server/v/0.3.0",
+          passage: "The Pulumi MCP Server enables advanced Infrastructure as Code development capabilities for connected agents." }
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      Same class as the store's UI-TARS MCP HTTP-mode entry. The npm page says 0.3.0 was published 11 days before 2027-01-02 (registry time 2026-12-22). The Pulumi GitHub repository's advisories and releases pages returned 404 on this run.
+    cve_table:
+      - { cve: CVE-2026-82515, product: "Pulumi MCP Server", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "0.1.6 before 0.3.0 (HTTP transport)", fixed: "0.3.0", affected_ranges: [{ product: "Pulumi MCP Server", introduced: "0.1.6", fixed: "0.3.0" }], fixed_versions: ["0.3.0"], ranges_complete: true, type: "missing authentication leading to code execution (CWE-306, CWE-94)", vector: "network", auth: "none", source: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport" }
+      - { cve: CVE-2026-82516, product: "Pulumi MCP Server", cvss: 6.9, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "prior to 0.3.0", fixed: "0.3.0", affected_ranges: [{ product: "Pulumi MCP Server", introduced: "0", fixed: "0.3.0" }], fixed_versions: ["0.3.0"], ranges_complete: true, type: "argument injection (CWE-88)", vector: "network", auth: "none over the HTTP transport", source: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-argument-injection-via-provider-parameter" }
+
+  - title: "UVdesk helpdesk: an e-mail with a crafted attachment name can write a PHP file into the web root (CVE-2026-162078), no tagged release has the fix"
+    sources:
+      - { url: "https://www.vulncheck.com/advisories/uvdesk-core-framework-through-1.1.7-path-traversal-via-microsoft-365-email-attachment-filename", publisher: "VulnCheck", date: "2026-12-29", role: "primary" }
+      - { url: "https://github.com/uvdesk/core-framework/issues/726", publisher: "uvdesk/core-framework issue (reporter Carfeii)", date: "2026-10-08", role: "corroborating" }
+      - { url: "https://github.com/uvdesk/core-framework/commit/37ecb624caa1d2921bdd0f34d5d5e85c5f55502f", publisher: "UVdesk project", date: "2026-11-23", role: "corroborating" }
+      - { url: "https://github.com/uvdesk/core-framework/releases", publisher: "UVdesk project", date: "2025-09-19", role: "corroborating" }
+    discovery_trace: "first seen at: CVE stream lead L27 (slice.S8.md, cve-record CVE-2026-162078) -> primary: VulnCheck advisory -> project issue #726 -> fix commit 37ecb62 -> v1.1.7 TicketService.php -> releases page and Packagist"
+    summary: |
+      UVdesk core-framework through 1.1.7 writes Microsoft 365 e-mail attachments to disk under the sender-supplied file name, so anyone who e-mails a helpdesk mailbox with path traversal sequences in the attachment name can write a PHP file into the web root and run code, without any login (VulnCheck, CVE-2026-162078, CVSS 4.0 9.3; T1190, T1505.003). In the v1.1.7 code the Microsoft 365 path joins public/assets/threads/<ticket id>/ and the raw name before writing the file. A commit of 23 November 2026 sanitises attachment names, but the newest release of the project is still v1.1.7 (September 2025), so no tagged release carries the fix. Precondition: a Microsoft 365 mailbox integration feeding the helpdesk. The project's issue #726, still open, also reports that ordinary agents can change administrator-level mail and integration settings. No exploitation report was found and the CVE is not in CISA KEV (catalog 2026.12.31). S9 assessment: hunt PHP files below public/assets/threads and inbound helpdesk mail whose attachment names carry traversal sequences.
+    claims:
+      - { text: "Unauthenticated attackers can e-mail a helpdesk mailbox with a traversal attachment name to write a PHP file into the web root for RCE", kind: claim, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/uvdesk-core-framework-through-1.1.7-path-traversal-via-microsoft-365-email-attachment-filename",
+          passage: "Attackers can email a helpdesk mailbox with an attachment filename containing ../ sequences to write a PHP file into the web root for remote code execution." }
+      - { text: "Affected are releases through 1.1.7", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/uvdesk-core-framework-through-1.1.7-path-traversal-via-microsoft-365-email-attachment-filename",
+          passage: "UVdesk core-framework through 1.1.7 contains a path traversal vulnerability in TicketService::saveThreadEmailAttachments()" }
+      - text: "The Microsoft 365 path writes under public/assets/threads/<id>/ with the raw name"
+        kind: fact
+        owner: "UVdesk code v1.1.7"
+        source_url: "https://raw.githubusercontent.com/uvdesk/core-framework/v1.1.7/Services/TicketService.php"
+        passage: |-
+          $prefixOutlook = $basePublicPath . 'assets/threads/' . $thread->getId() . '/';
+      - text: "The raw attachment name is appended to that prefix"
+        kind: fact
+        owner: "UVdesk code v1.1.7"
+        source_url: "https://raw.githubusercontent.com/uvdesk/core-framework/v1.1.7/Services/TicketService.php"
+        passage: |-
+          $filePath = $prefixOutlook . $attachmentContent['name'];
+      - { text: "A sanitising commit was made on 23 November 2026", kind: fact, owner: "UVdesk project",
+          source_url: "https://github.com/uvdesk/core-framework/commit/37ecb624caa1d2921bdd0f34d5d5e85c5f55502f",
+          passage: "Subject: [PATCH] Sanitize uploaded attachment file names" }
+      - { text: "The newest release listed is v1.1.7", kind: fact, owner: "UVdesk project",
+          source_url: "https://github.com/uvdesk/core-framework/releases",
+          passage: "Release Notes v1.1.7" }
+      - { text: "The reporter also states ordinary agents can modify administrator-level integration and helpdesk settings", kind: claim, owner: "issue reporter Carfeii",
+          source_url: "https://github.com/uvdesk/core-framework/issues/726",
+          passage: "Ordinary agents can modify administrator-level integration and helpdesk settings" }
+    evidence:
+      - { quote: "Attackers can email a helpdesk mailbox with an attachment filename containing ../ sequences to write a PHP file into the web root for remote code execution.", attribution: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/uvdesk-core-framework-through-1.1.7-path-traversal-via-microsoft-365-email-attachment-filename" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: self-hosted ticketing fed by public mailboxes, usable by public bodies and IT providers"
+    sector: "technology"
+    cves: [CVE-2026-162078]
+    techniques: [T1190, T1505.003]
+    affected_products: ["UVdesk core-framework"]
+    product_summaries:
+      - { product: "UVdesk core-framework", text: "The core bundle of the UVdesk open-source helpdesk, which turns customer e-mails arriving in support mailboxes into trackable tickets.",
+          source_url: "https://github.com/uvdesk/core-framework",
+          passage: "Seamlessly integrate your support email mailboxes with the helpdesk to automatically convert every customer email into a trackable ticket." }
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      No fixed release on GitHub or Packagist (v1.1.7 of 2025-09-19 is newest; the date is Packagist's release time, https://repo.packagist.org/p2/uvdesk/core-framework.json). The fix is commit 37ecb62 in the repository. The issue thread offers a PoC on request only.
+    cve_table:
+      - { cve: CVE-2026-162078, product: "UVdesk core-framework", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "through 1.1.7", fixed: "no tagged release; fix only as repository commit 37ecb624", affected_ranges: [{ product: "UVdesk core-framework", introduced: "0", last_affected: "1.1.7" }], fixed_versions: [], ranges_complete: true, type: "path traversal file write leading to RCE (CWE-22)", vector: "network (e-mail)", auth: "none", source: "https://www.vulncheck.com/advisories/uvdesk-core-framework-through-1.1.7-path-traversal-via-microsoft-365-email-attachment-filename" }
+
+  - title: "Locatoraid Store Locator (WordPress): unauthenticated SQL injection that Patchstack marks as known exploited (CVE-2026-159748)"
+    sources:
+      - { url: "https://patchstack.com/database/wordpress/plugin/locatoraid/vulnerability/wordpress-locatoraid-store-locator-plugin-3-9-77-sql-injection-vulnerability", publisher: "Patchstack", date: "2026-12-28", role: "primary" }
+    discovery_trace: "first seen at: CVE stream lead L18 (slice.S8.md, cve-record CVE-2026-159748) -> primary: Patchstack database page (marked known exploited) -> WebSearch (\"Patchstack \\\"Known to be exploited\\\" Locatoraid Store Locator SQL injection CVE-2026-159748 attacks\") found no second source"
+    summary: |
+      Patchstack, the CNA, shows CVE-2026-159748, an unauthenticated SQL injection in the Locatoraid Store Locator WordPress plugin through 3.9.77, as "Known to be exploited! (KEV)"; its page data also flags it as exploited, unlike the three sibling Patchstack SQL injection records read on this run. Fixed in 3.9.78, and Patchstack says it has a mitigation rule. No other source states exploitation: CISA KEV (catalog 2026.12.31) does not list it and the CVE record's CISA-ADP assessment recorded exploitation "none" on 2026-12-30. Patchstack gives no dates, volume or observed behaviour. CVSS 3.1 9.3 (confidentiality high, integrity none) indicates database disclosure rather than code execution (T1190).
+    claims:
+      - { text: "Patchstack marks the flaw as known exploited", kind: claim, owner: "Patchstack",
+          source_url: "https://patchstack.com/database/wordpress/plugin/locatoraid/vulnerability/wordpress-locatoraid-store-locator-plugin-3-9-77-sql-injection-vulnerability",
+          passage: "Known to be exploited! (KEV)" }
+      - { text: "Affected up to 3.9.77, patched in 3.9.78", kind: fact, owner: "Patchstack",
+          source_url: "https://patchstack.com/database/wordpress/plugin/locatoraid/vulnerability/wordpress-locatoraid-store-locator-plugin-3-9-77-sql-injection-vulnerability",
+          passage: "Update to version 3.9.78 or later to resolve the vulnerability." }
+      - { text: "Patchstack has a mitigation rule for it", kind: interim-mitigation, owner: "Patchstack",
+          source_url: "https://patchstack.com/database/wordpress/plugin/locatoraid/vulnerability/wordpress-locatoraid-store-locator-plugin-3-9-77-sql-injection-vulnerability",
+          passage: "Patchstack has issued a mitigation rule to block any attacks until you have updated to a patched version." }
+    evidence:
+      - { quote: "Known to be exploited! (KEV)", attribution: "Patchstack",
+          source_url: "https://patchstack.com/database/wordpress/plugin/locatoraid/vulnerability/wordpress-locatoraid-store-locator-plugin-3-9-77-sql-injection-vulnerability" }
+    region_nexus: "global; no nexus to Switzerland stated"
+    primary_sector_nexus: "weak: store and location finder plugin on WordPress sites"
+    sector: "retail"
+    cves: [CVE-2026-159748]
+    techniques: [T1190]
+    affected_products: ["Locatoraid Store Locator"]
+    product_summaries:
+      - { product: "Locatoraid Store Locator", text: "A WordPress store locator plugin that lets visitors find locations such as stores or dealers.",
+          source_url: "https://wordpress.org/plugins/locatoraid/",
+          passage: "Locatoraid is a lightweight, easy-to-use store locator plugin." }
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "Niche plugin unlikely on public-sector sites; returned only because the CNA marks it known exploited. Reopen or publish if CISA KEV lists it or a second source reports attacks."
+    cve_table:
+      - { cve: CVE-2026-159748, product: "Locatoraid Store Locator", cvss: 9.3, cvss_version: "3.1", kev: false, exploited: "claimed by Patchstack (known exploited); not in CISA KEV", affected: "<= 3.9.77", fixed: "3.9.78", affected_ranges: [{ product: "Locatoraid Store Locator", introduced: "0", fixed: "3.9.78" }], fixed_versions: ["3.9.78"], ranges_complete: true, type: "SQL injection (CWE-89)", vector: "network", auth: "none", source: "https://patchstack.com/database/wordpress/plugin/locatoraid/vulnerability/wordpress-locatoraid-store-locator-plugin-3-9-77-sql-injection-vulnerability" }
+
+  - title: "Aralez reverse proxy: forward-auth path rules can be bypassed without login (CVE-2026-162663), fixed in 0.96.2"
+    sources:
+      - { url: "https://github.com/sadoyan/aralez/security/advisories/GHSA-7grq-7wfg-q3mv", publisher: "Aralez project", date: "2026-12-26", role: "primary" }
+      - { url: "https://www.vulncheck.com/advisories/aralez-before-0.96.2-incorrect-authorization-via-forward-auth-x-forwarded-uri", publisher: "VulnCheck", date: "2026-12-30", role: "corroborating" }
+    discovery_trace: "first seen at: CVE stream lead L24 (slice.S8.md, cve-record CVE-2026-162663) -> primary: GitHub advisory GHSA-7grq-7wfg-q3mv -> VulnCheck advisory"
+    summary: |
+      Aralez up to 0.96.1, a Rust reverse proxy, sends its auth endpoint's own path in X-Forwarded-Uri to a forward-auth service instead of the client's requested path, so a path-based policy that permits the auth endpoint authorises any path (CVE-2026-162663, fixed in 0.96.2; T1190). An unauthenticated caller then reads protected responses and invokes protected upstream operations. Preconditions: forward auth is configured, the auth service decides by X-Forwarded-Uri and allows its own endpoint; services that authorise every path identically are not affected (project advisory). No exploitation report was found.
+    claims:
+      - { text: "Aralez sends the auth endpoint path, not the requested path, in X-Forwarded-Uri", kind: fact, owner: "Aralez project",
+          source_url: "https://github.com/sadoyan/aralez/security/advisories/GHSA-7grq-7wfg-q3mv",
+          passage: "It does not send the original client request URI in this header." }
+      - { text: "Exploitation needs a path-aware auth service relying on X-Forwarded-Uri", kind: exposure, owner: "Aralez project",
+          source_url: "https://github.com/sadoyan/aralez/security/advisories/GHSA-7grq-7wfg-q3mv",
+          passage: "The flaw requires an auth service that uses `X-Forwarded-Uri` for path-based authorization and does not derive the protected path from another trusted source." }
+      - { text: "Patched in 0.96.2, affected up to 0.96.1", kind: fact, owner: "Aralez project",
+          source_url: "https://github.com/sadoyan/aralez/security/advisories/GHSA-7grq-7wfg-q3mv",
+          passage: "affected =< 0.96.1 · patched 0.96.2" }
+    evidence:
+      - { quote: "unauthenticated callers can read protected responses and invoke protected operations for paths that the auth service would deny if given the actual client URI", attribution: "Aralez project",
+          source_url: "https://github.com/sadoyan/aralez/security/advisories/GHSA-7grq-7wfg-q3mv" }
+    region_nexus: "global"
+    primary_sector_nexus: "weak: niche edge proxy"
+    sector: "technology"
+    cves: [CVE-2026-162663]
+    techniques: [T1190]
+    affected_products: ["Aralez"]
+    product_summaries:
+      - { product: "Aralez", text: "A reverse proxy written in Rust on Cloudflare's Pingora engine, with TLS, upstream management and Consul and Kubernetes integration.",
+          source_url: "https://github.com/sadoyan/aralez",
+          passage: "Aralez is a high-performance Rust reverse proxy with zero-configuration automatic protocol handling, TLS, and upstream management" }
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Edge-class authentication bypass (never a silent drop), but a niche proxy with a narrow configuration precondition and no exploitation. Reopen on exploitation or evidence of use in the constituency."
+    cve_table:
+      - { cve: CVE-2026-162663, product: "Aralez", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "up to 0.96.1", fixed: "0.96.2", affected_ranges: [{ product: "Aralez", introduced: "0", fixed: "0.96.2" }], fixed_versions: ["0.96.2"], ranges_complete: true, type: "incorrect authorization in forward auth (CWE-863)", vector: "network", auth: "none", source: "https://github.com/sadoyan/aralez/security/advisories/GHSA-7grq-7wfg-q3mv" }
+
+coverage_gaps:
+  - { source_id: jina, reason: "reader credit exhausted (HTTP 402) and anonymous tier refused (401): the Robustel vulnerability-reports index (client-rendered) and github.com/pulumi/mcp-server advisories/releases pages (direct 404) could not be read; the specific Robustel advisory and npm page carried the stories" }
+fetch_failures: []
+source_ledger:
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "read by the CVE stream at 2027-01-02T03:56:11Z (ok); leads L16 to L30 worked from it" }
+  - { id: github-advisory, tier: standard, attempted: false, note: "not reachable from this place (proxy allows only session repositories); the watch reads it. The named repo advisories of my leads were read directly" }
+  - id: cve-stream
+    tier: standard
+    attempted: true
+    transport: cve-record
+    horizon_hours: 26
+    in_horizon_items: 15
+    returned: 6
+    note: |
+      Items: L16 openDCIM, L18 Locatoraid, L22 Pulumi MCP, L23 Robustel, L24 Aralez (borderline), L27 UVdesk. Drops: L17 CVE-2023-54432 gate (CodeFever, niche self-hosted Git; reset codes computable only with the default or empty TOTP salt, fixed by commit 21078db of 2026-12-25, issue #242 states no exploitation). L19 CVE-2026-159678 gate (Podlove plugin SQLi, Patchstack is_exploited false, fixed 4.5.11). L20 CVE-2026-162432 gate (Nessie data-lake catalog, dot-segment anonymous-path bypass fixed 0.110.2, no exploitation). L21 CVE-2026-162574 gate (Craftplan niche ERP, fixed 0.6.2). L25 CVE-2026-162003 gate (HentaiPark consumer media app, fixed 0.17.3). L26 CVE-2026-159305 gate (JobBoardWP SQLi, is_exploited false, fixed 1.3.8). L28 CVE-2026-159746 gate (WP Mailster SQLi, is_exploited false, fixed 1.9.3.0, no mitigation rule). L29 CVE-2026-162585 gate (Ycode website builder, anyone can self-register as designer when Supabase sign-ups are on, fixed 1.45.11, no exploitation). L30 CVE-2026-52351 duplicate: ILIAS MyStaff SQLi is MantisBT 47691, already in entries/2026-05-28/ilias-lms-nine-fixes-shipped-2026-05-27-two-critical-access.md; new are only the CVE id and turingpoint's statement that it needs a logged-in user with an OrgUnit position (the record's PR:N is wrong) and that ILIAS 8 has no fix (https://turingpoint.de/advisories/tp-2026-005/); main agent may add the CVE id to that entry.
+retro:
+  friction: "The slice is named for S8 while I work L16-L30 of it; claim.py flagged a same-story collision between two Patchstack SQL injection claims that were different plugins (needed --force). Patchstack's exploited marker is only visible in raw page HTML or its page data, not in a --grep of the single-line page."
+  cost: "Most calls went to confirming fix state in code and release pages (openDCIM, UVdesk, Robustel); it paid off: two of six items have no released fix or a non-obvious residual setting."
+  suggestion: "cve_stream or cve-record could carry Patchstack's is_exploited flag for Patchstack-CNA records (it is in the page data as is_exploited true/false): CVE-2026-159748 was flagged exploited there while KEV and CISA-ADP said none, and a drop on the record alone would have missed it."

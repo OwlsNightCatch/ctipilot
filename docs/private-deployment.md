@@ -128,7 +128,7 @@ A server that is not connected stops nothing: the agent still starts, the provid
 
 ### Choose what gets an entry and what becomes a lead
 
-[`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) holds rules that say what happens with a flaw: an entry without triage, a lead for an agent, or nothing. Write as many as you need, by score, exploitation, age, product and your own attack surface. The [guide](vulnerability-rules.md) explains every word and has rules to copy. As shipped, an exploited flaw in a well-known product gets an entry when it is at most 90 days old, and other severe or exploited flaws are leads.
+[`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) holds rules that say what happens with a flaw: an entry without triage, a lead for an agent, or nothing. Write as many as you need, by score, exploitation, age, product and your own attack surface. The [guide](vulnerability-rules.md) explains every word and has rules to copy. As shipped, an exploited flaw in a well-known product gets an entry when it is at most 90 days old. Every other exploited flaw is a lead, and so is a flaw with a high score in a well-known product. A score alone makes no lead for a product that is not on the list.
 
 The rules about your own products use the words of `attack_surface`, for example `affected + exposed + cvss >= 9.0`. They hold nothing until your profile names a product. [`config/well-known-products.yaml`](../config/well-known-products.yaml) holds groups of products in wide use that a rule can name. It says nothing about your organization, and nothing reads it as what you run.
 

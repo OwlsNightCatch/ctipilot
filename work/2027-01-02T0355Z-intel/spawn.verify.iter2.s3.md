@@ -1,0 +1,37 @@
+# Brief verify.iter2.s3: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py`. The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2027-01-02T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2027-01-02T0355Z-intel/scope.iter2.s3.yaml. Write verification.iter2.s3.claims.yaml, verification.iter2.s3.findings.yaml and verification.iter2.s3.notes.yaml under work/2027-01-02T0355Z-intel/ and close with `python3 tools/verify_close.py 2027-01-02T0355Z-intel iter2.s3` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql.md
+  - entries/2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida.md
+- Run record: runs/2027-01-02/2027-01-02T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py, last run in gate.log):
+  - summary: 89 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2027-01-02T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2027-01-02T0355Z-intel/verification.iter1*.findings.yaml and work/2027-01-02T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. `now:` is the text that stands. CHECK marks a fix that may not have been made. Check every applied fix against its cited passage before you walk the scope.
+
+- 18. F3 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida: Lupovis says the opposite scope: "Alert on the policy values themselves, whatever sets them: DisableAntiSpyware, and under Real-Time Protection, DisableRealtimeMonitoring and DisableBehaviorMonitoring." The entry narrows the alert to write… | applied: Registry line names the three values, whatever sets them | now: "Registry: `DisableAntiSpyware`, `DisableRealtimeMonitoring` or `DisableBehaviorMonitoring` set under `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender` (the last two in `Real-Time Protection`), whatever sets them ("
+- 19. F4 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida: No cited fact carries this benign lookalike. The page says nothing about management tools creating tasks, and on the Defender values it says "Legitimate management tools do not write these on servers at 10 p.m." Fix: delete the first sente… | applied: benign lookalike sentence cut | now: (the sentence no longer stands)
+- 20. F4 2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql: No cited fact supports this discriminator: the Patchstack page states no request pattern, no parameter and nothing about normal search input. "Quoting in a parameter" is also a weak signal on a store search, where apostrophes in place name… | applied: Triage line cut | now: (the sentence no longer stands)
+- 21. F8 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida: Data theft is missing from title, headline, summary, body and Detection, though T1567.002 is in techniques. Lupovis: "an uploader that pushes data in 500 MB blocks to an Azure Blob container the crew named exfil" and "Its log shows a 674 M… | applied: data upload in title, headline, summary, body and a Network telemetry line | now: "…off virtual machines, deleted backup sets and launched the Rhysida encryptor as services on hypervisors, on whole server drives, on workstation profiles over SMB and through a startup script added to Group Policy."
+- 22. F8 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida: The Detection block omits the sign Lupovis calls "the easiest thing in this whole intrusion to detect": a service installed with a `cmd.exe /c` image path running a batch file (System 7045, Security 4697 if audited), followed by 7009 or 70… | applied: service install pair added to the Audit logs line | now: (no claim row held the quoted text: check the file)
+- 23. F8 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida: The response steps are cut in ways that change what a responder does. Lupovis: rotate krbtgt twice "with replication in between, then every privileged and service account. Remove the SockDc, TunDc and SysyService tasks", and for a planted… | applied: takeaway removes tasks and startup script before reboot, then full credential reset | now: "**Defender takeaway:** where this chain is found, remove the proxy and tunnel tasks and any planted startup script, bump the policy version before any reboot, then reset the used account, rotate `krbtgt` twice (replicat…"
+- 24. F9 2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql: (low confidence) The same Patchstack page also reads "This vulnerability is highly dangerous and expected to become exploited", which looks like template risk text beside its exploited badge (its page data sets is_exploited true). The sour… | applied: sourcing_note says the page also words exploitation as expected | now: (no claim row held the quoted text: check the file)
+- 25. F11 2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql: A reader takes "(KEV)" in the body for the CISA catalogue; the CVE is not in it (catalogue 2026.12.31) and only the sourcing note says so. Add "its own label; not in CISA KEV on 2 January 2027" to the body sentence, or word it as Patchstac… | applied: body says Patchstack itself marks it known exploited; the "(KEV)" quote stays in evidence | now: (no claim row held the quoted text: check the file)
+- 26. F11 2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql: The takeaway repeats the headline and summary (update to 3.9.78), and the removal clause is generic advice that no cited page gives. Cut the line. | applied: takeaway cut | now: "Update Locatoraid Store Locator to 3.9.78 or later on every WordPress site that runs it; Patchstack marks the flaw as known exploited."
+- 27. F11 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida: The phrase reads as if whole drives were also encrypted over SMB. The page lists "whole drives, every workstation profile over SMB" and runs the drive jobs on the individual servers. Reword to "on whole server drives, on workstation profil… | applied: "on whole server drives, on workstation profiles over SMB" | now: "…off virtual machines, deleted backup sets and launched the Rhysida encryptor as services on hypervisors, on whole server drives, on workstation profiles over SMB and through a startup script added to Group Policy."
+
+## Notes from the main agent
+
+- Apple support pages 149227 and 149230 state no publication date in their metadata; their text shows "Released October 26, 2026".
+- The StepSecurity page's metadata states no date; its text shows January 1, 2027.
+- verify_in_this_iteration: the new Rocket.Chat paragraph on GHSA-275v-8m8g-q3wq against that advisory.
+- verify_in_this_iteration: the rewritten Detection block and takeaway of the Lupovis Rhysida entry against the Lupovis post.
+- The declined finding of iteration 1: `fixed_versions` cannot be added to the Keycloak entry, which was first published without these keys (the record tool refuses them).

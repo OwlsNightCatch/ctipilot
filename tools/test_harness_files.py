@@ -851,10 +851,9 @@ def test_claude_code_reads_nothing_of_the_opencode_layer():
         assert ".opencode" not in src.read_text(encoding="utf-8"), f"{src.name} names the OpenCode layer"
     settings = (ROOT / ".claude/settings.json").read_text(encoding="utf-8")
     assert "opencode" not in settings.lower()
-    # .claude/worktrees/ holds whole checkouts of local sessions, each with a layer of its own
-    stray = [p for p in (ROOT / ".claude").glob("*") if p.name != "worktrees" and ("opencode" in p.name.lower() or (
-        p.is_dir() and any("opencode" in q.name.lower() for q in p.rglob("*"))))]
-    assert not stray, f"nothing of the layer under .claude/: {stray}"
+    # .claude/worktrees/ holds whole copies of the repo for other sessions. Git ignores it, and it is not what this session reads.
+    found = [p for p in (ROOT / ".claude").glob("**/*opencode*") if "worktrees" not in p.relative_to(ROOT / ".claude").parts[:1]]
+    assert not found, f"nothing of the layer under .claude/: {found[:3]}"
 
 
 def main() -> int:

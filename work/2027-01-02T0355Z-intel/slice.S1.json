@@ -1,0 +1,1059 @@
+[
+ {
+  "id": "advisories-ncsc-nl",
+  "publisher": "NCSC-NL — Security Advisories",
+  "url": "https://advisories.ncsc.nl/rss/advisories",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "en",
+   "nl"
+  ],
+  "category": [
+   "ch-eu",
+   "gov",
+   "active-breaking",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "nces and per-CVE vectors, so it is the first rung. NCSC prose can disagree with the CVE entry's own vector. | 2026-10-15 (S1): use `ncsc-nl csaf <id>` instead of `extract` on advisories.ncsc.nl pages, which burns reader credit. | 2026-10-22 (S1): advisories.ncsc.nl/advisory?id=<id> renders only a redirect to the SPA home through `extract`; `ncsc-nl csaf <id>` returns the full advisory and is the working read. | 2026-12-05 v4.67: `extract https://advisories.ncsc.nl/advisory?id=<id>` reads the advisory through its CSAF and caches it under that URL; `ncsc-nl csaf <id>` caches the same text there.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://advisories.ncsc.nl/rss/advisories",
+   "state": "quiet",
+   "note": "newest item 2026-12-30",
+   "newest": "2026-12-30T15:51:42Z"
+  }
+ },
+ {
+  "id": "anssi-fr",
+  "publisher": "ANSSI / CERT-FR",
+  "url": "https://www.cert.ssi.gouv.fr/",
+  "rss_url": "https://www.cert.ssi.gouv.fr/feed/",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "fr",
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "gov",
+   "active-breaking"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "nks from the CERT-FR recipes now resolve under www.cert.cyber.gouv.fr; `feed https://www.cert.ssi.gouv.fr/alerte/feed/ 8` lists the CERTFR-2026-ALE alerts, `feed https://www.cert.ssi.gouv.fr/cti/feed/ 8` the CTI items, and `extract` of an ACT bulletin page returns its CVE/CVSS/PoC table. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (40 dated items, newest 2026-12-01). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.cert.ssi.gouv.fr/feed/",
+   "state": "quiet",
+   "note": "newest item 2026-12-30",
+   "newest": "2026-12-30T00:00:00Z"
+  }
+ },
+ {
+  "id": "bsi-de",
+  "publisher": "BSI Germany — CERT-Bund WID",
+  "url": "https://wid.cert-bund.de/content/public/securityAdvisory/rss",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "de",
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "gov",
+   "active-breaking",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "bsi-rss --hours 48 --feed",
+  "notes_tail": "lds its newest 250 items, about five hours of the weekday batch (07:28 to 12:58Z on 2026-12-02 of a 278-item day), and the probe read 60. health_cmd is now `bsi-rss --hours 48 --feed`, which backfills from the portal API (wid.cert-bund.de/content/public/securityAdvisory?sort=published,desc), and the planner probes it. `bsi-rss --hours N` lines backfill the same way. | 2026-12-05 v4.67: `extract <portal URL>` reads a WID-SEC advisory through its CSAF (notes, products, CVEs, references, revision history) and caches it under the portal URL entries cite; `bsi-csaf <id>` caches the same text there.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "bsi-rss --hours 48",
+   "state": "quiet",
+   "note": "newest item 2026-12-31",
+   "newest": "2026-12-31T12:20:00Z"
+  }
+ },
+ {
+  "id": "cert-eu",
+  "publisher": "CERT-EU",
+  "url": "https://cert.europa.eu/publications/security-advisories",
+  "rss_url": "https://cert.europa.eu/publications/security-advisories-rss",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "gov",
+   "active-breaking",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "o Jan 2026. The direct-URL bridge on /publications/security-advisories is the DEAD rung (JS-rendered listing, empty <main>). Also a content-type point that explains the long zero-contribution streak: CERT-EU's advisory series is exclusively vendor-vulnerability bulletins, so the incidents/regulator sweep will structurally never credit this source; it belongs to the vulnerability sweep. | 2026-12-03 (platform review, v4.64): the advisories RSS (the one `cert-eu recent` parses) is the probe feed, so a quiet day costs S1 no call. Its CET stamps read as UTC, an hour late, inside the window margin.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://cert.europa.eu/publications/security-advisories-rss",
+   "state": "quiet",
+   "note": "newest item 2026-12-21",
+   "newest": "2026-12-21T16:48:57Z"
+  }
+ },
+ {
+  "id": "cisa-advisories",
+  "publisher": "CISA Cybersecurity Advisories",
+  "url": "https://www.cisa.gov/news-events/cybersecurity-advisories",
+  "rss_url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "active-breaking",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "cisa csaf-recent 10",
+  "notes_tail": "tform review): older rows are on zero-based pages. WebFetch of https://www.cisa.gov/news-events/cybersecurity-advisories?page=1 returned the second page (rows 11 to 20, Oct 29 to Nov 13) with dates and hrefs. Ten rows cover about two weeks, so an intel window needs page 0 only and an audit sweep pages 0 and 1. | 2026-12-02 (platform review) all.xml lists alerts as well as advisories: read 2026-12-02 it carries the 2026-11-30 agentic-framework alert and the KEV-addition alerts, so no separate alerts feed is needed. The direct read works again, and the probe swept it as quiet in the 13:25Z fire.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-31",
+   "newest": "2026-12-31T12:00:00Z"
+  }
+ },
+ {
+  "id": "cisa-kev",
+  "publisher": "CISA Known Exploited Vulnerabilities Catalog",
+  "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "active-breaking"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "05 admiralty audit: A (primary-authority) — CISA KEV, authoritative exploited-vuln catalog; api fetch clean and current. Status stays active. | 2026-08-19: KEV JSON feed carried catalogue version 2026.08.18 and the four 2026-08-18 additions; the feed path works when every cisa.gov HTML path 403s. | 2026-09-30 (v4.18): KEV stays on `cisa-kev`, which reads in-container with no reader. CLAUDE.md now allows WebFetch on cisa.gov pages that have no structured recipe (news, alerts, directives), so the older 'Do NOT call WebFetch on cisa.gov' line applies to the KEV feed only. (2026-09-30T0634Z-audit)",
+  "slice_reason": "essential"
+ },
+ {
+  "id": "ncsc-ch-security-hub",
+  "publisher": "NCSC Switzerland — Cyber Security Hub (CSH) / GovCERT.ch",
+  "url": "https://security-hub.ncsc.admin.ch/#/dashboard",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "de",
+   "fr",
+   "it",
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "active-breaking",
+   "gov",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "ncsc-csh recent 1 --json",
+  "notes_tail": "h/#/posts/<id>. | 2026-11-17 intel run: `ncsc-csh recent 25` exposes edits through each post's `history` and `lastModified` (posts edited without new ids); compare lastModified, not only created. | 2026-12-02 2026-12-02 (v4.54): `ncsc-csh recent N` now prints one line per post (created | id | title | exploitation status | CVEs | primary reference), `--json` the old listing with every post whole, and `--feed` the dashboard listing in feed shape, which the planner probes (a revised post counts from its revision). Cited posts are living pages: the revision watch reads each through its API record.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "ncsc-csh recent 60",
+   "state": "quiet",
+   "note": "newest item 2026-12-31",
+   "newest": "2026-12-31T14:59:49Z"
+  }
+ },
+ {
+  "id": "ncsc-uk",
+  "publisher": "NCSC UK",
+  "url": "https://www.ncsc.gov.uk/section/keep-up-to-date/reports-advisories",
+  "rss_url": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "gov",
+   "active-breaking"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "ervices/v1/all-rss-feed.xml resolves cleanly on the DIRECT transport (fetch_source.py reported method=direct) — no jina fallback needed. Older notes calling the HTML listing a JS/consent shell still hold for the listing, but the feed is the healthy rung and should be the default. Zero cited contributions across 2026-08-09 to 2026-08-23 is content, not transport: every in-window item was guidance/blog, none incident- or advisory-shaped. | 2026-10-09 (2026-10-09T0255Z-intel): `extract` returns the raw HTML page for news items; the article text is in the body markup and reads after tag stripping.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-30",
+   "newest": "2026-12-30T12:00:00Z"
+  }
+ },
+ {
+  "id": "fortinet-psirt",
+  "publisher": "Fortinet FortiGuard PSIRT advisories",
+  "url": "https://fortiguard.fortinet.com/psirt",
+  "rss_url": "https://filestore.fortinet.com/fortiguard/rss/ir.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "vendor-psirt"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": " the RSS answers connection reset; `extract https://www.fortiguard.com/psirt` lists the 15 newest advisories with IDs, CVEs, versions and dates and WebFetch agrees. | 2026-11-09 intel run: the PSIRT RSS `https://filestore.fortinet.com/fortiguard/rss/ir.xml` reads (S1; newest FG-IR-26-188, 2026-11-02) while the HTML listing is stale and omits FG-IR-26-186 to -188; prefer the feed. | 2026-12-13 2026-12-13 audit: url moved to fortiguard.fortinet.com, the host every fire cites (FG-IR advisory pages); www.fortiguard.com/psirt serves the same listing, but the window review matched no citation to it.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://filestore.fortinet.com/fortiguard/rss/ir.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-14",
+   "newest": "2026-12-14T00:00:00Z"
+  }
+ },
+ {
+  "id": "msrc-update-guide",
+  "publisher": "Microsoft Security Response Center, Security Update Guide",
+  "url": "https://msrc.microsoft.com/update-guide",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "vendor-psirt",
+   "active-breaking"
+  ],
+  "lookback_hours": 26,
+  "recipe": "msrc recent 10",
+  "notes_tail": ". | 2026-12-07 2026-12-07 (platform review, v4.115): on a release day run `python3 tools/fetch_source.py --run <run-id> msrc triage <YYYY-Mon>`: one call prints the release's counts, every row exploited, publicly disclosed or pre-auth network at CVSS 9.0+ needing the customer's action, the Exploitation More Likely rows and the cloud rows Microsoft fixed with no customer action. The probe now reads every row of its seven-day window and ranks those rows first, so the twelve the slice shows on a Patch Tuesday (about 1,100 rows) lead with the zero-day. Never `msrc cvrf` for a triage (about 40 MB).",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "msrc recent 60",
+   "state": "quiet",
+   "note": "newest item 2026-12-30",
+   "newest": "2026-12-30T08:00:00Z"
+  }
+ },
+ {
+  "id": "paloalto-psirt",
+  "publisher": "Palo Alto Networks Security Advisories",
+  "url": "https://security.paloaltonetworks.com/",
+  "rss_url": "https://security.paloaltonetworks.com/rss.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "vendor-psirt"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "/rss.xml 10` (direct, newest CVE-2026-0307 GlobalProtect 2026-09-23 at probe), then `extract` the per-advisory page for the affected/fixed version table. (2026-09-29 operator-directed setup review) | 2026-10-26 (S1): `extract` of a PAN advisory drops the Timeline (revision log); `url --direct https://security.paloaltonetworks.com/CVE-2026-109618` keeps it, so use it for revision checks. | 2026-10-28 (S1): https://security.paloaltonetworks.com/json/CVE-<id> returns the advisory as CVE JSON with `exploits`, CVSS 4.0 metrics and a timestamped timeline; extract of the HTML page drops the Timeline.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://security.paloaltonetworks.com/rss.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-24",
+   "newest": "2026-12-24T10:14:00Z"
+  }
+ },
+ {
+  "id": "watchtowr-intelligence",
+  "publisher": "watchTowr Intel (Rapid Reaction bulletins and Vulnerability FAQ pages)",
+  "url": "https://watchtowr.com/intelligence/",
+  "rss_url": "https://watchtowr.com/feed/",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "research"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "digest sources.promotion_due); S1 swept its Vulnerability FAQ pages, which carried the GeoServer exploitation report. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (9 dated items, newest 2026-11-26). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts. | 2026-12-25 2026-12-25 platform review: carries what watchTowr publishes now (FAQs on FortiWeb, Cisco ASA, NemesIIS), so it takes the essential tier from the labs record.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://watchtowr.com/feed/",
+   "state": "quiet",
+   "note": "newest item 2026-12-17",
+   "newest": "2026-12-17T09:34:06Z"
+  }
+ },
+ {
+  "id": "mysites-guru",
+  "publisher": "mySites.guru (Joomla/WordPress fleet security)",
+  "url": "https://mysites.guru/blog/",
+  "rss_url": "https://mysites.guru/rss.xml",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "research"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "T-CAUSE FIX: fetch_method was pinned to `jina` with rss_url null while the reader key pool is fully exhausted, so the ORIGINAL disclosing party for the recurring Joomla third-party-extension RCE stream was effectively unfetchable. Three audits (2026-07-26, 08-02, 08-24) recovered a miss from this stream. `https://mysites.guru/rss.xml` returns HTTP 200 with dated items over direct transport (verified 2026-08-24). Do NOT re-pin to jina. | 2026-12-29 2026-12-29T0355Z-intel: the feed reads and is current; flagged irrelevant only because this week's titles carry one security term. No recipe change.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://mysites.guru/rss.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "Phoca Gallery 6.1.11 fixes an RSS feed that showed private images",
+     "link": "https://mysites.guru/blog/phoca-gallery-6-1-11-rss-feed-private-images/",
+     "published": "2027-01-02T01:33Z"
+    },
+    {
+     "title": "Attachments 5.0.2: Security Release for the Joomla Extension",
+     "link": "https://mysites.guru/blog/attachments-5-0-2-security-release/",
+     "published": "2027-01-01T16:04Z"
+    },
+    {
+     "title": "Solidshop 1.11.0 Stops Visitors Reading and Voiding Shop Invoices",
+     "link": "https://mysites.guru/blog/solidshop-1-11-0-security-release/",
+     "published": "2027-01-01T12:13Z"
+    },
+    {
+     "title": "SchuWeb Sitemap 5.3.3 Fixes a No-Login SQL Injection in the HTML Sitemap",
+     "link": "https://mysites.guru/blog/schuweb-sitemap-5-3-3-security-release/",
+     "published": "2027-01-01T10:04Z"
+    },
+    {
+     "title": "Proclaim 10.7.21: Joomla Extension Let a Visitor Comment Run Admin Script",
+     "link": "https://mysites.guru/blog/proclaim-10-7-21-security-release/",
+     "published": "2027-01-01T10:00Z"
+    },
+    {
+     "title": "MuRu Guard 4.8.1: Security Release for the Joomla Extension's Shield",
+     "link": "https://mysites.guru/blog/muru-guard-4-8-1-security-release/",
+     "published": "2027-01-01T09:59Z"
+    },
+    {
+     "title": "Kunena 6.4.23 Came a Day After Support Ended, and Still Leaves Kunena 6 Behind 7.1.5",
+     "link": "https://mysites.guru/blog/kunena-6-4-23-security-release/",
+     "published": "2027-01-01T09:48Z"
+    }
+   ],
+   "via": "direct",
+   "newest": "2027-01-02T01:33:00Z"
+  }
+ },
+ {
+  "id": "pwn-ai",
+  "publisher": "PWN.AI (Nigusu Kasahun)",
+  "url": "https://pwn.ai/blog/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://pwn.ai/sitemap.xml --prefix https://pwn.ai/blog/",
+  "notes_tail": "-11-23T0355Z-intel): primary for the Ghostscript CVE-2026-125396 Upload2Shell entry (published); research page reads cleanly with extract; no feed. | 2026-12-02 (platform review, v4.40): health_cmd is a sitemap scoped to the publication path, so plan_sweep probes this feedless source and source_health reads the same listing | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> bridge: the health check reads it inside the container (extract+direct), and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://pwn.ai/sitemap.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "imagemagick from arbitrary file read to rce in every policy zeroday",
+     "link": "https://pwn.ai/blog/imagemagick-from-arbitrary-file-read-to-rce-in-every-policy-zeroday",
+     "published": "2027-01-02T02:02Z",
+     "triaged_in": "2027-01-01T0355Z-intel"
+    },
+    {
+     "title": "click2shell",
+     "link": "https://pwn.ai/blog/click2shell",
+     "published": "2027-01-02T01:33Z",
+     "triaged_in": "2027-01-01T0355Z-intel"
+    },
+    {
+     "title": "xss2shell",
+     "link": "https://pwn.ai/blog/xss2shell",
+     "published": "2027-01-02T01:31Z",
+     "seen_in": "2026-08-10/wordpress-core-xss2shell-cve-2026-64638-preauth-xss-to-rce"
+    },
+    {
+     "title": "pwnescape",
+     "link": "https://pwn.ai/blog/pwnescape",
+     "published": "2027-01-02T01:29Z",
+     "triaged_in": "2027-01-01T0355Z-intel"
+    },
+    {
+     "title": "firecracker escape",
+     "link": "https://pwn.ai/blog/firecracker-escape",
+     "published": "2027-01-02T00:33Z",
+     "triaged_in": "2027-01-01T0355Z-intel"
+    },
+    {
+     "title": "chrome escape",
+     "link": "https://pwn.ai/blog/chrome-escape",
+     "published": "2027-01-01T23:08Z",
+     "triaged_in": "2027-01-01T0355Z-intel"
+    },
+    {
+     "title": "kvmescape",
+     "link": "https://pwn.ai/blog/kvmescape",
+     "published": "2027-01-01T21:44Z",
+     "triaged_in": "2027-01-01T0355Z-intel"
+    },
+    {
+     "title": "select your own origin spoofing chrome s address bar with native ui",
+     "link": "https://pwn.ai/blog/select-your-own-origin-spoofing-chrome-s-address-bar-with-native-ui",
+     "published": "2027-01-01T20:52Z",
+     "relisted": true
+    },
+    {
+     "title": "cve 2025 54322 zeroday unauthenticated root rce affecting 70 000 hosts",
+     "link": "https://pwn.ai/blog/cve-2025-54322-zeroday-unauthenticated-root-rce-affecting-70-000-hosts",
+     "published": "2027-01-01T12:29Z",
+     "relisted": true
+    },
+    {
+     "title": "the search for agi through security and novelity",
+     "link": "https://pwn.ai/blog/the-search-for-agi-through-security-and-novelity",
+     "published": "2027-01-01T12:14Z",
+     "relisted": true
+    }
+   ],
+   "via": "sitemap lastmod (slug titles)",
+   "newest": "2027-01-02T02:02:59Z",
+   "note": "an earlier fire's probe listed every unseen page: each lastmod moved on an old page, a revision or a re-save, so open one only where a revision would matter"
+  }
+ },
+ {
+  "id": "siemens-productcert",
+  "publisher": "Siemens ProductCERT security advisories",
+  "url": "https://cert-portal.siemens.com/productcert/",
+  "rss_url": "https://cert-portal.siemens.com/productcert/rss/advisories.atom",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "vendor-psirt"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "26-10-20T0256Z-intel) S1: the atom feed reads direct and lists advisory revisions; the exploitation notice for SSA-580366 is a /news/ post linked only from the advisory page HTML (`url --direct` of the SSA page), both read with `extract`. | 2026-10-31 (S1): `extract` flattens an SSA page affected-product table (product names lost); read the table with `fetch_source.py url --direct <SSA URL>`. | 2026-11-29 intel run (S1): `extract` drops the first (product) column of the affected-products table; read the raw HTML with `url --direct` to get product names, the revision history survives `extract`.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://cert-portal.siemens.com/productcert/rss/advisories.atom",
+   "state": "new",
+   "items": [
+    {
+     "title": "SSA-252411 V1.0: Authentication Bypass Vulnerability in Industrial Edge Management",
+     "link": "https://cert-portal.siemens.com/productcert/html/ssa-252411.html",
+     "published": "2027-01-01",
+     "late": true
+    }
+   ],
+   "via": "direct",
+   "newest": "2027-01-01T00:00:00Z"
+  }
+ },
+ {
+  "id": "safedep",
+  "publisher": "SafeDep (open-source supply-chain research)",
+  "url": "https://safedep.io/blog",
+  "rss_url": "https://safedep.io/rss.xml",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "Added 2026-10-29 (S3): first-hand analysis of npm, PyPI and RubyGems worms and malicious packages with dated living updates; primary of the testmetest worm entry of this run. The feed returns dated items on the direct transport and `extract` reads each post. Candidate: promote to active after 3 contributing runs. | 2026-10-30 (2026-10-30T0255Z-intel): promoted to active, cited by published entries from at least 3 distinct runs.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://safedep.io/rss.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "The Supply Chain Gap in Agentic Pentesting",
+     "link": "https://safedep.io/blog/agentic-pentesting-supply-chain-gap",
+     "published": "2027-01-01T11:00Z"
+    },
+    {
+     "title": "ProjectDiscovery Supply Chain Incident: What Nuclei Templates v10.5.6 and nuclei-action@v3 Exposed",
+     "link": "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates",
+     "published": "2027-01-01T06:05Z"
+    }
+   ],
+   "via": "direct",
+   "newest": "2027-01-01T11:00:00Z"
+  }
+ },
+ {
+  "id": "oss-security",
+  "publisher": "oss-security mailing list (openwall.com)",
+  "url": "https://www.openwall.com/lists/oss-security/",
+  "rss_url": "https://seclists.org/rss/oss-sec.rss",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "research"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "distinct runs (digest sources.promotion_due). | 2026-12-03 (platform review): the seclists.org mirror's RSS (15 newest posts, dated, links to seclists.org/oss-sec/YYYY/qN/n) is the probe feed. It holds about a day or less, so the probe marks it partial when it falls short: read the openwall day index for the rest. Cite the openwall or seclists message URL. | 2026-12-03 (platform review): the month index https://www.openwall.com/lists/oss-security/<YYYY>/<MM>/ reads cleanly with extract and lists every post of the month (from the demoted duplicate openwall-oss-security, 2026-12-02T2049Z-intel).",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://seclists.org/rss/oss-sec.rss",
+   "state": "new",
+   "items": [
+    {
+     "title": "Re: LLMs reviewing LLM authored code and security gates (was: Northstar web browser)",
+     "link": "https://seclists.org/oss-sec/2027/q1/9",
+     "published": "2027-01-02T02:23Z"
+    },
+    {
+     "title": "LLMs reviewing LLM authored code and security gates (was: Northstar web browser)",
+     "link": "https://seclists.org/oss-sec/2027/q1/8",
+     "published": "2027-01-01T22:49Z"
+    },
+    {
+     "title": "Re: Qt 5.9 to 6.12.1: TLS certificate check can be bypassed for IPv6 addresses",
+     "link": "https://seclists.org/oss-sec/2027/q1/7",
+     "published": "2027-01-01T22:47Z"
+    },
+    {
+     "title": "Re: Northstar web browser",
+     "link": "https://seclists.org/oss-sec/2027/q1/6",
+     "published": "2027-01-01T22:30Z"
+    },
+    {
+     "title": "Re: Northstar web browser",
+     "link": "https://seclists.org/oss-sec/2027/q1/5",
+     "published": "2027-01-01T22:09Z"
+    },
+    {
+     "title": "Northstar web browser",
+     "link": "https://seclists.org/oss-sec/2027/q1/4",
+     "published": "2027-01-01T20:31Z"
+    },
+    {
+     "title": "Northstar etc.",
+     "link": "https://seclists.org/oss-sec/2027/q1/3",
+     "published": "2027-01-01T20:29Z"
+    },
+    {
+     "title": "CVE-2026-102617: Apache Kyuubi: Remote code execution in the Hive JDBC driver",
+     "link": "https://seclists.org/oss-sec/2027/q1/2",
+     "published": "2027-01-01T20:27Z"
+    },
+    {
+     "title": "CVE-2026-86266: Apache Kyuubi: LDAP authentication access-restriction bypass",
+     "link": "https://seclists.org/oss-sec/2027/q1/1",
+     "published": "2027-01-01T20:25Z"
+    },
+    {
+     "title": "CPython [CVE-2026-159501] asyncio.StreamWriter.start_tls() reads plaintext buffered before a client-side TLS upgrade as TLS-protected data",
+     "link": "https://seclists.org/oss-sec/2027/q1/0",
+     "published": "2027-01-01T19:48Z"
+    },
+    {
+     "title": "Re: US Government advisory on cryptographic algorithms",
+     "link": "https://seclists.org/oss-sec/2026/q4/1427",
+     "published": "2027-01-01T06:09Z"
+    },
+    {
+     "title": "Northstar, abuse of supply chain infrastructure, and social engineering tactics against multiple Linux distributions",
+     "link": "https://seclists.org/oss-sec/2026/q4/1426",
+     "published": "2027-01-01T06:07Z"
+    }
+   ],
+   "via": "direct",
+   "newest": "2027-01-02T02:23:55Z"
+  }
+ },
+ {
+  "id": "redhat-product-security-cve",
+  "publisher": "Red Hat Product Security (CVE pages and RHSA errata)",
+  "url": "https://access.redhat.com/security/cve/cve-2026-123710",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vendor-psirt",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "redhat-cve --days 14 --feed",
+  "notes_tail": "source.py redhat-cve --days 3 --feed` (span widened to the lookback), the CVEs Red Hat rates critical from its security data API, one line each with a link to the Red Hat CVE page. S1 read that API by hand on three of the four fires of 2026-12-04 to 12-07. `redhat-cve --days N --severity critical,important` prints the lines. | 2026-12-13 2026-12-13 audit: the 3-day feed window returns items:[] on quiet days (the recipe lists Red Hat critical and important CVEs only) and the health check read the empty list as a shell; a 14-day window returns the current items (newest 2026-12-09 on 2026-12-13).",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "redhat-cve --days 14",
+   "state": "new",
+   "items": [
+    {
+     "title": "perl-cpanel-json-xs: perl-cpanel-json-xs: Memory corruption via crafted object deserialization (CVE-2026-163598, Red Hat critical, CVSS 9.8)",
+     "link": "https://access.redhat.com/security/cve/cve-2026-163598",
+     "published": "2026-12-31",
+     "late": true,
+     "covered": [
+      "cpanel → 2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve (publisher not cited, dated after its last update)"
+     ]
+    }
+   ],
+   "via": null,
+   "newest": "2026-12-31T19:55:59Z"
+  }
+ },
+ {
+  "id": "broadcom-vmware-security-advisories",
+  "publisher": "Broadcom security advisories (VMware VMSA, Tanzu, Symantec, CA enterprise software)",
+  "url": "https://support.broadcom.com/web/ecx/security-advisory?segment=VC",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vendor-psirt",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "broadcom 20 --feed",
+  "notes_tail": "sories of the VMware Cloud Foundation, Tanzu, Symantec and Enterprise Software segments, an advisory revised in the window dated by its revision), so a VMSA reaches the slice the day it ships, not when its EUVD records follow, and Symantec, Carbon Black, Tanzu and SiteMinder advisories are probed for the first time. `broadcom 20 --days 2` prints the lines. VMware and Tanzu advisory pages read with `extract`. Symantec's and some IMS ones redirect to a Broadcom sign-in (2026-12-03: 39897, 39845, 39632): the listing line is the lead, the CVE's EUVD record or the product's KB article the citation.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "broadcom 20",
+   "state": "new",
+   "items": [
+    {
+     "title": "Security Advisory — Test Data Manager Portal 5.0.110.0 (High, 0 CVEs)",
+     "link": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/40208",
+     "published": "2026-12-28",
+     "late": true
+    }
+   ],
+   "via": null,
+   "newest": "2026-12-28T00:00:00Z"
+  }
+ },
+ {
+  "id": "debian-security-tracker",
+  "publisher": "Debian Security Tracker",
+  "url": "https://security-tracker.debian.org/tracker/",
+  "rss_url": "https://www.debian.org/security/dsa",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vendor-psirt",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "extract https://security-tracker.debian.org/tracker/CVE-2026-99362",
+  "notes_tail": "mote to active after 3 contributing runs. | 2026-11-29 (2026-11-29T1406Z-audit): promoted candidate -> active: the state digest's promotion_due counts six contributing runs citing its per-CVE pages before the record existed. | 2026-12-03 (platform review): the DSA RDF feed lists every Debian security advisory dated, linking the debian-security-announce message. The probe reads it. | 2026-12-14 2026-12-14 (S1): lists.debian.org and www.debian.org DSA pages answer extract with a proof-of-work challenge; extract security-tracker.debian.org/tracker/DSA-<n>-1 lists the DSA's CVEs and fixed version.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.debian.org/security/dsa",
+   "state": "new",
+   "items": [
+    {
+     "title": "DSA-6744-1 libimage-exiftool-perl - security update",
+     "link": "https://lists.debian.org/debian-security-announce/2027/msg00001.html",
+     "published": "2027-01-02"
+    },
+    {
+     "title": "DSA-6743-1 linux - security update",
+     "link": "https://lists.debian.org/debian-security-announce/2027/msg00000.html",
+     "published": "2027-01-01",
+     "late": true
+    }
+   ],
+   "via": "direct",
+   "newest": "2027-01-02T00:00:00Z"
+  }
+ },
+ {
+  "id": "euvd-exploited-vendor-watch",
+  "publisher": "ENISA EUVD vendor watch (exploited edge, file-transfer, remote-access, webmail, print, identity, collaboration and AI-serving products without a feed)",
+  "url": "https://euvd.enisa.europa.eu/search",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vendor-psirt",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "enisa-euvd vendor Progress Software SolarWinds Roundcube Fortra Juniper Networks Barracuda Networks BeyondTrust Commvault Cleo CrushFTP Gladinet SimpleHelp RARLAB CyberArk Nextcloud Moodle Jenkins PaperCut Ubiquiti SmarterTools geoserver Ping Identity Omnissa ownCloud ONLYOFFICE TrueConf Sangoma FreePBX Hikvision Ahsay Kentico BerriAI langflow --days 7 --feed",
+  "notes_tail": "own vendor name), Omnissa Workspace ONE UEM, ownCloud, ONLYOFFICE Docs, Hikvision, Kentico Xperience, and the AI-serving stacks BerriAI LiteLLM (4) and Langflow. n8n, Gitea and WSO2 stay off: each files several EUVD records a week, most of them low-score third-party listings, and their exploited flaws reach S1 through KEV and the 9.0 window. ManageEngine now has its own advisory record (manageengine-security-advisories), so the earlier remark that Zoho is covered through manageengine-metal no longer holds. Thirty-three vendors read in 14 s and listed 15 advisories for the 7 days to 2026-12-07.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "enisa-euvd vendor Progress Software SolarWinds Roundcube Fortra Juniper Networks Barracuda Networks BeyondTrust Commvault Cleo CrushFTP Gladinet SimpleHelp RARLAB CyberArk Nextcloud Moodle Jenkins PaperCut Ubiquiti SmarterTools geoserver Ping Identity Omnissa ownCloud ONLYOFFICE TrueConf Sangoma FreePBX Hikvision Ahsay Kentico BerriAI langflow --days 7",
+   "state": "new",
+   "items": [
+    {
+     "title": "ONLYOFFICE: ONLYOFFICE Document Server · 1 CVE(s) CVE-2026-97727 · max 8.6",
+     "link": "https://github.com/ONLYOFFICE/DocumentServer/blob/master/CHANGELOG.md",
+     "published": "2027-01-01T22:53Z"
+    }
+   ],
+   "via": null,
+   "newest": "2027-01-01T22:53:00Z"
+  }
+ },
+ {
+  "id": "lupovis-blog",
+  "publisher": "Lupovis (blog)",
+  "url": "https://www.lupovis.io/blog",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.lupovis.io/blog --prefix https://www.lupovis.io/blog/",
+  "notes_tail": "first observed second-implant detail on the Vite dev-server flaw (CVE-2026-140097) ahead of the trade press. No feed found (rss.xml, feed, feed.xml all 404); read the blog index and posts with `fetch_source.py extract <URL>`. | 2026-12-21 (2026-12-21T0355Z-intel): promoted candidate to active, cited by published entries from 3 distinct runs (latest 2026-12-12T0356Z-intel; sources.promotion_due) | 2026-12-24 platform review 2026-12-24 (R6 of 2026-12-24T0355Z-intel): health_cmd lists the blog index post links, so the planner compares the listing with the last read and a quiet listing is skipped.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.lupovis.io/blog",
+   "state": "new",
+   "via": "pages new to a sitemap without dates",
+   "items": [
+    {
+     "title": "Domain admin to ransomware in a car dealership: the full kill chain We obtained the working files of a crew that owned the Windows domain of a US car dealership group in December 2026. Its scripts sho",
+     "link": "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"
+    },
+    {
+     "title": "4.6 million identities: an AI agent's ledger from a Belgian insurer breach The breach of a major Belgian insurer was disclosed on 8 December. We obtained the working files of the AI agent behind the c",
+     "link": "https://www.lupovis.io/blog/belgian-insurer-ai-agent-ledger-4-6-million-identities"
+    }
+   ],
+   "note": "pages added since an earlier fire read this sitemap, which carries no dates: titles are URL slugs, so take each page's date from the page"
+  }
+ },
+ {
+  "id": "orange-cyberdefense-advisories",
+  "publisher": "Orange Cyberdefense advisories (advisories.orangecyberdefense.com)",
+  "url": "https://advisories.orangecyberdefense.com/api/advisories/",
+  "rss_url": "",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en",
+   "fr"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 50,
+  "notes_tail": "Added 2026-12-29T0355Z-intel: own advisories with an exploited-in-the-wild flag and fixed builds; carried the Systancia CyberElements chain and the Evidian fix detail. JSON list at /api/advisories/, one record at /api/advisories/<id>/; read with fetch_source.py extract. | 2026-12-31 (2026-12-31T0355Z-intel): promoted candidate to active, cited by published entries from 3 distinct runs (latest 2026-12-31T0355Z-intel; sources.promotion_due)",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "vulncheck-advisories",
+  "publisher": "VulnCheck advisories (CNA)",
+  "url": "https://www.vulncheck.com/advisories",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns"
+  ],
+  "lookback_hours": 50,
+  "notes_tail": "Added 2026-12-19T0355Z-intel: CNA records for open-source products that vendors publish only as GitHub commits (Nextcloud 2FA bypass CVE-2026-155682 in this fire). Reads with extract. | 2026-12-19 (2026-12-19T0355Z-intel): promoted candidate to active, cited by published entries from 22 distinct runs (latest 2026-12-10T0355Z-intel; sources.promotion_due)",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "calif-codex",
+  "publisher": "Calif / Codex security research (blog.calif.io)",
+  "url": "https://calif.io/research",
+  "rss_url": "https://blog.calif.io/feed",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "extract https://calif.io/research",
+  "notes_tail": "k WeChat worm at calif.io/research/weworm, fetched cleanly via `fetch_source.py extract`; cited by 2026-09-09/weworm-ai-zero-click-wechat-worm-account-takeover. | 2026-11-10: `python3 tools/fetch_source.py extract https://calif.io/research` is a clean dated listing and a better recipe than the Substack feed (feed newest 2026-10-16, listing newest 2026-10-29). | 2026-12-16 2026-12-16 (2026-12-16T0355Z-intel): source_health read the Substack feed (newest 2026-10-16) while the research listing carries Java4Shell (2026-11-17) and OEMpocalypse Part 2 (2026-11-26); health_cmd now reads that listing.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://blog.calif.io/feed",
+   "state": "stale-feed",
+   "newest": "2026-10-16"
+  }
+ },
+ {
+  "id": "ccb-belgium",
+  "publisher": "Centre for Cybersecurity Belgium (CCB)",
+  "url": "https://ccb.belgium.be/advisories",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en",
+   "nl",
+   "fr"
+  ],
+  "category": [
+   "ch-eu",
+   "gov",
+   "vulns",
+   "active-breaking"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": " latest warning titles and each warning page reads fully with extract. | 2026-10-25 (S1): `extract https://ccb.belgium.be/advisories` returns only date lines without titles or hrefs; the raw `url` fetch exposes /advisories/<slug> hrefs and each warning page then reads with `extract`. | 2026-12-06 extract and url --direct 403 (Akamai), WebFetch 403; `fetch_source.py url <advisories URL>` without --direct (reader fallback) lists /advisories/<slug> hrefs with dates. | 2026-12-18 2026-12-18: working recipe is url https://ccb.belgium.be/advisories without --direct; the --direct transport is blocked",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "certvde",
+  "publisher": "CERT@VDE (certvde.com), coordinated industrial and OT advisories",
+  "url": "https://certvde.com/en/advisories/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "vendor-psirt"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://certvde.com/sitemaps/sitemap-en.xml --prefix https://certvde.com/en/advisories/",
+  "notes_tail": "xtract`, but the collapsed CVE rows and CVSS scores appear only in the raw HTML, so read a page with `url --direct` and strip tags when an id or score is needed. Listing recipe not yet probed; promote after 3 contributing runs. Promoted to active 2026-12-02 (v4.25): sources.promotion_due counted 3 contributing runs; VDE-2026-116 (the CmpWebServer advisory) was read with `url --direct` and folded into the CODESYS entry. | 2026-12-02 (platform review, v4.40): health_cmd is a sitemap scoped to the publication path, so plan_sweep probes this feedless source and source_health reads the same listing",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://certvde.com/sitemaps/sitemap-en.xml",
+   "state": "stale-feed",
+   "newest": "2026-11-02",
+   "via": "sitemap lastmod (slug titles)"
+  }
+ },
+ {
+  "id": "ellio-threat-research",
+  "publisher": "ELLIO Threat Research Lab",
+  "url": "https://ellio.tech/en/blog/",
+  "rss_url": "https://ellio.tech/en/blog/feed.xml",
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "recipe": "extract https://ellio.tech/en/blog/node2shell-cve-2026-111497-rce-on-stock-nodejs-builds/",
+  "notes_tail": "d is cited by the Node2Shell entry. No RSS (feed and sitemap paths 404); `extract https://ellio.tech/en/blog/` reads titles and teasers without hrefs, WebFetch of the listing returns the hrefs, and `extract <post URL>` reads a post. Candidate: promote to active after 3 contributing runs. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (29 dated items, newest 2026-10-25). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://ellio.tech/en/blog/feed.xml",
+   "state": "stale-feed",
+   "newest": "2026-10-25"
+  }
+ },
+ {
+  "id": "halo-status",
+  "publisher": "Halo Service Solutions (status.haloservicesolutions.com)",
+  "url": "https://status.haloservicesolutions.com/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vendor-psirt"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "Added 2026-12-28T0355Z-intel: the vendor's primary incident notices for HaloPSA (used by MSPs); reads with fetch_source.py extract on the incident URL.",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "hivepro-threat-advisories",
+  "publisher": "Hive Pro (threat advisories)",
+  "url": "https://www.hivepro.com/threat-advisory/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "C",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "Added 2026-12-16T0355Z-intel: origin of the 2026-12-10 first-hand account of AI-assisted exploitation of vCenter CVE-2026-123903 (SSO directory dump, STS key theft) that the CISA KEV addition of 2026-12-15 corroborated, found only through the S1 ledger. The listing and article pages read cleanly with `extract`; no feed probed.",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "horizon3-ai",
+  "publisher": "Horizon3.ai (Attack Research / NodeZero)",
+  "url": "https://horizon3.ai/attack-research/",
+  "rss_url": "https://horizon3.ai/feed/",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "webfetch",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "research",
+   "vulns"
+  ],
+  "lookback_hours": 26,
+  "health": "webfetch-only",
+  "notes_tail": "; every CVE among them is covered. | 2026-12-14 2026-12-14 (S1): feed still 403; WebFetch of the attack-research listing returns each post's date and href with a truncated excerpt, enough to date posts and spot CVE ids. | 2026-12-20 2026-12-20 audit: WebFetch with the outbound-links template read the attack-research listing: items dated 2026-12-09 to 2026-12-14 (IIS CVE-2026-105519, NemesIIS, Cacti H3-2026-0093, WP Rocket, Jira, vCenter, Oracle EBS), current and on topic; every CVE among them is covered. | 2026-12-27 audit: read once with WebFetch, listing current, newest 2026-12-21, on topic.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://horizon3.ai/feed/",
+   "state": "failed",
+   "error": "feed unreadable: direct=(upstream HTTP 403), the reader was not tried (--no-jina)"
+  }
+ },
+ {
+  "id": "karimi-honeypot-data",
+  "publisher": "Adel Karimi (Perplexity), honeypot-data reports",
+  "url": "https://github.com/0x4D31/honeypot-data/tree/main/reports/php2shell",
+  "rss_url": "https://github.com/0x4D31/honeypot-data/commits/main.atom",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "vulns",
+   "research"
+  ],
+  "lookback_hours": 26,
+  "recipe": "url --direct https://api.github.com/repos/0x4D31/honeypot-data/commits?path=reports&per_page=3",
+  "notes_tail": "f the report page and the GitHub contents API both read cleanly minutes later, so it was a transient transport failure; no recipe change. | 2026-11-29 intel fire (v4.25): health_cmd moved from `extract` of the GitHub blob page (which falls through to the empty jina reader pool and reports needs-content-fix) to the dated commits API `url --direct 'https://api.github.com/repos/0x4D31/honeypot-data/commits?path=reports&per_page=3'`, which reads with no credit (newest commit 2026-10-26). | 2026-12-03 (platform review): the repository's commit Atom feed dates every report added. The probe reads it.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://github.com/0x4D31/honeypot-data/commits/main.atom",
+   "state": "stale-feed",
+   "newest": "2026-10-26"
+  }
+ }
+]

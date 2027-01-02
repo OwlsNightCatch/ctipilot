@@ -1310,6 +1310,8 @@ def stream_remarks() -> list[str]:
     if without:
         out.append(f"The facts: {len(without)} row{'' if len(without) == 1 else 's'} first seen from {day} on {'has' if len(without) == 1 else 'have'} no line, it could not be made or written: {some(without)}. "
                    "Each gets its line in the read that reads its record again. Until then it says nothing about scores or products")
+        if early := sum(rows[i].get("seen") == day for i in without):  # a row holds the day it was first seen and no hour
+            out[-1] += f". {early} of them {'was' if early == 1 else 'were'} first seen on {day} itself, the day the facts began: a read of that day from before the facts were kept writes a row without a line, so these need not be failures"
     if stale:
         out.append(f"The facts: {len(stale)} line{'' if len(stale) == 1 else 's'} {'does' if len(stale) == 1 else 'do'} not hold the score of {'its' if len(stale) == 1 else 'their'} row, a newer line could not be written: {some(stale)}. "
                    "Each is written in the read that reads its record again")

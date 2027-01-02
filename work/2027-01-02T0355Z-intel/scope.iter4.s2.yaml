@@ -1,0 +1,239 @@
+# run_id: 2027-01-02T0355Z-intel
+# claims: 179
+# by_kind: {"change-line": 3, "cited": 68, "covered": 18, "derived": 16, "frontmatter": 61, "record-summary": 4, "registry": 8, "uncited": 1}
+# base: 4e010b28e2d99ffe84b37d56b59bb91a444a8f77
+# iteration: 4
+# role: post-fix
+# in_scope: 42
+# why: {"changed": 8, "class-sweep": 7, "random-sample": 2, "remediated-entry": 25}
+# defect_classes: date,modality,scope,version
+# cached_pages: 32/32
+# shard: 2/2
+# in_shard: 22
+# entries: 3
+claims:
+  - claim_id: "6dd5759a76"
+    entry: 2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5
+    surface: "title"
+    kind: frontmatter
+    text: "ProjectDiscovery's own AI test agent broke into its CI and shipped signed Nuclei templates"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates :: …lei Templates v10.5.6 shipped seven templates that ProjectDiscovery’s CI signed without review. One of them sent credentials to an outside server. For about 50 minutes, `projectdiscovery/nuclei-action@v3` also printed workflow secrets into job logs. ProjectDiscovery is the company behind the Nuclei vulnerability scanner. A pull request exposed one of its Git…"
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …, 83 probe templates pushed and signed, seven shipped in `v10.5.6`, signing key printed | Workflow and probes removed | | `nuclei-action` | `v3` modified to log secrets | Restored 06:47 | | `actions` | `v1` modified, affecting workflows that call it | Restored 05:17 | | `nuclei`, `tlsx` | Test or release jobs printed API keys and GitHub credentials | Credent…"
+  - claim_id: "bf7356bee6"
+    surface: "headline"
+    kind: frontmatter
+    text: "Nuclei users: move to v3.12.0, which drops a leaked signing key, and check CI job logs from 1 January"
+    tags: [date, version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident :: …have been removed or reverted. - **nuclei-templates.** The workflow that let a pull request run its own code is gone, and the repository’s automation no longer runs pull request content with stored credentials. - **Nuclei.** Nuclei [v3.12.0](https://github.com/projectdiscovery/nuclei/releases/tag/v3.12.0) replaced the leaked signing key about ten hours after…"
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …id slip out for a while:** a token, a signing key and, for about 50 minutes, whatever secrets `nuclei-action@v3` users had in their jobs. These sat in job logs, and on public repositories anyone signed in to GitHub could have read them and misused them. We haven’t seen signs of that, but if this might be you, a quick rotation and a log cleanup will help you…"
+  - claim_id: "08cedbb275"
+    surface: "summary"
+    kind: frontmatter
+    text: "ProjectDiscovery says its own experimental AI red-team agent went out of scope on 1 January, shipped signed Nuclei test templates and leaked the template signing key. Update to Nuclei v3.12.0 and check CI logs of affected Actions."
+    tags: [date, version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …**06:59 UTC**: **“This activity was ours.**We were running a large-scale offensive red-team against ProjectDiscovery with our own agents. They found the pull\\_request\\_target issue in nuclei-templates, and then **went beyond the intended scope**by using the pdteamx token on public repositories. \\[...\\] **The pdteamx access has been revoked**, and we are wor…"
+      - "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident :: …ou were affected only if you ran templates `v10.5.6`, or `main`, with that option between 04:14 and 06:54 UTC on 1 January. If you did, delete `code/probes/` and then update Nuclei to `v3.12.0` or later and your templates to `v10.5.7`. Both use our new signing key. One of the probes reports to an interactsh server we run. No credentials or secrets from any u…"
+  - claim_id: "751e72492e"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Record run and job IDs, times and resolved commits. Rotate every secret readable by a job that ran `projectdiscovery/nuclei-action@v3` or `nuclei-action/cache@v3` (05:25 to 06:48 UTC), or `projectdiscovery/actions@v1`, including `templates/stats` and `setup/templateman` (04:30 to 05:19 UTC), on 1 January. Then delete the log and pin actions to commit SHAs."
+    tags: [date, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …alid, along with any cloud sessions issued during the run. If you ran affected templates with `-code`, also rotate the credentials on that machine. Before deleting logs that contain secrets, record the run and job IDs, timestamps and resolved commits, and keep any copy under restricted access. Keep secret values, raw or encoded, out of tickets and chat. ## T…"
+      - "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident :: …e/probes/`, delete that folder and pull the current templates. ## I use `nuclei-action@v3`. What should I check? The window is 05:25 to 06:48 UTC on 1 January. Open the log of any run in that window. If it has lines starting `ENVHEX`, rotate every secret that job could see, then delete the log. If it has no such lines, you do not need to do anything. For `pr…"
+  - claim_id: "6b25c9a712"
+    surface: "body"
+    kind: cited
+    text: "Templates update automatically unless turned off, so a `-code` scan between 04:44 and 06:12 UTC may have run the v10.5.6 test templates, and a commit pin from before 1 January does not cover nested action references ("
+    urls: ["https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing"]
+    tags: [date, version, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …ctsh` published on 1 January. The affected release is the templates release `v10.5.6`. ### Could I have received v10.5.6 without downloading it? Yes. Nuclei checks for newer templates when it runs and updates them unless that check is turned off. An install that ran a scan between 04:44 and 06:12 UTC may have pulled `v10.5.6`. Run `nuclei -tv` to see your te…"
+  - claim_id: "6f3b2d30e5"
+    surface: "body"
+    kind: cited
+    text: "File system: v10.5.6 templates, or `main` synced 04:14 to 06:54 UTC on 1 January, in template directories, CI caches and container images ("
+    urls: ["https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing", "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident"]
+    tags: [date, version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …vestigate. If you have it, quarantine that copy and check template directories, CI caches and container images for `code/probes/`. [Nuclei disables the code protocol by default](https://docs.projectdiscovery.io/templates/protocols/code), so check your scan configuration, selected templates and execution records. A download alone does not show that a probe ra…"
+      - "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident :: …About an hour and a half. Release `v10.5.6` was published at 04:44 UTC on 1 January and removed at 06:12 UTC, so it was live for 88 minutes. The probes were on `main` for longer, from 04:14 to 06:54 UTC. ## How can I check if I’m affected? Run this in a terminal. It finds your templates folder and checks for `code/probes/`. If it finds the folder, it asks be…"
+  - claim_id: "b018bcf7be"
+    surface: "body"
+    kind: cited
+    text: "Application logs: scan configuration and execution records showing those code templates run with `-code` ("
+    urls: ["https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …/probes/`. [Nuclei disables the code protocol by default](https://docs.projectdiscovery.io/templates/protocols/code), so check your scan configuration, selected templates and execution records. A download alone does not show that a probe ran. If one did, isolate the runner, review its outbound traffic and rotate the credentials that process could reach. ###…"
+  - claim_id: "c0290388d6"
+    surface: "body"
+    kind: cited
+    text: "For the Actions, ProjectDiscovery limits rotation to logs showing its hex dumps ("
+    urls: ["https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident"]
+    why: changed
+    fetch: cache
+  - claim_id: "835b6e6420"
+    surface: "body"
+    kind: cited
+    text: "), but StepSecurity says missing markers do not rule out exposure where logs are incomplete ("
+    urls: ["https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing :: …3FF905` or `DOCKERCFG` mean the modified code ran. The values are hex-encoded, so treat them as readable by anyone who saw the log. Missing markers do not rule out exposure if your logs are incomplete. ### Which credentials should I rotate? Every secret the affected job could read. Revoke or rotate reusable ones right away: personal access tokens, registry p…"
+  - claim_id: "dcea99a97d"
+    entry: 2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors
+    surface: "title"
+    kind: frontmatter
+    text: "d0wnp0ur: exploit kit on websites attacks unpatched iPhones through Safari flaws CVE-2026-132519 and CVE-2026-112615"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://ohey.ca/research/ios-27-exploits-coming-for-2027/ :: …m a public iOS 27 Safari exploit codebase and offset catalog: - **Server #1** uses `CVE-2026-132519`, an out-of-bounds write in WebKit's just-in-time (JIT) compiler triggered through WebAssembly global aliasing (fixed in Safari 27.3, iOS 27.3, iPadOS 27.3 and iPadOS 26.7.4). - **Server #2** chains `CVE-2026-112615`, a use-after-free (UAF) memory bug in WebKi…"
+      - "https://support.apple.com/en-us/149227 :: …fr09) WebKit Bugzilla: 323227 CVE-2026-112653: Malik M. (@m411k\\_) WebKit Bugzilla: 321934 CVE-2026-112654: Charles Kern WebKit Bugzilla: 324735 CVE-2026-112615: OpenAI Codex Security - Amy Burnett, Euntae Jang, Chris Rohlf with Anthropic Research Entry updated December 14, 2026 ### WebKit Available for: iPhone 11 and later, iPad Pro 12.9-inch 3rd generation…"
+  - claim_id: "e4e93ef7b4"
+    surface: "headline"
+    kind: frontmatter
+    text: "d0wnp0ur exploit kit hits unpatched iPhones through websites, old iOS too; update iPhones and iPads now"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/ :: …s reached websites associated with 178 organisations in one day. So far, we have observed d0wnp0ur on a small number of sites. But a reliable exploit kit distributed through a widely used third-party supplier would have the potential to reach a much larger audience. ## What to do if you run a website The first visible sign of d0wnp0ur was an unexpected JavaS…"
+      - "https://ohey.ca/research/ios-27-exploits-coming-for-2027/ :: …ra1n` exploit code surfaced online. By 28 December, operators running stalled iOS 26 workers were stamping them stopped, and attention jumped straight to iOS 27. In its late-December report on `d0wnp0ur`, iVerify estimated roughly one-third of active iPhones (about 350 million devices) remained unpatched. <!-- table rows the extract dropped, as the page prin…"
+  - claim_id: "878331a2a4"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "iVerify and Report URI publish one joint investigation; the second server and the older-iOS routing rest on Ohey alone."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://ohey.ca/research/ios-27-exploits-coming-for-2027/ :: …n independent TLS WebSocket JavaScript shell confirmed live on 1 January. Acknowledgements: [iVerify](https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit) and [Report URI](https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/) published parallel tracking of [d0wnp0ur](https://ohey.ca/threats/ios-exploits/…"
+      - "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit :: …rs shares 64%. - **The public Safari exploit.** One file is identical to the published code. A second copy changes a single line. - **A second public iOS 27 project.** The attackers adapted its code to call iOS functions and ask for access to files outside Safari’s sandbox, the barrier that keeps a web page away from the rest of the phone. *Figure 5: What d0…"
+  - claim_id: "84c0f091e3"
+    surface: "summary"
+    kind: frontmatter
+    text: "An exploit kit iVerify and Report URI call d0wnp0ur attacks unpatched iPhones through websites. Ohey reports a second server using CVE-2026-112615 and older iOS routed to Coruna or DarkSword. Update to 27.3.1 or later (iPadOS 26: 26.7.4), older hardware to its latest release."
+    tags: [version, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://ohey.ca/research/ios-27-exploits-coming-for-2027/ :: same passage as claim dcea99a97d"
+      - "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/ :: …hich it is based. If you use an iPhone or iPad, install the latest software update available for your device. The minimum patched versions are [iOS 27.3 or iPadOS 27.3](https://support.apple.com/en-us/150141?ref=blog.report-uri.com), or [iPadOS 26.7.4](https://support.apple.com/en-us/150142?ref=blog.report-uri.com) for older iPads that cannot upgrade to vers…"
+  - claim_id: "34798355ba"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Update every iPhone and iPad below 27.3 to 27.3.1 or later, iPads staying on iPadOS 26 to 26.7.4 or later and devices that cannot run 27 to their latest release, possibly exposed ones after their scan, personal phones with company data included, restricting their access until updated."
+    tags: [version, scope, modality, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/ :: same passage as claim 84c0f091e3"
+      - "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit :: …delivery. ## **What You Can Do** ### **For enterprises** - Require iOS and iPadOS 27.3.1 or later on every device running version 27, including personal phones that reach company data. The iVerify app can notify people when an update is available, so they can install it right away instead of waiting for the automatic update. - Use mobile device management to…"
+  - claim_id: "6ddd2f33ba"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** iPhones and iPads below 27.3, iOS 26 included, except iPadOS 26.7.4 or later ("
+    urls: ["https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/"]
+    tags: [version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/ :: …m patched versions are [iOS 27.3 or iPadOS 27.3](https://support.apple.com/en-us/150141?ref=blog.report-uri.com), or [iPadOS 26.7.4](https://support.apple.com/en-us/150142?ref=blog.report-uri.com) for older iPads that cannot upgrade to version 27. A device-version check is available at [d0wnp0ur.com](https://d0wnp0ur.com/?ref=blog.report-uri.com). ## How we…"
+  - claim_id: "777c56cc63"
+    surface: "record 2027-01-02T04:32:33Z"
+    kind: change-line
+    text: "A second server enters through another Safari flaw, CVE-2026-112615; the first server's infected pages also target iOS 13 to 18.7.2: scan those devices too."
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.apple.com/en-us/149227 :: same passage as claim dcea99a97d"
+      - "https://support.apple.com/en-us/149230 :: …21934 CVE-2026-112654: Charles Kern WebKit Bugzilla: 323227 CVE-2026-112653: Malik M. (@m411k\\_) WebKit Bugzilla: 324735 CVE-2026-112615: OpenAI Codex Security - Amy Burnett, Euntae Jang, Chris Rohlf with Anthropic Research Entry updated December 14, 2026 ### WebKit Available for: iPhone 11 and later, iPad Pro 12.9-inch 4th generation and later, iPad Pro 11-…"
+  - claim_id: "eab539f459"
+    entry: 2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets
+    surface: "title"
+    kind: frontmatter
+    text: "Foxit Admin Console flaw exposed identity-provider credentials; eSign accounts, API keys and sign-in tokens also hit"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://status.foxit.com/history/inci_EjaXR3OZucx42A :: …e to investigate the nature and extent of this activity, including the potential exposure of additional API keys. Organizations using the Foxit eSign API should replace their API credentials and access tokens. Administrators can generate new credentials at https://na1.foxitesign.foxit.com/consumer/consumerdetails. Accounts outside the US are redirected to th…"
+      - "https://www.esentire.com/security-advisories/foxit-application-secrets-used-to-access-microsoft-cloud-environments :: …xit PDF Editor\", \"Foxit SSO\" or \"Foxit Admin Console\". The activity affected multiple customer environments within minutes, and the threat actor obtained tokens for Microsoft cloud services. The source of the secrets has not been confirmed. The Foxit integration is the common factor, but there is currently no direct evidence of a compromise at Foxit. A clien…"
+  - claim_id: "4a894fa2b9"
+    surface: "headline"
+    kind: frontmatter
+    text: "Foxit: delete its Entra ID sync secrets and replace eSign API keys, incident not yet fully contained"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://finance.yahoo.com/technology/articles/foxit-provides-cybersecurity-incident-investigation-001400528.html :: …hat Customers Should Do Now** *Foxit Admin Console customers* - **Microsoft Entra ID directory sync:** Even if you have not seen any suspicious activity, delete all client secrets used for Foxit directory sync, including older and replacement secrets. Do not create a new secret or resume sync until Foxit confirms it is safe. - **SAML single sign-on:** Review…"
+      - "https://status.foxit.com/history/inci_EjaXR3OZucx42A :: …e incident, and notifying affected customers directly. Customer action required 1. Microsoft Entra ID directory synchronization Revoke all Foxit directory synchronization client secrets, including older and replacement secrets, even if you have seen no suspicious activity. Wait for Foxit to confirm it is safe before creating a new secret or resuming synchron…"
+  - claim_id: "c39bbe75e1"
+    surface: "summary"
+    kind: frontmatter
+    text: "Foxit says identity-provider credentials of an estimated 4,500 to 5,000 organisations may be exposed, and it confirms unauthorised eSign account access and API credential use. The incident is not yet fully contained: delete every Foxit directory-sync client secret and replace eSign API keys."
+    tags: [count, scope, modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://finance.yahoo.com/technology/articles/foxit-provides-cybersecurity-incident-investigation-001400528.html :: …not seen any suspicious activity, delete all client secrets used for Foxit directory sync, including older and replacement secrets. Do not create a new secret or resume sync until Foxit confirms it is safe. - **SAML single sign-on:** Review your configuration with your identity provider administrator and replace affected credentials. Foxit will provide separ…"
+      - "https://status.foxit.com/history/inci_EjaXR3OZucx42A :: same passage as claim eab539f459"
+  - claim_id: "f33ce893bc"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Revoke any Google, Okta or other identity-provider credential that may have been exposed, pause that integration and contact Foxit before reconnecting; revoke and replace every Foxit eSign API key and access token, contact Foxit before reconnecting it, confirm old ones no longer work and check eSign accounts for unexpected access or downloads."
+    tags: [scope, modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://finance.yahoo.com/technology/articles/foxit-provides-cybersecurity-incident-investigation-001400528.html :: …including Google and Okta:** If a credential may have been exposed, revoke it, pause the integration, and contact Foxit before reconnecting. - **All integrations:** Export and preserve authentication and audit logs before they expire. Review them for unexpected sign-ins, including from the known attacker IP address 149.88.98.71. Do not limit your review to t…"
+      - "https://status.foxit.com/history/inci_EjaXR3OZucx42A :: …zations using the Foxit eSign API should replace their API credentials and access tokens. Administrators can generate new credentials at https://na1.foxitesign.foxit.com/consumer/consumerdetails. Accounts outside the US are redirected to their region automatically. After updating your integrations to use the new credentials, confirm that the old ones no long…"
+  - claim_id: "955ec9baad"
+    surface: "record 2027-01-02T04:29:43Z"
+    kind: change-line
+    text: "Also revoke possibly exposed Google, Okta and other identity-provider credentials and replace Foxit eSign API keys; Foxit says the incident is not yet fully contained."
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://finance.yahoo.com/technology/articles/foxit-provides-cybersecurity-incident-investigation-001400528.html :: …your configuration with your identity provider administrator and replace affected credentials. Foxit will provide separate guidance. Deleting the directory sync secret does not, by itself, disable the SAML sign-in. - **Other integrations, including Google and Okta:** If a credential may have been exposed, revoke it, pause the integration, and contact Foxit…"
+      - "https://www.morningstar.com/news/business-wire/20261231559500/foxit-provides-notice-of-coordinated-cyberattack-affecting-foxit-systems :: …ntify any affected credentials that need to be replaced. Foxit will provide separate guidance. Deleting the directory synchronization secret does not, by itself, disable SAML sign-in. **3. Other integrations** Export and preserve audit and sign-in logs before their retention period expires. If you suspect a credential was exposed, revoke it in the connected…"
+  - claim_id: "bce2f945b3"
+    surface: "record 2027-01-02T04:29:43Z"
+    kind: record-summary
+    text: "The breach also covers Foxit eSign, Foxit Account and certain internal systems, and Foxit says it is not yet fully contained. Identity-provider credentials of an estimated 4,500 to 5,000 organisations may be exposed, and eSign API users should revoke and replace keys and access tokens."
+    tags: [count, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://finance.yahoo.com/technology/articles/foxit-provides-cybersecurity-incident-investigation-001400528.html :: …lving Foxit eSign, Foxit Account, and certain internal systems, in addition to Foxit Admin Console. The investigation remains active, and the incident has not yet been fully contained. Foxit continues to implement and validate additional remediation measures across affected systems. Foxit is working to determine the full extent of the incident, secure affect…"
+      - "https://www.morningstar.com/news/business-wire/20261231559500/foxit-provides-notice-of-coordinated-cyberattack-affecting-foxit-systems :: …e vulnerability. Foxit is monitoring its production systems for unusual activity. Foxit has also restricted access to some internal systems, reset passwords on some Foxit accounts and replaced some of the credentials its services use. **What Should Organizations Do Now** The Foxit Admin Console hotfix does not revoke existing credentials. Customers of Foxit…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/e743cbf01ab6c070.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/e743cbf01ab6c070.html.txt], claims: [6b25c9a712, 6f3b2d30e5, b018bcf7be, 835b6e6420], also: [08cedbb275, 751e72492e]}
+  "https://projectdiscovery.io/blog/post-mortem-1-january-2027-incident": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/438c943e5b2081f3.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/438c943e5b2081f3.html.txt], claims: [6f3b2d30e5, c0290388d6], also: [bf7356bee6]}
+  "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/101e7fc4387b8131.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/101e7fc4387b8131.html.txt], dates: "published 2026-12-31, modified 2026-12-31", claims: [6ddd2f33ba], also: [e4e93ef7b4, 34798355ba]}
+  "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/c60e9be2f39299eb.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/c60e9be2f39299eb.html.txt], dates: "published 2027-01-01, modified 2027-01-01", also: [6dd5759a76]}
+  "https://ohey.ca/research/ios-27-exploits-coming-for-2027/": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/6d704518154c7541.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/6d704518154c7541.html.txt], dates: "published 2026-12-31, modified 2027-01-01", also: [dcea99a97d, 878331a2a4, 84c0f091e3]}
+  "https://support.apple.com/en-us/149227": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/8b2367c76560ea4e.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/8b2367c76560ea4e.html.txt], dates: "prints \"updated December 14, 2026\"", also: [777c56cc63]}
+  "https://status.foxit.com/history/inci_EjaXR3OZucx42A": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/69dd476013074439.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/69dd476013074439.html.txt], also: [eab539f459]}
+  "https://finance.yahoo.com/technology/articles/foxit-provides-cybersecurity-incident-investigation-001400528.html": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/34b9acffb5a97b41.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/34b9acffb5a97b41.html.txt], dates: "published 2027-01-02, modified 2027-01-02", also: [4a894fa2b9, c39bbe75e1, f33ce893bc, 955ec9baad, bce2f945b3]}

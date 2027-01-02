@@ -1,0 +1,208 @@
+# run_id: 2027-01-02T0355Z-intel
+# claims: 179
+# by_kind: {"change-line": 3, "cited": 68, "covered": 18, "derived": 16, "frontmatter": 61, "record-summary": 4, "registry": 8, "uncited": 1}
+# base: 4e010b28e2d99ffe84b37d56b59bb91a444a8f77
+# iteration: 4
+# role: post-fix
+# in_scope: 42
+# why: {"changed": 8, "class-sweep": 7, "random-sample": 2, "remediated-entry": 25}
+# defect_classes: date,modality,scope,version
+# cached_pages: 32/32
+# shard: 1/2
+# in_shard: 20
+# entries: 5
+claims:
+  - claim_id: "4510334c2b"
+    entry: 2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida
+    surface: "title"
+    kind: frontmatter
+    text: "Lupovis: a crew's server files show a domain-admin-to-Rhysida intrusion with data upload, deleted backups and GPO launch"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "7b016fcf8d"
+    surface: "headline"
+    kind: frontmatter
+    text: "Rhysida crew's own files show data upload, Defender and Sophos killed, backups deleted, GPO launch"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …Ctrl.sys`, used to kill 37 Defender and Sophos processes from PowerShell. - **Recovery removed**: hypervisor VMs forced off, 20 named backup sets and then the whole backup folder deleted, Hyper-V replicas and VM exports queued for encryption. - **Locker**: Rhysida. The crew's own check script counts files ending in `.rhysida`. It launched the encryptor four…"
+  - claim_id: "cde0b1b0b9"
+    surface: "summary"
+    kind: frontmatter
+    text: "A ransomware crew's own server files show an intrusion at a US car dealership group. The crew queued 807 GB for upload, killed Defender and Sophos, deleted backups and launched Rhysida through services and Group Policy."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …off, 20 named backup sets and then the whole backup folder deleted, Hyper-V replicas and VM exports queued for encryption. - **Locker**: Rhysida. The crew's own check script counts files ending in `.rhysida`. It launched the encryptor four ways: a service per VM folder on the hypervisors, whole drives, every workstation profile over SMB, and a Group Policy s…"
+  - claim_id: "74541c5e6c"
+    surface: "body"
+    kind: cited
+    text: "The crew's fallback is a vulnerable driver, so enable the vulnerable driver block list on servers too ("
+    urls: ["https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …ked a change). 5013 on a server means someone is already trying. ### Block the driver, not just the script - Enable the [Microsoft vulnerable driver block list](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/microsoft-recommended-driver-block-rules) (on by default with memory integr…"
+  - claim_id: "edc0482ba5"
+    surface: "body"
+    kind: cited
+    text: "Audit logs: a new kernel-driver service (System 7045) or a driver load (Sysmon event 6) from `C:\\Windows\\Temp` or another user-writable path ("
+    urls: ["https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …eduction-rules-reference) \"Block abuse of exploited vulnerable signed drivers\". - Hunt for driver loads from `C:\\Windows\\Temp` or any user-writable path, and for a new kernel service created right before it (System event 7045 with service type kernel driver, Sysmon event 6). Match the hash of `RCFlCtrl.sys` below against [LOLDrivers](https://www.loldrivers.i…"
+  - claim_id: "38b38695c7"
+    surface: "body"
+    kind: cited
+    text: "**Triage:** an outbound SSH client on a domain controller has no normal cause, and Defender Operational event 5013 (tamper protection blocked a change) on a server means someone is trying to change protected settings ("
+    urls: ["https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …tools do not write these on servers at 10 p.m. - Defender's own log (Microsoft-Windows-Windows Defender/Operational) records the attempt: event 5001 (real-time protection disabled), 5007 (configuration changed), 5013 (tamper protection blocked a change). 5013 on a server means someone is already trying. ### Block the driver, not just the script - Enable the…"
+  - claim_id: "bf9197a847"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** where this chain is found, reset the used account first, rotate `krbtgt` twice (replicating between), then reset every privileged and service account; remove the proxy and tunnel tasks and any planted startup script, bumping the policy version before any reboot ("
+    urls: ["https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"]
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …credential is known. Reset the domain account used by the crew first, then rotate `krbtgt` twice with replication in between, then every privileged and service account. Remove the `SockDc`, `TunDc` and `SysyService` tasks and `C:\\ProgramData\\ShService`, check every GPO's startup scripts, and revoke any storage credentials the crew may have planted. ### Hunt…"
+  - claim_id: "059d517bf2"
+    surface: "body"
+    kind: covered
+    text: "The crew then forced off virtual machines, deleted backup sets and launched the Rhysida encryptor as services on hypervisors, on whole server drives, on workstation profiles over SMB and through a startup script added to Group Policy."
+    urls: ["https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: same passage as claim cde0b1b0b9"
+  - claim_id: "44d6fe4668"
+    surface: "body"
+    kind: derived
+    text: "With tamper protection on, Defender ignores most of the preference and policy changes the crew made."
+    urls: ["https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain :: …ice','smcService','SAVService','SAVAdminService', 'swc_service','SophosScanD','EraseSvc','SophosCleanSvc', 'SEDService','ServerMonitoringAgent') ``` With tamper protection on, most of this bounces: Defender ignores preference changes and policy values it did not get from management, and protected services refuse to stop. The crew expected that, which is why…"
+  - claim_id: "3dcd574628"
+    entry: 2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-162163, Rocket.Chat (Meteor framework): unauthenticated prototype pollution leads to account takeover (CVSS 9.3)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html :: …&utm_campaign=meteor-ddp-account-takeover-cve-2026-162163)) let unauthenticated DDP clients recover password-reset tokens and TOTP secrets, then take over accounts. Both CVE records rate CVSS v4.0 9.3 Critical. - Applications that expose DDP are exposed on Meteor 3.3.x, 3.4.x and 3.5.x and on every older release. No release on the 3.3 line or older fixes bot…"
+      - "https://www.vulncheck.com/advisories/meteor-before-3.3.4-3.4.3-and-3.5.4-prototype-pollution-via-ejson-escape :: …ication of Object Prototype Attributes ('Prototype Pollution') - CVSS 9.3 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N - Credit William Pierson (Retro16), Italo José - Description Meteor before 3.3.4, 3.4 before 3.4.3, and 3.5 before 3.5.4 contains a prototype pollution vulnerability in the EJSON $escape decoder that bypas…"
+  - claim_id: "cd52de2f54"
+    surface: "headline"
+    kind: frontmatter
+    text: "Rocket.Chat account takeover exploited now: upgrade to the fixed release, there is no known workaround"
+    tags: [scope, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9 :: …technique can be used to recover TOTP secrets. With an administrator account, an attacker can access workspace data and change settings. ## Remediation Upgrade to 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8 or later. These releases update Meteor to a fixed version. There is no known workaround. Disabling the **Password Reset** setting does not prevent ex…"
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq :: …- Advisory: GHSA-275v-8m8g-q3wq - Published: 2026-12-10T16:21:35Z - Severity: Critical - CVE ID: No known CVE - Package: rocket.chat Rocket.Chat · affected >= 7.9.0, <= 9.1.0-rc.4 · patched >=9.1.0, >=9.0.1, >=8.9.2, >=8.8.3, >=8.7.3, >=8.6.5, >=8.5.6 - Credits: kent-oai (reporter) ### Summary Two security issues form a complete pre-auth RCE chain: - **BSON…"
+  - claim_id: "eb5103f772"
+    surface: "summary"
+    kind: frontmatter
+    text: "Rocket.Chat reports CVE-2026-162163 exploited: an attacker with no account can read a user's password-reset token and log in as them, administrators included. Upgrade to your branch's fix (below 8.5, to 8.5.8 or later); there is no known workaround."
+    tags: [version, scope, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9 :: …change settings. ## Remediation Upgrade to 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8 or later. These releases update Meteor to a fixed version. There is no known workaround. Disabling the **Password Reset** setting does not prevent exploitation. Upgrading does not remove an attacker who already has access. If your server was exposed, also:…"
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq :: same passage as claim cd52de2f54"
+  - claim_id: "7ff6d7bb57"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every Rocket.Chat server now to 8.5.8, 8.6.7, 8.7.5, 8.8.5, 8.9.4, 9.0.3 or 9.1.3 on its branch; servers older than 8.5 move to 8.5.8 or later. There is no known workaround."
+    tags: [version, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9 :: same passage as claim eb5103f772"
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq :: same passage as claim cd52de2f54"
+  - claim_id: "ff812f2f73"
+    surface: "body"
+    kind: cited
+    text: "A separate Rocket.Chat advisory of 10 December describes an unauthenticated remote code execution chain (GHSA-275v-8m8g-q3wq, no CVE) in 7.9.0 to 9.1.0-rc.4 ("
+    urls: ["https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq"]
+    tags: [date, version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq :: same passage as claim cd52de2f54"
+  - claim_id: "8cb639d9ed"
+    surface: "body"
+    kind: cited
+    text: "Rocket.Chat servers below 8.5.8, 8.6.7, 8.7.5, 8.8.5, 8.9.4, 9.0.3 or 9.1.3 on their branch (older than 8.5: move to 8.5.8 or later) are affected, with or without the Password Reset setting enabled ("
+    urls: ["https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9 :: same passage as claim eb5103f772"
+  - claim_id: "635cd6a178"
+    surface: "body"
+    kind: cited
+    text: "Application logs: password changes the account owner did not make, and administrator accounts your administrators cannot account for ("
+    urls: ["https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9 :: …**Password Reset** setting does not prevent exploitation. Upgrading does not remove an attacker who already has access. If your server was exposed, also: - Review administrator accounts and recent password changes. - Reset the passwords and two-factor authentication of privileged users, and revoke their sessions and personal access tokens. ## Summary Rocket.…"
+  - claim_id: "83a2f7b9eb"
+    surface: "body"
+    kind: uncited
+    text: "the releases listed below close it too."
+    why: changed
+    fetch: cache
+  - claim_id: "b95e2d0d56"
+    entry: 2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering
+    surface: "record 2027-01-02T04:33:23Z"
+    kind: record-summary
+    text: "Siemens Industrial Edge Management embeds the vulnerable Keycloak component: Pro V1, Pro V2 and Virtual with an external identity provider are affected with no fix available, while the Cloud service is fixed from 1 January. Siemens advises disabling external identity providers."
+    tags: [date, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/critical-keycloak-flaw-reportedly-exploited-to-hijack-accounts/ :: …with the attacker, nor does it require the attacker to know the victim's password or have access to their MFA device. While attackers need a valid account with an external identity provider configured in Keycloak, these can be easy to obtain in setups that allow users to log in using publicly available identity providers or offer self-service registration.…"
+      - "https://cert-portal.siemens.com/productcert/html/ssa-252411.html :: …anagement Virtual if an external identity provider (IdP) is configured for login) - vendor_fix: Vulnerability fixed on central cloud service starting 2027-01-01; no user actions necessary (1 product(s): Industrial Edge Management Cloud)…"
+  - claim_id: "f10cdd506b"
+    entry: 2027-01-02/chatgpt-desktop-uploaded-uncommitted-git-diffs-and-untracked
+    surface: "body"
+    kind: cited
+    text: "A second user reproduced it on a clean Linux ARM64 install and in a 1 January follow-up found the upload code from build 26.601.20914 of 2 June 2026 ("
+    urls: ["https://github.com/openai/codex/issues/71902"]
+    tags: [date, version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/openai/codex/issues/71902 :: …corroborated the June timeline. The earliest verified release containing the dedicated raw-diff analytics implementation was `26.601.20914` (June 2, 2026). It contained: - Automatic Git snapshot capture at turn boundaries. - An operation explicitly named `turn_diff_analytics`. - Serialization of raw unified diffs into `codex_turn_diff_event`. These componen…"
+  - claim_id: "320640deca"
+    entry: 2027-01-02/lupovis-ai-agent-working-files-show-belgian-insurer-data
+    surface: "body"
+    kind: covered
+    text: "Lupovis obtained the working files of an AI agent that collected a Belgian insurer's data."
+    urls: ["https://www.lupovis.io/blog/belgian-insurer-ai-agent-ledger-4-6-million-identities"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/belgian-insurer-ai-agent-ledger-4-6-million-identities :: …the two together. ## What did we obtain, and what is it? On 10 December 2026 we obtained data from a Debian 13 server with the hostname `production` at [`198.251.84[.]193`](https://insights.lupovis.io/ip/198.251.84.193). One folder on it, which we call `export_<victim>_20261202` here, held 2,601 files and 220.6 MB. The folder is the agent's working tree, co…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.lupovis.io/blog/dealership-domain-admin-to-rhysida-ransomware-kill-chain": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/55289813e5589409.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/55289813e5589409.html.txt], dates: "published 2027-01-01, modified 2027-01-01", claims: [74541c5e6c, edc0482ba5, 38b38695c7, bf9197a847, 059d517bf2, 44d6fe4668], also: [7b016fcf8d, cde0b1b0b9]}
+  "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/da92809cdd72b290.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/da92809cdd72b290.html.txt], dates: "published 2026-12-10", claims: [ff812f2f73]}
+  "https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/f976902ece219b56.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/f976902ece219b56.html.txt], dates: "published 2027-01-01", claims: [8cb639d9ed, 635cd6a178], also: [cd52de2f54, eb5103f772, 7ff6d7bb57]}
+  "https://github.com/openai/codex/issues/71902": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/32cc0a7aa8e26327.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/32cc0a7aa8e26327.html.txt], dates: "published 2026-12-31", claims: [f10cdd506b]}
+  "https://www.lupovis.io/blog/belgian-insurer-ai-agent-ledger-4-6-million-identities": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/78ba8925a85e4378.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/78ba8925a85e4378.html.txt], dates: "published 2027-01-01, modified 2027-01-01", claims: [320640deca]}
+  "https://blog.ostorlab.co/meteor-ddp-account-takeover-cve-2026-162163.html": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/b36eae0ccf1c54b2.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/b36eae0ccf1c54b2.html.txt], dates: "published 2026-12-30, modified 2026-12-30", also: [3dcd574628]}
+  "https://www.bleepingcomputer.com/news/security/critical-keycloak-flaw-reportedly-exploited-to-hijack-accounts/": {fetch: cache, body: work/2027-01-02T0355Z-intel/quote-bodies/922b219737d5c516.extract.txt, other: [work/2027-01-02T0355Z-intel/quote-bodies/922b219737d5c516.html.txt], dates: "published 2026-12-20, modified 2026-12-20", also: [b95e2d0d56]}

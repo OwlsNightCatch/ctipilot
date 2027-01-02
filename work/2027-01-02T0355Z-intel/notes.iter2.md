@@ -1,0 +1,5 @@
+- Apple support pages 149227 and 149230 state no publication date in their metadata; their text shows "Released October 26, 2026".
+- The StepSecurity page's metadata states no date; its text shows January 1, 2027.
+- verify_in_this_iteration: the new Rocket.Chat paragraph on GHSA-275v-8m8g-q3wq against that advisory.
+- verify_in_this_iteration: the rewritten Detection block and takeaway of the Lupovis Rhysida entry against the Lupovis post.
+- The declined finding of iteration 1: `fixed_versions` cannot be added to the Keycloak entry, which was first published without these keys (the record tool refuses them).
