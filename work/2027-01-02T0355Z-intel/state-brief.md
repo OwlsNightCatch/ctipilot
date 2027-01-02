@@ -1,0 +1,24 @@
+# State digest 2027-01-02T03:55:52Z
+
+- last intel run: 2027-01-01T0355Z-intel started 2027-01-01T03:55:53Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2027-01-01T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 2048 CVEs in cves_seen (169 seen in the last 14 days); sources 261 active, 120 candidate, 15 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×6 (473)
+- last 24 h: 6 new entries {'vulnerability': 2, 'incident': 3, 'threat': 1}, 5 updated, critical 1, high 2, deep dives today 0
+- borderline drops of the last intel fire: 14 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - CVE-2026-157642 BunkerBuster Linux IPv6 firewall bypass
+  - CVE-2026-145930 Arista CloudVision Portal
+  - CVE-2026-89014, CVE-2026-89015, CVE-2026-89016 DrayTek VigorAP access points
+  - CVE-2026-155580, CVE-2026-155583, CVE-2026-156698 Fabrik for Joomla
+  - GitHub Actions control-plane flaw
+  - Plaud cloud storage access
+  - Italy incident statistics and CSE banking-consortium outage
+  - Unit 42 Encore RAT lab note
+  - Unit 42 EtherHiding hunting write-up
+  - Glomas parliamentary-software supplier cyberattack
+  - Assura app and client area offline
+  - Regione Toscana cyberattack
+  - tl Lausanne ransom refusal
+  - Simplesat and Rewst Classic integration incidents (Kaseya status page, 28 December)
+- open backlog rows: 0

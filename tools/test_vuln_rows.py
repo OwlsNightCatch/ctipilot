@@ -1553,6 +1553,16 @@ def test_every_new_row_gets_a_line_and_a_second_read_writes_nothing():
         assert {"CVE-2099-50001", "CVE-2099-50002"} <= set(vw.load(root / vw.FOLDER)[0]) and "CVE-2099-50001" not in lines_of(root) and "CVE-2099-50002" in lines_of(root)
 
 
+def test_a_flaw_that_gets_no_row_gets_no_line():
+    """An old flaw that nobody calls exploited, and whose record changes no key of it, gets no row: it gets no line either."""
+    with stream_world() as (repo, net, root, entries):
+        quiet(run_stream(net, root, entries)[0], root, RUN, entries)
+        commit(repo, "2026-12-25", flaw("CVE-2099-0009", product="Example Gateway 7", published="2024-01-10", score=9.8))
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, **QUIET) is True
+        assert "CVE-2099-0009" not in vw.load(root / vw.FOLDER)[0] and "CVE-2099-0009" not in lines_of(root)
+        assert vfa.check(root / vfa.FOLDER, root / vw.FOLDER) == []
+
+
 def test_a_row_from_before_the_facts_never_gets_a_line_and_a_row_with_a_line_keeps_it_current():
     """No day in the code decides it. The row on file decides: one that was there without a line stays without."""
     with stream_world() as (repo, net, root, entries):

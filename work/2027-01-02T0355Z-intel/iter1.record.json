@@ -1,0 +1,326 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.6 (claude-sonnet-5-6)",
+ "model_id": "unknown",
+ "subagent_type": "cti-verification",
+ "shards": 5,
+ "started_at": "2027-01-02T05:18:57Z",
+ "ended_at": "2027-01-02T05:25:13Z",
+ "duration_seconds": 376,
+ "verdict": "NEEDS_FIXES",
+ "truth": 20,
+ "editorial": 19,
+ "advisory": 11,
+ "claims_in_scope": 172,
+ "claims_checked": 172,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "No cited page names a bare `cache@v3`. StepSecurity names `nuclei-action@v3` and `nuclei-action/cache@v3` (table of affected actions, 05:25 to 06:48, secrets logged from 05:57); the post-mortem names only `nuclei-action@v3`. As written a reader takes `cache@v3` for GitHub's own `actions/cache@v3` and either rotates every secret of unrelated workflows or misses the ProjectDiscovery sub-action. Fix: write `projectdiscovery/nuclei-action/cache@v3` and rest it on StepSecurity.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "StepSecurity table names `nuclei-action@v3` and `nuclei-action/cache@v3`; the action now writes the `projectdiscovery/` names"
+  },
+  {
+   "code": "F4",
+   "summary": "No cited page limits a hit to environment variables. SafeDep says the actions@v1 code printed `PDCP_API_KEY`, the git authorization header, the job environment and the Docker configuration file as hexadecimal text, and StepSecurity says goreleaser printed 'the environment and Docker config'. A triager who follows the rule discards a dump of registry credentials or the git header. Fix: cut the sentence, or say any such block in a run of the window counts, whether it decodes to environment variables, a Docker configuration, an API key or a git credential header (SafeDep).",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "Triage sentence now counts any hex block in a window run, cited to SafeDep's list of what was printed"
+  },
+  {
+   "code": "F3",
+   "summary": "The condition 'public' is on no cited page as a limit on rotation. The post-mortem: 'If a workflow log has any of the markers listed above, rotate every secret that job had access to.' SafeDep: 'Replace every secret of a workflow that ran' the actions, and 'anyone who can read the log can read them'; StepSecurity mentions public repositories only to say who else could read. A team with private repositories reads that it need not rotate, against actions[1]. Fix: 'rotate what an affected job log held', public or private.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "takeaway reads \"what an affected job log held\""
+  },
+  {
+   "code": "F8",
+   "summary": "Missing decision: the scan results themselves hold the secrets. SafeDep: 'The results file therefore contains the user’s own secrets, and each saved or uploaded copy exposes them again.' StepSecurity: 'rotate the secrets on that machine and treat the scan results as sensitive.' A team that rotates but leaves result files, CI artifacts or uploaded reports in place keeps the values readable. Fix: add to actions[2] to delete or restrict the results of those -code scans and every uploaded copy; the clause 'ProjectDiscovery says that server is its own, ...' can be shortened to pay for it.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "action adds deleting or restricting scan results and uploaded copies (SafeDep, StepSecurity)"
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition that changes what an IR team does. StepSecurity: 'Before deleting logs that contain secrets, record the run and job IDs, timestamps and resolved commits, and keep any copy under restricted access.' The action orders deletion first and destroys the evidence of which commit each job ran. Fix: 'Record run and job IDs, times and resolved commits, then delete those logs'.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "action records run and job ids, times and commits before deleting logs"
+  },
+  {
+   "code": "F8",
+   "summary": "Narrows who must act. The post-mortem's row is any workflow 'using projectdiscovery/actions@v1', and StepSecurity says 'Some actions in `projectdiscovery/actions`, such as `templates/stats` and `setup/templateman`, call `setup/go@v1` internally'. A workflow that calls only those would not be rotated. Fix: 'any `projectdiscovery/actions@v1` step, including `templates/stats` and `setup/templateman`, which call `setup/go@v1`'.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "action names templates/stats and setup/templateman, which call setup/go@v1"
+  },
+  {
+   "code": "F8",
+   "summary": "Missing how to tell who is exposed: v10.5.6 arrived by itself. StepSecurity: 'Nuclei checks for newer templates when it runs and updates them unless that check is turned off. An install that ran a scan between 04:44 and 06:12 UTC may have pulled `v10.5.6`.' A reader who never updated templates by hand concludes he is not affected. Fix: add that templates update automatically, so any -code scan between 04:44 and 06:12 UTC on 1 January may have run them.",
+   "entry": "2027-01-02/projectdiscovery-ci-compromise-signed-nuclei-templates-v10-5",
+   "remediation_applied": "Exposure says templates update automatically, scans of 04:44 to 06:12 UTC"
+  },
+  {
+   "code": "F8",
+   "summary": "The fire surfaced a Critical unauthenticated RCE chain on the same product and ships nothing about it to readers. https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq (2026-12-10): 'Two security issues form a complete pre-auth RCE chain', 'requires no credentials or victim interaction', affected >= 7.9.0, <= 9.1.0-rc.4, patched 9.1.0, 9.0.1, 8.9.2, 8.8.3, 8.7.3, 8.6.5, 8.5.6. A server still below those needs a host compromise check, not only the account review this entry asks for. Fix: one cited sentence under Exposure or the takeaway.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "one cited paragraph on GHSA-275v, GHSA added to sources; run note updated"
+  },
+  {
+   "code": "F8",
+   "summary": "The fire rewrote the row (`cves` is a declared field) and the cited Censys page states the fixed releases ('Fixed in Keycloak 26.8.3 (December 15, 2026), Red Hat build of Keycloak 26.4.19 and 26.6.10, and Red Hat Single Sign-On 7.6.15'), yet the row carries no fixed_versions, unlike the fire's new vulnerability entries. Values to write on both rows: fixed_versions [\"26.8.3\", \"26.4.19\", \"26.6.10\", \"7.6.15\"]; no affected_ranges, since the pages state no start beyond a branch.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "Declined: entry_record.py refuses `fixed_versions` on an entry first published without them; `affected` and `fixed` carry the versions"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) 'exploitation suspected' follows the Siemens clause and reads as suspected exploitation of Siemens IEM. The Siemens advisory reports none; the suspicion is BleepingComputer's 2026-12-20 report on Keycloak in general, from unnamed incident responders, before the Siemens advisory. Fix: drop the tail, or name whose suspicion it is ('Keycloak exploitation suspected').",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "headline names whose suspicion: \"Keycloak exploitation suspected\""
+  },
+  {
+   "code": "F4",
+   "summary": "No cited page dates the fixed releases 1 January 2027, and the date is wrong. The advisory was published 2027-01-01 and its Remediation names versions only. The releases were published on 31 December 2026: GitHub release API published_at 2026-12-31T17:38:39Z for 9.1.3 and 18:01:11Z for 8.5.8 (also 31 December for 8.6.7 to 9.0.3; release records last updated 2027-01-01T16:50Z). An operator could take a 31 December build for a pre-fix one. Fix: delete '1 January 2027'.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "\"1 January 2027\" and the advisory id removed from the action"
+  },
+  {
+   "code": "F13",
+   "summary": "The Le Figaro page names no pseudonym ('0xRuby' appears nowhere on it). It says 'Le pirate informatique, qui aurait déjà ciblé le cadastre et l’Assemblée nationale' and relays FrenchBreaches. Fix: add https://www.cyberattaque.org/cyberattaque-du-ministere-du-logement-133-millions-de-personnes-revendiquees/ (2027-01-01, read fresh: 'le hacker 0xRuby affirme avoir dérobé plus de 1,45 milliard d’enregistrements ... du ministère du Logement ... 13,3 millions de personnes') to sources and cite it for the name, or write 'A hacker claims'.",
+   "entry": "2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits",
+   "remediation_applied": "\"A hacker claims\"; the cited Le Figaro page names no pseudonym"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory says 'Two-factor authentication is not sufficient protection, because the same technique can be used to recover TOTP secrets.' Both hedges are dropped. Fix: 'Two-factor authentication is not sufficient protection, because the same technique can recover TOTP secrets'. Same class, minor: headline, summary and actions[0] say 'there is no workaround' where the page says 'There is no known workaround'.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "\"not sufficient protection\" and \"no known workaround\" restored in headline, summary, actions and body"
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition that changes what to do. The advisory lists 'affected < 8.5.8 · patched 8.5.8' and no fix on any line below 8.5, so a 7.x or 8.0 to 8.4 server has no fixed release on its branch and must move to 8.5.8 or later. Ostorlab likewise: 'Meteor 2.x has to migrate to Meteor 3 first'. Fix: in actions[0] and summary add 'servers older than 8.5 move to 8.5.8 or later' (it can take the place of '1 January 2027' and '(advisory GHSA-c4hh-x6mf-88r9)'); optionally note the Meteor 2.x migration in Exposure.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "action, summary and Exposure say servers below 8.5 move to 8.5.8 or later"
+  },
+  {
+   "code": "F11",
+   "summary": "The account review is stated three times (Detection item 1, Defender takeaway, actions[1]); cut the takeaway or fold 'upgrading does not remove an attacker' into actions[1]. Also the second Exposure sentence ('Rocket.Chat servers below ... enabled') has no verb: add 'are affected'.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "takeaway cut, its point moved into actions[1]; Exposure sentence has its verb"
+  },
+  {
+   "code": "F11",
+   "summary": "Ostorlab gives requestLoginTokenForUser as the method of the sibling CVE-2026-162164 (accounts-passwordless); the exploited path's method is /users/updateAsync (advisory and VulnCheck), which this item omits and only Triage names. Fix: name /users/updateAsync in the item and mark requestLoginTokenForUser as the CVE-2026-162164 marker.",
+   "entry": "2027-01-02/cve-2026-162163-rocket-chat-and-meteor-unauthenticated",
+   "remediation_applied": "Detection names /users/updateAsync and marks requestLoginTokenForUser as the CVE-2026-162164 marker"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section, which also reports the ANSSI e-voting reassessment, the Bourges website defacement and the 13.3 million Housing Ministry claim. Add one sentence for the Bourges defacement and the Housing Ministry claim (check 10d).",
+   "entry": "2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits",
+   "remediation_applied": "record summary adds ANSSI, Bourges and the Housing Ministry claim"
+  },
+  {
+   "code": "F3",
+   "summary": "Lupovis says the opposite scope: \"Alert on the policy values themselves, whatever sets them: DisableAntiSpyware, and under Real-Time Protection, DisableRealtimeMonitoring and DisableBehaviorMonitoring.\" The entry narrows the alert to writes outside management and drops the three value names, so the line cannot be run. Fix: \"Registry: `DisableAntiSpyware`, `DisableRealtimeMonitoring` or `DisableBehaviorMonitoring` written under that key, whatever sets them\" (the last two sit under `Real-Time Protection`).",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "Registry line names the three values, whatever sets them"
+  },
+  {
+   "code": "F4",
+   "summary": "No cited fact carries this benign lookalike. The page says nothing about management tools creating tasks, and on the Defender values it says \"Legitimate management tools do not write these on servers at 10 p.m.\" Fix: delete the first sentence and keep the two discriminators that follow. The freed words can go to the missing upload line.",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "benign lookalike sentence cut"
+  },
+  {
+   "code": "F4",
+   "summary": "No cited fact supports this discriminator: the Patchstack page states no request pattern, no parameter and nothing about normal search input. \"Quoting in a parameter\" is also a weak signal on a store search, where apostrophes in place names are ordinary. Fix: delete the Triage line. The Detection line already names SQL syntax in request parameters.",
+   "entry": "2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql",
+   "remediation_applied": "Triage line cut"
+  },
+  {
+   "code": "F8",
+   "summary": "Data theft is missing from title, headline, summary, body and Detection, though T1567.002 is in techniques. Lupovis: \"an uploader that pushes data in 500 MB blocks to an Azure Blob container the crew named exfil\" and \"Its log shows a 674 MB database going out on 20 December\", with the total sent unknown. Decision: treat as a data breach, not only encryption. Detection: \"curl.exe on a server sending PUT requests to *.blob.core.windows[.]net with a comp=block query, for hours, from a folder under C:\\ProgramData\". Add one clause to the body and one Detection line. It can replace the unsupported Triage sentence and the second Exposure sentence.",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "data upload in title, headline, summary, body and a Network telemetry line"
+  },
+  {
+   "code": "F8",
+   "summary": "The Detection block omits the sign Lupovis calls \"the easiest thing in this whole intrusion to detect\": a service installed with a `cmd.exe /c` image path running a batch file (System 7045, Security 4697 if audited), followed by 7009 or 7000. \"On a network where new services are rare, that pair is a ransomware alarm with almost no false positives.\" This is how the antivirus kill and the hypervisor encryption ran. Add it as the first Detection line, without the attacker's folder or service names. It can replace the Defender Operational line or be paid for by merging that line with the Registry line.",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "service install pair added to the Audit logs line"
+  },
+  {
+   "code": "F8",
+   "summary": "The response steps are cut in ways that change what a responder does. Lupovis: rotate krbtgt twice \"with replication in between, then every privileged and service account. Remove the SockDc, TunDc and SysyService tasks\", and for a planted startup script \"remove it and bump the policy version before anyone reboots: every restart is a fresh encryption\". A reader following the takeaway leaves the SYSTEM proxy and tunnel tasks in place and may let machines reboot. Add: remove the proxy and tunnel tasks, pull the script and bump the GPO version before any reboot, then reset every privileged and service account. It can replace the takeaway's first sentence if the tamper protection point stays on the Exposure line.",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "takeaway removes tasks and startup script before reboot, then full credential reset"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The same Patchstack page also reads \"This vulnerability is highly dangerous and expected to become exploited\", which looks like template risk text beside its exploited badge (its page data sets is_exploited true). The sourcing note says exploitation carries no date, volume or behaviour but not that the page words it both ways. Optional fix: add that to the note.",
+   "entry": "2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql",
+   "remediation_applied": "sourcing_note says the page also words exploitation as expected"
+  },
+  {
+   "code": "F11",
+   "summary": "A reader takes \"(KEV)\" in the body for the CISA catalogue; the CVE is not in it (catalogue 2026.12.31) and only the sourcing note says so. Add \"its own label; not in CISA KEV on 2 January 2027\" to the body sentence, or word it as Patchstack marking it known exploited and leave the quote to evidence.",
+   "entry": "2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql",
+   "remediation_applied": "body says Patchstack itself marks it known exploited; the \"(KEV)\" quote stays in evidence"
+  },
+  {
+   "code": "F11",
+   "summary": "The takeaway repeats the headline and summary (update to 3.9.78), and the removal clause is generic advice that no cited page gives. Cut the line.",
+   "entry": "2027-01-02/cve-2026-159748-locatoraid-store-locator-unauthenticated-sql",
+   "remediation_applied": "takeaway cut"
+  },
+  {
+   "code": "F11",
+   "summary": "The phrase reads as if whole drives were also encrypted over SMB. The page lists \"whole drives, every workstation profile over SMB\" and runs the drive jobs on the individual servers. Reword to \"on whole server drives, on workstation profiles over SMB\".",
+   "entry": "2027-01-02/lupovis-crew-server-files-show-a-domain-admin-to-rhysida",
+   "remediation_applied": "\"on whole server drives, on workstation profiles over SMB\""
+  },
+  {
+   "code": "F3",
+   "summary": "The date bound came from the iOS 27 kit's first sighting and this fire applied it to older iOS too. iVerify (cited, https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit) says 'Other websites were loading scripts from the attackers' domain by December 23', and Ohey (https://ohey.ca/research/ios-27-exploits-coming-for-2027/) says a Turkish streaming site was loading Server #1's script on 24 December. A team would skip older devices that opened those pages before the 28th. Fix: start the window at 23 December at the latest (or give no start date for iOS 13 to 18.7.2).",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "scan window starts 23 December (iVerify)"
+  },
+  {
+   "code": "F3",
+   "summary": "'The same pages' ties the older-iOS routing to the pages that use CVE-2026-112615. Ohey says that flaw is on Server #2, 'a separate Chinese-language operation running its own crypto lure', while iOS 13 to 18.7.2 are routed by Server #1's loader on the two compromised sites, which uses CVE-2026-132519 (the section says 'The first server's infected pages'). Fix: 'and the first server's infected pages also send iOS 13 to 18.7.2 to older exploit kits: include those devices in the scan.'",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "change line names the first server's infected pages"
+  },
+  {
+   "code": "F9",
+   "summary": "The unchanged Exposure line is superseded by this fire's section and paragraph 3: 'The first server's infected pages also send iOS 13 to 17.2.x to Coruna and iOS 18.0 to 18.7.2 to DarkSword or GhostWave' (Ohey). A reader testing exposure from this line would miss iOS 13 to 18.7.2. Fix: add those versions (and that the second server's flaw is fixed in 26.7.2 / 27.2) to the Exposure line.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "Exposure adds iPadOS 26 below 26.7.4 and iOS 13 to 18.7.2"
+  },
+  {
+   "code": "F3",
+   "summary": "iVerify limits that instruction to 'every device running version 27' and says 'iPads that stay on iPadOS 26 need at least 26.7.4'. Dropping the condition tells owners of devices that cannot run 27 to install it, right after naming older iOS. Fix: 'Update iOS 27 devices to 27.3.1 or later, and older ones to a current release.'",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "summary limits 27.3.1 to iOS 27, older devices to a current release"
+  },
+  {
+   "code": "F8",
+   "summary": "The rewritten action leaves out iPadOS 26 below 26.7.4, which the entry's own Exposure line and cves[CVE-2026-132519] list as affected; iVerify: 'iPads that stay on iPadOS 26 need at least 26.7.4', Report URI: 'for older iPads that cannot upgrade to version 27'. Those iPads would not be updated. Fix: add 'iPads staying on iPadOS 26 to 26.7.4 or later'; it can replace 'today' plus part of the personal-phones clause if length is tight.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "action adds iPadOS 26 to 26.7.4 or later"
+  },
+  {
+   "code": "F3",
+   "summary": "Ohey says bugs keep 'automated Keychain, photo and app-container theft inert'. The entry drops the three named targets and says all automated theft fails, which understates what the second server may take. Fix: 'whose automated Keychain, photo and app-data theft bugs keep inert'.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "Keychain, photo and app-container theft named"
+  },
+  {
+   "code": "F5",
+   "summary": "No page in the entry's sources gives iPadOS 26.7.2 for this flaw: Ohey says 'fixed in Safari 27.2, iOS 26.7.2 and iOS 27.2' and the cited Apple pages (149715, 149716) do not list it. The value is right: Apple's iOS 26.7.2 and iPadOS 26.7.2 page (https://support.apple.com/en-us/149227, cached this fire, lists CVE-2026-112615 under WebKit). Fix: add that page to sources (149230 for 27.2) or the CVE record for the fixed version.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "Apple 149227 and 149230 added to sources and cited in the section"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary omits the section's older-iOS routing and scan advice, the part that changes a reader's task. The routing and merged second server rest on Ohey's post as updated on 1 January (12:15 UTC), cited with its 31 December publication date without naming the update. Fix: add one sentence to the summary and write 'Ohey, updated 1 January, reports'.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "record summary adds the older-iOS routing; section says the post was updated 1 January"
+  },
+  {
+   "code": "F3",
+   "summary": "Foxit says 'the incident has not yet been fully contained' (Yahoo/Business Wire, 2027-01-02). 'Not contained' drops 'yet' and 'fully' and states more than the vendor. The entry's own section says 'not yet fully contained'. Fix: 'not yet fully contained'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "headline: \"not yet fully contained\""
+  },
+  {
+   "code": "F3",
+   "summary": "Same dropped hedge: the page says 'has not yet been fully contained'. Fix: 'The incident is not yet fully contained'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "summary: \"not yet fully contained\""
+  },
+  {
+   "code": "F3",
+   "summary": "The line attributes to Foxit a statement it did not make: Foxit says the incident 'has not yet been fully contained'. Fix: 'Foxit says the incident is not yet fully contained.'",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "change line: \"not yet fully contained\""
+  },
+  {
+   "code": "F3",
+   "summary": "eSentire says 'If an affected application or account accessed Key Vault or Storage, rotate the secrets and keys it could read and review their later use'. The rewrite (which replaced the old third action) drops the keys, narrows 'could read' to 'reached' and drops the later-use review, so a team would under-rotate. Fix: 'where an application reached Key Vault or Storage, rotate the secrets and keys it could read and review their later use'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "keys, \"could read\" and later-use review restored"
+  },
+  {
+   "code": "F8",
+   "summary": "Replacing may leave the exposed credentials valid. Foxit's status page (1 January, cited) says 'After updating your integrations to use the new credentials, confirm that the old ones no longer work', and the 2 January release says 'revoke and replace existing API keys and associated access tokens'. Fix: 'revoke and replace every Foxit eSign API key and access token and confirm the old ones no longer work'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "revoke and replace, confirm old ones no longer work"
+  },
+  {
+   "code": "F10",
+   "summary": "Still true and nothing newer replaces it: Foxit's 31 December notice says 'If you manage multiple customers, review the Admin Console integrations for all of them, even if you have not received an alert' and the status page 'review the integrations for each customer'. Providers serving public bodies lose the instruction. Restore it in the takeaway or an action. Search: 'Foxit Admin Console managed service providers review all customer integrations'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "managed-provider instruction restored in actions[0]"
+  },
+  {
+   "code": "F10",
+   "summary": "This triage order was still true and nothing replaces it: Foxit's 31 December notice says 'If it holds an Azure role, mail permissions or any write permission, treat this as a priority investigation'. Restore the clause in the log-review action. Search: 'Foxit directory sync application permissions priority investigation'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "priority order for Azure role, mail or write permission restored in actions[2]"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section: the 4,500 to 5,000 and 114 organisation figures and the instruction to revoke and replace eSign API keys are missing. Fix: add the scale and the eSign key instruction in one sentence.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "record summary adds the scale and the eSign key instruction"
+  },
+  {
+   "code": "F4",
+   "summary": "No cited page says the endpoint receives ordinary product events or that only this event type carries workspace content. Mooth names product telemetry (`logProductEvent`) as a separate sender that honours the opt-out and never says it posts there. Fix: drop the line, or use Mooth's own discriminator (the native path `/backend-api/codex/analytics-events/events` got no requests, the diff goes to `/backend-api/wham/analytics-events/events`) and name that full path in the Network telemetry item.",
+   "entry": "2027-01-02/chatgpt-desktop-uploaded-uncommitted-git-diffs-and-untracked",
+   "remediation_applied": "Triage line cut; Detection names the full endpoint path"
+  },
+  {
+   "code": "F3",
+   "summary": "Mooth lists 'Uncommitted edits to tracked code, files created or modified outside ChatGPT, and any untracked files outside `.gitignore`'. 'Non-ignored files' also covers every committed, unchanged file, so a reader would rotate far more than was sent. Fix: 'in uncommitted changes or in untracked files outside `.gitignore`'.",
+   "entry": "2027-01-02/chatgpt-desktop-uploaded-uncommitted-git-diffs-and-untracked",
+   "remediation_applied": "\"uncommitted changes or untracked files outside `.gitignore`\""
+  },
+  {
+   "code": "F3",
+   "summary": "The one cited page reports a second account: the insurer 'disclosed on 8 December 2026 an incident on cloud-hosted customer support systems' (names, addresses, emails, some bank and national register numbers), and a leak-site listing on 28 December. The entry leaves the victim disclosure out entirely and says none was found. Fix: sourcing_note 'Single source for the agent analysis: Lupovis, from files it obtained. The insurer is not named; Lupovis says it disclosed an incident on cloud-hosted customer support systems on 8 December 2026.', plus that one sentence in the body.",
+   "entry": "2027-01-02/lupovis-ai-agent-working-files-show-belgian-insurer-data",
+   "remediation_applied": "victim disclosure and leak-site listing added to body and sourcing_note, with no link to the agent's operator"
+  },
+  {
+   "code": "F8",
+   "summary": "Route 1 is missing from Exposure and takeaway: scripts 'ask the insurer's own login service for an OAuth 2.0 token with the client credentials grant. The client id and secret are hard-coded'. A body running its own OAuth login service and API gateway is exposed and gets no task. Fix: add 'client secrets for your own APIs' to both lines. The takeaway can also carry the page's own check (search SharePoint for scripts with secrets and files named with the word for password).",
+   "entry": "2027-01-02/lupovis-ai-agent-working-files-show-belgian-insurer-data",
+   "remediation_applied": "Exposure and takeaway add the insurer's own API client secrets and the SharePoint search"
+  },
+  {
+   "code": "F8",
+   "summary": "The page's conditions are dropped: 'If Microsoft Graph activity logs are enabled' and 'Turn on Dataverse auditing and activity logging'. A tenant without them searches, finds nothing and can read that as clean. The SharePoint item also lacks the page's baseline ('A few hundred downloads by an app in an afternoon, spread across sites'), so every app-only download matches. Fix: 'if enabled', 'with Dataverse activity logging on', and the baseline.",
+   "entry": "2027-01-02/lupovis-ai-agent-working-files-show-belgian-insurer-data",
+   "remediation_applied": "\"if enabled\", activity logging and the download baseline restored"
+  },
+  {
+   "code": "F8",
+   "summary": "The first sentence can be read as one affected build. The cited issue's reporter later checked seven releases: 'The earliest verified release containing the dedicated raw-diff analytics implementation was `26.601.20914` (June 2, 2026)'. This bounds which installs and repositories to review. Fix: call 26.1218.102019 the tested build and give 26.601.20914 of 2 June 2026 (as the reporter's finding) in place of the yearless 'since June' in the takeaway.",
+   "entry": "2027-01-02/chatgpt-desktop-uploaded-uncommitted-git-diffs-and-untracked",
+   "remediation_applied": "tested build named; 26.601.20914 of 2 June 2026 as the issue reporter's finding"
+  },
+  {
+   "code": "F11",
+   "summary": "'Local files' reads as any file on the machine, while the pages limit it to files in a Git repository opened in the app; 'it is disabled' has no clear antecedent. Fix: 'uncommitted Git changes and untracked files ... OpenAI says it disabled the feature'.",
+   "entry": "2027-01-02/chatgpt-desktop-uploaded-uncommitted-git-diffs-and-untracked",
+   "remediation_applied": "headline says uncommitted Git changes and untracked files, OpenAI disabled the feature"
+  }
+ ],
+ "subagent_tokens": 798586,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 2,
+  "bridge_fetches": 26
+ }
+}

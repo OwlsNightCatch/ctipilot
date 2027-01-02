@@ -111,7 +111,7 @@ A conflict on the shared state files (`state/cves_seen.json`, `state/source_heal
 
 **3. Session end — stage specifics (never `git add -A`), commit, sync again, push with retry.** Always include `.claude/memory/` when memory was touched. A fire does all of it with `python3 tools/publish_run.py <run-id> push`. An interactive session pushes with an explicit `if/else` retry loop, never a `[ ... ] && echo` tail, which exits 1 on success and makes the harness flag a successful push as failed.
 
-**4. Auto-merge takes it from there.** Every push of a feature branch starts the merge job: fast-forward when possible, auto-resolution on known paths, feature branch deleted on success, loud `::error::` otherwise.
+**4. Auto-merge takes it from there.** Every push of a feature branch starts the merge job: fast-forward when possible, auto-resolution on known paths, feature branch deleted on success, a failed run otherwise.
 
 **5. Publish verification (Phase 7).** `python3 tools/publish_run.py <run-id> live` polls the main branch of the remote until the record lands, then `<site>/data/briefbook.json` for the run id (9-min bound per blocking call: a first call that misses writes nothing and exits 3, and the second call is final), and commits the publish-status amendment. Report `publish: ok` / `main-only` / `pending (<reason>)` from the actual poll. **A pushed feature branch is not a published run.** `deployment.confirm` in `config/org-profile.yaml` sets what is polled: this deployment polls `main` and the site, an instance may poll `main` only or nothing.
 
