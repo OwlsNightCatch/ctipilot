@@ -12,7 +12,7 @@ docs/private-deployment.md.
 Nothing here brings upstream's later changes. An instance and upstream are
 separate projects: the instance's audit reads upstream with
 `tools/upstream_review.py`, which only reads, and builds what fits into its
-own copy (docs/adr/0091).
+own copy (docs/adr/0092).
 
 `init` is a dry run without `--apply`. It deletes only files that are exactly
 upstream's. With one file of your own among them it stops and names it, and
@@ -44,7 +44,7 @@ CLASSES = ("platform", "instance", "shared")
 REVIEWS = ("keys", "recipes", "text", "by-hand")  # what of a shared path is upstream's part (tools/upstream_review.py)
 GIT_MAX = 120    # seconds for a git command on this machine
 FETCH_MAX = 180  # seconds for one fetch: 1 to 4 MB, or upstream's whole 110 MB from a server that cannot filter
-MEMORY_INDEX = ".claude/memory/MEMORY.md"
+MEMORY_INDEX = "memory/MEMORY.md"
 
 # Per source: true for one deployment only. Everything else is the recipe.
 SOURCE_STATE = ("last_successful_fetch", "consecutive_failures", "consecutive_fetch_failures",
@@ -234,17 +234,13 @@ def set_value(text: str, path: tuple, value: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def prune_index(root: Path) -> None:
-    """Drop the memory index lines whose files this instance does not have."""
-    p = root / MEMORY_INDEX
-    if not p.is_file():
+def write_memory_index(root: Path) -> None:
+    """The memory index is generated from the notes this instance holds (tools/memory.py), so `init` writes it
+    again: an order of upstream's operator never arrives, and its line never stands here."""
+    if not (root / "memory").is_dir():
         return
-    kept = []
-    for ln in p.read_text(encoding="utf-8").splitlines():
-        links = re.findall(r"\]\(([^)/:]+\.md)\)", ln)
-        if not (ln.startswith("- ") and links and not any((p.parent / x).is_file() for x in links)):
-            kept.append(ln)
-    p.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    import memory  # noqa: PLC0415
+    memory.write_index(root)
 
 
 def drop_empty(d: Path, root: Path) -> None:
@@ -478,7 +474,7 @@ def cmd_init(root: Path, a) -> int:
                     if s[k] is None and k != "last_successful_fetch":
                         del s[k]
         src.write_text(merge_state._json_dump(doc, merge_state._json_style(text)), encoding="utf-8")
-    prune_index(root)
+    write_memory_index(root)
     slug = re.search(r"(?i)github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", origin)
     values = {"config/org-profile.yaml": {("deployment", "site_url"): ""},
               "config/branding.yaml": {

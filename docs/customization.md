@@ -47,7 +47,7 @@ path of the repository. In short:
 |---|---|---|
 | platform | `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` code, `attack/`, `docs/`, `AGENTS.md` | every change is shown and judged |
 | instance | `entries/`, `runs/`, `retros/`, `state/`, `entities/registry.yaml`, `intel/`, `threat-model/` records, `README.md`, `CNAME`, `site/branding/` | never read |
-| shared | the two config files, `sources/sources.json`, `.claude/memory/`, `.claude/settings.json`, workflows | the platform's part is shown: keys, recipes, the text |
+| shared | the two config files, `sources/sources.json`, `memory/`, `.claude/settings.json`, workflows | the platform's part is shown: keys, recipes, the text |
 
 An instance is a project of its own and may change every file. Its quality
 audit reads what upstream changed and builds what fits into its own copy.

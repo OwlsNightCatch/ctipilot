@@ -71,6 +71,8 @@ SOURCES = {"schema_version": 2, "last_updated": "2026-12-01", "sources": [
      "last_successful_fetch": "2026-12-01", "consecutive_failures": 3},
     {"id": "b", "url": "https://b.example/", "notes": "", "status": "active", "tier": "standard",
      "last_successful_fetch": "2026-12-01"}]}
+LESSONS = ("---\nname: lessons\ndescription: When it matters\ntype: feedback\narea: pipeline\n---\n\n"
+           "# Lessons\n\n## Rules\n\n")
 FILES = {
     "tools/a.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n",
     "tools/old.py": "old\n",
@@ -82,9 +84,9 @@ FILES = {
                             'analytics:\n  provider: "umami"\nstix:\n  id_namespace: ""\n',
     "sources/sources.json": json.dumps(SOURCES, indent=1) + "\n",
     ".claude/settings.json": json.dumps({"effort": "high", "allow": ["Read", "Edit"], "hooks": {"x": 1}}, indent=2) + "\n",
-    ".claude/memory/MEMORY.md": "# Memory\n\n- [Orders](operator-directive-1.md): x\n- [Lessons](lessons.md): y\n",
-    ".claude/memory/operator-directive-1.md": "do\n",
-    ".claude/memory/lessons.md": "- one\n",
+    "memory/MEMORY.md": "# Memory\n\n- [Orders](operator/order-1.md): x\n- [Lessons](lessons.md): y\n",
+    "memory/operator/order-1.md": "do\n",
+    "memory/lessons.md": LESSONS + "- one\n",
     ".github/workflows/deploy.yml": "deploy: 1\n",
     "entries/2026-12-01/x.md": "upstream finding\n",
     "runs/2026-12-01/r.md": "run\n",
@@ -179,7 +181,7 @@ def test_the_longest_line_decides_and_own_paths_come_first():
             "threat-model/README.md": "platform", "tools/requirements.txt": "platform",
             ".claude/rules/decision-records.md": "platform", "entities/registry.yaml": "instance",
             "entities/README.md": "platform", "threat-model/events/e.md": "instance", "state/new.json": "instance",
-            ".claude/memory/verification-lessons.md": "shared", ".claude/memory/decision-x.md": "instance",
+            "memory/verification-lessons.md": "shared", "memory/operator/an-order.md": "instance", "memory/MEMORY.md": "shared",
             ".claude/rules/instance-soc.md": "instance", ".github/workflows/deploy-site.yml": "shared",
             ".github/workflows/instance-deploy.yml": "instance", "brand-new/x": None, "toolsx": None}
     assert {p: man.cls(p) for p in want} == want
@@ -202,14 +204,14 @@ def test_init_is_a_dry_run_then_leaves_a_clean_instance():
         rc, out = run(p.down, "init", "--apply", "--upstream", p.url)
         assert rc == 0, out
         for gone in ("entries", "runs", "work", "state/cves", "CNAME", "threat-model/events/evt.md",
-                     ".claude/memory/operator-directive-1.md"):
+                     "memory/operator/order-1.md"):
             assert not (p.down / gone).exists(), gone
-        for kept in ("tools/a.py", "threat-model/events/.gitkeep", "threat-model/README.md", ".claude/memory/lessons.md"):
+        for kept in ("tools/a.py", "threat-model/events/.gitkeep", "threat-model/README.md", "memory/lessons.md"):
             assert (p.down / kept).exists(), kept
         assert json.loads(p.read("state/cves_seen.json")) == {"schema_version": 1, "last_updated": None, "cves": []}
         assert "2026-12-01" not in p.read("state/coverage_backlog.md") and "|---|" in p.read("state/coverage_backlog.md")
         assert p.read("entities/registry.yaml") == "schema: 1\nentities:\n"
-        assert "operator-directive" not in p.read(fs.MEMORY_INDEX) and "lessons.md" in p.read(fs.MEMORY_INDEX)
+        assert "operator/" not in p.read(fs.MEMORY_INDEX) and "- [Lessons](lessons.md): When it matters" in p.read(fs.MEMORY_INDEX)
         a = json.loads(p.read("sources/sources.json"))["sources"][0]
         assert (a["last_successful_fetch"], a["consecutive_failures"]) == (None, 0)
         brand = p.read("config/branding.yaml")
@@ -252,9 +254,9 @@ def upstream_release(p: Pair) -> None:
         "sources/sources.json": json.dumps(src, indent=1) + "\n",
         ".claude/settings.json": json.dumps({"effort": "xhigh", "allow": ["Read", "Edit", "Glob"], "hooks": {"x": 2}},
                                             indent=2) + "\n",
-        ".claude/memory/lessons.md": "- one\n- upstream lesson\n",
-        ".claude/memory/MEMORY.md": FILES[".claude/memory/MEMORY.md"] + "- [New orders](operator-directive-2.md): z\n",
-        ".claude/memory/operator-directive-2.md": "more\n",
+        "memory/lessons.md": LESSONS + "- one\n- upstream lesson\n",
+        "memory/MEMORY.md": FILES["memory/MEMORY.md"] + "- [New orders](operator/order-2.md): z\n",
+        "memory/operator/order-2.md": "more\n",
         ".github/workflows/deploy.yml": "deploy: 2\n",
         "entries/2026-12-20/upstream-only.md": "SECRET-UPSTREAM-FINDING\n",
         "state/cves_seen.json": '{"cves": [{"id": "CVE-2"}]}\n',

@@ -1,6 +1,6 @@
 # 0036. A fork pulls the platform, never the intelligence
 
-- **Status:** superseded by 0091
+- **Status:** superseded by 0092
 - **Date:** 2026-12-25
 - **Deciders:** operator (request), session_01L6RbRT2QeEauGKTr7kDpoJ (design)
 

@@ -2,12 +2,14 @@
 # .claude/hooks/setup-memory.sh — SessionStart hook
 #
 # Redirect Claude Code's built-in auto-memory directory to the repo's
-# `.claude/memory/` so every memory write lands in a version-controlled
+# `memory/` so every memory write lands in a version-controlled
 # location. Result: memory persists across cloud routine fires (fresh
 # container each run), across local Claude Code sessions on different
-# machines, and across worktrees of the same repo.
+# machines, and across worktrees of the same repo. `memory/` is the one
+# place for every harness (docs/adr/0091): another harness reads and
+# writes it directly and needs no link.
 #
-# Mechanism: symlink ~/.claude/projects/<project-hash>/memory  →  $REPO/.claude/memory
+# Mechanism: symlink ~/.claude/projects/<project-hash>/memory  →  $REPO/memory
 #
 # Project-hash algorithm (Claude Code internal): replace "/", "_", and "." in
 # the absolute path of the working directory with "-". The leading "/" of the
@@ -17,8 +19,8 @@
 # If the hash algorithm changes in a future Claude Code release, the
 # symlink target won't match what Claude Code expects, and the auto-memory
 # feature will fall back to its default per-project directory. The repo's
-# `.claude/memory/` still works as a manual memory directory in that case
-# (CLAUDE.md instructs Claude to read/write it directly as a fallback).
+# `memory/` still works as a manual memory directory in that case
+# (AGENTS.md tells the session to read and write it directly as a fallback).
 
 set -e
 
@@ -27,7 +29,7 @@ REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
     exit 0
 }
 
-REPO_MEM="$REPO_ROOT/.claude/memory"
+REPO_MEM="$REPO_ROOT/memory"
 mkdir -p "$REPO_MEM"
 
 # Compute the project hash the same way Claude Code does.

@@ -76,7 +76,7 @@ deploy job does not install. Whoever changes a template, the stylesheet or a scr
 `node site/browser_check.js site/_site` on a fresh build before the push, and it has to end with
 0 failed. `python3 site/test_build.py` also drives a browser where one is installed (a small
 repository, and one whose every text field holds markup). The gate and the profile test set
-`SITE_TEST_NO_BROWSER=1` to skip those parts, so their verdict is the same on every machine. The reasons and the rules in full: `.claude/memory/design-system.md`.
+`SITE_TEST_NO_BROWSER=1` to skip those parts, so their verdict is the same on every machine. The reasons and the rules in full: `memory/design-system.md`.
 
 Two rules for the words: the site says "finding" ("entry" names the file, the record and the
 data field), and a region, a sector and a theme take their name from one table (`_facet_name`).

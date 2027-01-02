@@ -86,9 +86,9 @@ def test_a_review_lists_the_platform_and_never_the_intelligence():
         assert sha[:10] in listing and "sources/sources.json@" in listing, listing
         shown = ok(p.down, "show", sha[:12], "--full")
         for path in ("tools/a.py", "tools/new.py", "tools/old.py", "prompts/cti-run.md", "config/org-profile.yaml",
-                     ".claude/settings.json", ".claude/memory/lessons.md", ".github/workflows/deploy.yml"):
+                     ".claude/settings.json", "memory/lessons.md", ".github/workflows/deploy.yml"):
             assert f": {path}  [" in shown, path
-        for path in ("entries/", "state/", "README.md", ".claude/memory/operator-directive-2.md", "sources/sources.json"):
+        for path in ("entries/", "state/", "README.md", "memory/operator/order-2.md", "memory/MEMORY.md", "sources/sources.json"):
             assert f": {path}" not in shown, path
         assert "+a = 10" in shown and "a person applies it" in shown
         every = status + listing + shown + ok(p.down, "compare", "--paths")
@@ -179,7 +179,7 @@ def test_take_writes_only_where_this_copy_never_changed_the_file():
         assert "differs" in listing and "behind" in listing and "missing here" in listing, listing
         rc, out = rev(p.down, "take", "tools/a.py")
         assert rc == 1 and "this copy changed it" in out and "# ours" in p.read("tools/a.py"), out
-        out = ok(p.down, "take", "tools/new.py", "prompts/cti-run.md", "tools/b.py", ".claude/memory/lessons.md")
+        out = ok(p.down, "take", "tools/new.py", "prompts/cti-run.md", "tools/b.py", "memory/lessons.md")
         assert p.read("tools/new.py") == "new\n" and p.read("tools/b.py") == "b\n", out
         prompt = p.read("prompts/cti-run.md")
         assert "SIX" in prompt and "v4.2" in prompt and "Our Bank" in prompt and "reworded" not in prompt, prompt

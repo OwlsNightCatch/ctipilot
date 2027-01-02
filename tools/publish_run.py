@@ -26,7 +26,7 @@ subcommand is one call and prints a few lines.
 
 `push` stages the paths every fire writes (`git add -u entries/`, the day's
 entries, runs and retros folders, the state files, the threat model's
-records, `.claude/memory/`, `work/<run-id>/`), plus anything already staged: an audit stages its
+records, `memory/`, `work/<run-id>/`), plus anything already staged: an audit stages its
 report, dispositions and code fixes first. It never stages with `-A`, never
 pushes to `main`, never forces, and keeps the local commit when a push
 fails. `--message-file F` replaces the generated commit message, and each
@@ -90,7 +90,7 @@ FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_h
                "state/watch_snapshots.json", "state/threat_memory.json", "state/audit_results.json", "state/claim_readings.json",
                "state/legacy_review.json",
                "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/cve_facts", "state/vuln",  # the last only where the profile names products
-               ".claude/memory"]  # a path that does not exist yet is left out
+               "memory"]  # a path that does not exist yet is left out
 # What this fire wrote from the answer of an intel provider, for an entry to cite (intel/README.md, docs/adr/0086):
 # a file of this form whose front matter names this run. The name alone decides nothing, since a drop of the
 # operator may carry it. Never another file under intel/: a drop is the operator's, and the operator's script commits it.

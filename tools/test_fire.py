@@ -525,7 +525,7 @@ def test_claude_code_with_an_endpoint_gets_every_alias_and_true_labels():
         no_secret(w, out, err, logs, message)
         assert "endpoint key     set" in out and "ANTHROPIC_AUTH_TOKEN=*** (a key, not shown)" in out, out
         assert Path(result(out)["log"]).is_file() and str(w.state) in result(out)["log"]
-        # the memory link of .claude/hooks/setup-memory.sh, under the moved configuration directory: no .claude/memory here, so none
+        # the memory link of .claude/hooks/setup-memory.sh, under the moved configuration directory: no memory/ here, so none
         assert not (w.state / "claude" / "projects").exists() or not any((w.state / "claude" / "projects").rglob("memory"))
     finally:
         w.close()
@@ -537,14 +537,14 @@ def test_the_memory_link_follows_the_moved_configuration_directory():
     w = World()
     try:
         root = w.clone()
-        (root / ".claude" / "memory").mkdir(parents=True)
-        (root / ".claude" / "memory" / "MEMORY.md").write_text("# index\n", encoding="utf-8")
+        (root / "memory").mkdir(parents=True)
+        (root / "memory" / "MEMORY.md").write_text("# index\n", encoding="utf-8")
         git(root, "add", "-A")
         git(root, "commit", "-q", "-m", "memory")
         git(root, "push", "-q", "origin", "trunk")
         assert run_fire(root, w.env(**ENDPOINT), "claude", "cti-run")[0] == 1
         slot = w.state / "claude" / "projects" / re.sub(r"[/_.]", "-", str(root)) / "memory"
-        assert slot.is_symlink() and slot.resolve() == (root / ".claude" / "memory").resolve() and (slot / "MEMORY.md").is_file()
+        assert slot.is_symlink() and slot.resolve() == (root / "memory").resolve() and (slot / "MEMORY.md").is_file()
         fire.link_memory(root, w.state / "claude")
         assert slot.is_symlink(), "a second fire keeps it"
         slot.unlink()

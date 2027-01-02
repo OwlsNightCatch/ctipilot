@@ -62,7 +62,7 @@ An unattended fire stops when a message carries no tool call. Every end of turn 
 
 ## Session start
 
-The SessionStart hooks of `.claude/settings.json` ran before your first step. `.claude/hooks/setup-deps.sh` installs the Python dependencies of the fetch tools (best effort, it never blocks the session). `.claude/hooks/setup-memory.sh` links the harness's auto-memory directory to `.claude/memory/`. If the link was not made, read and write `.claude/memory/` directly: persistence still works. A sub-agent starts without `CLAUDE.md` and so without `AGENTS.md` (`omitClaudeMd: true` in its definition: the file was re-read on every sub-agent turn). What it needs is in its definition and its brief.
+The SessionStart hooks of `.claude/settings.json` ran before your first step. `.claude/hooks/setup-deps.sh` installs the Python dependencies of the fetch tools (best effort, it never blocks the session). `.claude/hooks/setup-memory.sh` links the harness's auto-memory directory to `memory/`, so the index `memory/MEMORY.md` is loaded for you. If the link was not made, read the index and write `memory/` directly: persistence still works. A note that the harness's memory feature writes follows the format of `tools/memory.py` like every other: give it its `area` (or move it to `memory/operator/`) and run `python3 tools/memory.py index`. A sub-agent starts without `CLAUDE.md` and so without `AGENTS.md` (`omitClaudeMd: true` in its definition: the file was re-read on every sub-agent turn). What it needs is in its definition and its brief.
 
 ## Compaction
 

@@ -206,10 +206,10 @@ def test_the_opencode_sheet_is_short_and_states_the_harness_facts():
     text = (ROOT / h.INSTRUCTIONS).read_text(encoding="utf-8")
     assert text.endswith(h.render_sheet(CFG, h.OPENCODE)) and h.GENERATED_MARK in text.splitlines()[0]
     assert len(text.splitlines()) <= 70 and len(text) <= 6500, "it is read again on every call of every agent"
-    assert "\u2014" not in text, "no em dash (.claude/memory/ui-writing-style.md)"
+    assert "\u2014" not in text, "no em dash"
     for fact in ("`subagent`", "`shell`", "timeout: 600000", "python3 tools/wait_agents.py", "<background-result>",
                  "tools/fetch_source.py --run <run-id> search", "work/<run-id>/todo.md", "sessionID", "No such tool",
-                 ".claude/memory/", "# Your Model", "CTIPILOT_MODEL_NAME", "CTIPILOT_SUBAGENT_MODEL_NAME",
+                 "memory/MEMORY.md", "# Your Model", "CTIPILOT_MODEL_NAME", "CTIPILOT_SUBAGENT_MODEL_NAME",
                  "opencode_worktree_remove", "about 50 KB", "no stop hook", "Hooks do not run", "starts without `AGENTS.md`"):
         assert fact in text, f"{h.INSTRUCTIONS} does not say: {fact}"
     for cmd in re.findall(r"python3 (tools/[a-z_]+\.py)", text):
@@ -664,7 +664,7 @@ def test_the_one_command_composes_and_generates_in_a_copy():
 NEUTRAL = """# Rules
 
 Read the file with the read tool and run a shell call. Spawn the sub-agent `cti-research`.
-Memory lives under `.claude/memory/` and the hooks under .claude/hooks/setup-deps.sh (see .claude/rules/x.md, .claude/settings.json).
+Memory lives under `memory/` and the hooks under .claude/hooks/setup-deps.sh (see .claude/rules/x.md, .claude/settings.json).
 A branch is `claude/<adjective>-<name>-<id>`. The model may be Anthropic Claude. Read AGENTS.md. Edit the entry, then Read it again.
 Run `python3 tools/fetch_source.py search "<query>"` with `timeout: 600000`.
 """
@@ -679,7 +679,7 @@ NAMED = {
         ["claude-dir", "claude-dir", "opencode", "opencode"],
     "Fallback: `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID`, or OPENCODE_CONFIG_CONTENT.": ["harness-variable"] * 3,
     "It fires the stop hook. A stop-hook message is noise. The Stop hook runs.": ["stop-hook"] * 3,
-    "Read `.claude/memory/x.md` and `.claude/skills/y.md`.": ["claude-dir"],
+    "Read `.claude/memory/x.md` and `.claude/skills/y.md`.": ["claude-dir"] * 2,
 }
 
 
@@ -694,7 +694,7 @@ def test_the_neutrality_check_finds_every_harness_name_and_no_other_word():
     ids = {n["id"] for n in rules["names"]}
     assert ids == {"tool-in-backticks", "tool-word", "call-key", "claude-md", "claude-code", "opencode", "claude-dir",
                    "harness-variable", "stop-hook"}, sorted(ids)
-    assert len(rules["allow"]) == 6 and all(len(a["why"]) > 20 for a in rules["allow"])
+    assert len(rules["allow"]) == 5 and all(len(a["why"]) > 20 for a in rules["allow"])
     assert rules["files"] == ["AGENTS.md", "prompts/*.md", "agents/*.md"] and rules["skip"] == ["prompts/CHANGELOG.md"]
     # a name inside a composed block is found and marked: its words stand in tools/compose_prompts.py
     text = "a\n<!-- ORG-PROFILE:BEGIN org-data -->\nThey start without `CLAUDE.md`.\n<!-- ORG-PROFILE:END org-data -->\nRead CLAUDE.md.\n"
@@ -767,7 +767,7 @@ def test_the_configuration_holds_no_value_of_a_deployment():
     text = (ROOT / h.CONFIG).read_text(encoding="utf-8")
     doc = h.load_jsonc(text)
     assert set(doc) == h.CONFIG_KEYS and h.config_problems(doc) == []
-    assert doc["instructions"] == [h.INSTRUCTIONS] and (ROOT / h.INSTRUCTIONS).is_file()
+    assert doc["instructions"] == [h.INSTRUCTIONS, h.MEMORY_INDEX] and all((ROOT / f).is_file() for f in doc["instructions"])
     assert not re.search(r"\{env:|\{file:|api_?key|base_?url|://(?!opencode\.ai/config\.json)", text, re.I), "an address, a key or a reference"
     assert doc["policies"] == [{"action": "provider.use", "resource": "*", "effect": "deny"},
                                {"action": "provider.use", "resource": "local", "effect": "allow"}], \

@@ -214,7 +214,7 @@ The platform has run only as Claude Code routines on GitHub. The tools now take 
 
 ## 7. Learn from upstream
 
-Your instance and upstream are separate projects. Nothing is merged. Your fires and audits may change every file of the platform, and upstream goes on developing its own. What ties the two is a review: your quality audit reads what upstream changed, judges each change and builds the ones that fit into your copy, in its own way ([record 0091](adr/0091-an-instance-reads-upstream-and-builds-what-fits-nothing.md)).
+Your instance and upstream are separate projects. Nothing is merged. Your fires and audits may change every file of the platform, and upstream goes on developing its own. What ties the two is a review: your quality audit reads what upstream changed, judges each change and builds the ones that fit into your copy, in its own way ([record 0092](adr/0092-an-instance-reads-upstream-and-builds-what-fits-nothing.md)).
 
 **`upstream_url` in `config/instance.yaml` switches it on.** `init` writes the address your copy was made from. `python3 tools/compose_prompts.py --write` then renders a phase for the review into the audit prompt. With an empty `upstream_url` the prompt carries no such phase, and the audit reads no upstream.
 
@@ -234,7 +234,7 @@ python3 tools/upstream_review.py log        # what was decided
 | The profile blocks inside prompts | nothing: they are rendered from your own config | composes |
 | `config/org-profile.yaml`, `config/branding.yaml` | new and retired keys, and settings that are true, false or a number. Never upstream's values | adds a new key by hand and empty |
 | `sources/sources.json` | one change: new sources and changed recipes, without anybody's read state | adds a source, repairs a recipe in its own record |
-| `.claude/memory/`, `.claude/settings.json` | the difference | takes the lessons, hooks and permissions that hold for your copy |
+| `memory/` without `memory/operator/` and the generated index, `.claude/settings.json` | the difference | takes the lessons, hooks and permissions that hold for your copy |
 | `.github/workflows/` | the difference | nothing. The report lists it and a person applies it |
 | Files generated for one harness (`CLAUDE.md`, `.claude/agents/`, `.opencode/`) | nothing: their sources are shown | composes |
 | Entries, runs, registry, state, `intel/`, threat model records | nothing, they are never read | nothing |
@@ -249,7 +249,7 @@ python3 tools/upstream_review.py log        # what was decided
 
 **The audit must reach upstream.** Its environment needs network access to the upstream address, and the address must be a full clone. Where it has none, give `status` a clone on the same machine with `--upstream <folder>`, or run the review in an interactive session: the same commands work by hand.
 
-**An instance made before record 0091** pulled with `fork_sync.py pull`. That command is gone. Take `tools/upstream_review.py`, `tools/fork_sync.py`, `tools/compose_prompts.py` and `config/fork-manifest.yaml` from upstream once by hand, add the two marker lines of the block `upstream-review` to your `prompts/quality-audit.md` (upstream's copy shows where), and run `python3 tools/compose_prompts.py --write`. The review starts at the `synced_commit` that your `config/instance.yaml` already holds. The old side repository `.git/fork-upstream.git` can be deleted.
+**An instance made before record 0092** pulled with `fork_sync.py pull`. That command is gone. Take `tools/upstream_review.py`, `tools/fork_sync.py`, `tools/compose_prompts.py` and `config/fork-manifest.yaml` from upstream once by hand, add the two marker lines of the block `upstream-review` to your `prompts/quality-audit.md` (upstream's copy shows where), and run `python3 tools/compose_prompts.py --write`. The review starts at the `synced_commit` that your `config/instance.yaml` already holds. The old side repository `.git/fork-upstream.git` can be deleted.
 
 ## What is yours, and where your own things go
 

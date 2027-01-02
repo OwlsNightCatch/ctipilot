@@ -121,7 +121,7 @@ So a change can work for up to a week before anybody else reads it, and the audi
 
 ## An instance and its upstream
 
-An instance never merges with upstream. Its quality audit reads what upstream changed with `python3 tools/upstream_review.py` and builds what fits into its own copy ([record 0091](adr/0091-an-instance-reads-upstream-and-builds-what-fits-nothing.md)).
+An instance never merges with upstream. Its quality audit reads what upstream changed with `python3 tools/upstream_review.py` and builds what fits into its own copy ([record 0092](adr/0092-an-instance-reads-upstream-and-builds-what-fits-nothing.md)).
 
 **Nothing reaches upstream.** The tool fetches into a repository of its own under `.git/`, runs there only `init`, `config`, `fetch`, `rev-parse`, `log`, `ls-tree` and `cat-file`, each with a fixed list of options, switches the push address of that repository off and refuses a push by a hook. It refuses an address that carries a user or a password. It holds no code that calls a web API, so it cannot open an issue, a pull request or a comment. `tools/test_upstream_review.py` proves it on every gate run: it records each git command, compares the upstream repository byte for byte before and after, and tries the push. A fetch tells upstream's host that somebody read the repository, and nothing else. No value of the instance is part of it. This covers the tool. A person with push rights to upstream who types a push by hand is not stopped by it.
 

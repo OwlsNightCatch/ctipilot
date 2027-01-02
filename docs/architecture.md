@@ -64,8 +64,8 @@ in the repository stores a cadence. The window of a run comes from the gap since
 the last intel run that swept (`tools/cadence.py`): at least 24 hours, else the
 gap plus 2 hours.
 
-**Before the first step** the harness loads `AGENTS.md` (Claude Code through the generated `CLAUDE.md`, which imports it) and the memory index, and
-runs two hooks: `setup-memory.sh` links the memory folder into the repository,
+**Before the first step** the harness loads `AGENTS.md` (Claude Code through the generated `CLAUDE.md`, which imports it) and the memory index `memory/MEMORY.md`, and
+runs two hooks: `setup-memory.sh` links Claude Code's memory folder to `memory/`,
 `setup-deps.sh` installs the pinned Python packages.
 
 | Phase | What happens | Agents | Main tools | Leaves |
@@ -233,7 +233,8 @@ means for safety: [security.md](security.md#who-can-publish).
 | `work/<name>/` | Working files of reviews and one-time programs. They leave 14 days after their last commit | Interactive sessions | People |
 | `config/` | The organization, the branding, product names, the fork manifest, see [below](#config-what-a-deployment-sets) | Operator, platform sessions | Tools, prompts (composed), site |
 | `prompts/` | What the routines load, see [below](#prompts-and-agents) | Platform sessions, routines under the versioning rule | Both routines, `/about/` |
-| `.claude/` | Agents, hooks, rules, memory, settings, see [below](#claude-code-setup) | Platform sessions, memory by every session | Claude Code |
+| `.claude/` | Agents, hooks, rules, settings, see [below](#claude-code-setup) | Platform sessions | Claude Code |
+| `memory/` | What sessions learned and what the operator ordered, one topic per note, for both harnesses. `MEMORY.md` is the generated index every main session loads. `operator/` holds the orders and facts of this deployment. Memory that does not reach `main` is lost ([0091](adr/0091-project-memory-is-one-structured-folder-for-every-harness.md)) | Every session, through `tools/memory.py` | Both harnesses |
 | `AGENTS.md` | The rules every main session starts with, under either harness. Sub-agents do not load it. `CLAUDE.md` is generated: it imports this file and adds the Claude Code sheet | Platform sessions | Both harnesses |
 | `agents/` | The two sub-agent definitions, written for both harnesses. Each harness reads a generated copy | Platform sessions, `compose_prompts.py` (the ORG-PROFILE blocks) | `tools/harness_files.py` |
 | `config/harnesses.yaml` | What differs between the harnesses: the tool behind each capability word, sub-agent frontmatter, model roles, one text per topic, and the names the gate refuses in a prompt | Platform sessions | `tools/harness_files.py` |
@@ -323,12 +324,11 @@ Neither touches entries, state or git. The main agent makes every edit.
 | Path | What it does |
 |---|---|
 | `.claude/settings.json` | Starts the hooks, turns on repository memory, sets the compaction window and the effort, denies tools the routines never use |
-| `.claude/hooks/setup-memory.sh` | At session start: links Claude Code's memory folder to `.claude/memory/`, so that what a session learns is committed |
+| `.claude/hooks/setup-memory.sh` | At session start: links Claude Code's memory folder to `memory/`, so that what a session learns is committed |
 | `.claude/hooks/setup-deps.sh` | At session start: installs the pinned packages of `tools/requirements.txt` (page text extraction, YAML) |
 | `.claude/hooks/precompact.sh` | Before a compaction: tells the summary what to keep and that the prompt section must be read again |
 | `.claude/rules/prompt-editing.md` | The versioning rule. Loads when a session opens a file under `prompts/` or `agents/`, or `config/harnesses.yaml` |
 | `.claude/rules/decision-records.md` | When to read or write a decision record. Loads with `prompts/`, `tools/`, `config/`, `site/` and `docs/` |
-| `.claude/memory/` | Lessons and operator orders, one topic per file. `MEMORY.md` is the index every main session loads. Memory that does not reach `main` is lost |
 
 An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 
@@ -454,13 +454,14 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
 | `lookup.py` | One question to the store: CVE, product, actor, technique or words | Analyst, triage agent | Nothing |
-| `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The four composed files, and the OpenCode layer through `harness_files.py` |
+| `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The composed files, and the generated files of each harness through `harness_files.py` |
 | `harness_files.py` | Generates what each harness reads (`CLAUDE.md`, `.claude/agents/`, the OpenCode layer) from `config/harnesses.yaml`, `AGENTS.md` and `agents/`, checks it for drift and refuses a harness name in a prompt | `compose_prompts.py`, platform sessions | `.opencode/agents/`, `opencode.jsonc`, one line of `.opencode/plugins/ctipilot.ts` |
 | `gitconf.py` | The one place that says which remote, main branch, branch prefix, commit identity and publish mode hold: `deployment` of the profile, the `CTIPILOT_*` variables win | Every tool that runs git | Library |
 | `ci.py` | The pipeline steps as commands, the same on every host: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git` | Intel, audit (Phase 0), the launcher, a pipeline of any host | The main branch (`merge`, `cve-watch`), the site directory (`site`) |
 | `fire.sh`, `fire.py` | The launcher of a fire on the operator's own hardware: checks the container, prepares the clone, starts Claude Code or OpenCode without a terminal, watches for a stall, and merges afterwards in publish mode `merge` | A timer or a pipeline job | Nothing itself. The session it starts writes the fire |
 | `prompt_section.py` | Prints one section of a prompt, after a compaction | Intel, audit | Nothing |
 | `adr.py` | Creates, indexes and checks decision records | Platform session | `docs/adr/` |
+| `memory.py` | Writes the frame of a memory note, generates the index and checks the notes | Every session that writes a note, the gate | `memory/` |
 | `fork_sync.py` | Makes a copy into an instance (`init`) and checks that every path has its class (`check`) | Operator of an instance, gate | The instance's files |
 | `upstream_review.py` | Reads what upstream changed in the platform and keeps what the instance decided about each change. It only reads upstream | The audit of an instance | `state/upstream_review.json`, and a file `take` was asked for |
 | `suite_profile.py` | Helper for suites: tests must not depend on the values an organization fills in | Test suites | Library |
@@ -556,7 +557,7 @@ operator applies it.
 | [`deploy-site.yml`](../.github/workflows/deploy-site.yml) | A finished auto-merge, a direct push to `main` that touches a build input (content, state, sources, docs, prompts, README, `site/`, `config/`, `attack/`, `tools/`, `threat-model/`) or the workflow itself, a CVE watch that committed, or by hand | Builds the site and pushes it to `gh-pages` | No |
 | [`fire-watch.yml`](../.github/workflows/fire-watch.yml) | Every six hours, or by hand | Fails when the newest intel fire on `main` is older than the threshold (36 hours), so GitHub mails the operator | No |
 | [`cve-watch.yml`](../.github/workflows/cve-watch.yml) | 10:17, 16:17 and 22:17 UTC, or by hand | Calls `tools/ci.py cve-watch` (`tools/vuln.py watch`, commit and push), then starts the deploy when the command says `main_changed=true` | Yes, the files that `tools/vuln.py watch --paths` names |
-| [`compose-profile.yml`](../.github/workflows/compose-profile.yml) | A push that touches the profile, the compose tool or a composed file | On an operator's branch it composes and commits, the OpenCode copies included. On `main` and `claude/**` it only checks and fails on drift | No |
+| [`compose-profile.yml`](../.github/workflows/compose-profile.yml) | A push that touches the profile, `config/harnesses.yaml`, the compose tool, a definition under `agents/`, `AGENTS.md` or a composed file | On an operator's branch it composes and commits, the generated files of both harnesses included. On `main` and `claude/**` it only checks and fails on drift | No |
 
 `deploy-site.yml` follows `auto-merge-claude.yml`, and `cve-watch.yml` starts
 it after a commit. The others are independent.

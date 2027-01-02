@@ -34,7 +34,7 @@ a merge changed is one change too (`merged@<id>`). Files generated for one
 harness are left out: their sources are shown. A submodule is not read.
 
 It runs only where `config/instance.yaml` names an `upstream_url`. Guide:
-docs/private-deployment.md. Decision: docs/adr/0091.
+docs/private-deployment.md. Decision: docs/adr/0092.
 
 Exit codes: 0 done, 1 something is left to do (listed), 2 usage, repository state,
 no upstream configured or no connection.
@@ -335,8 +335,8 @@ class Scope:
 
     def kind(self, path: str) -> str | None:
         """None for a path the review leaves out, else text, keys, recipes or by-hand."""
-        if compose_prompts.harness_generated(path) or unsafe(path):
-            return None
+        if compose_prompts.harness_generated(path) or unsafe(path) or path == fs.MEMORY_INDEX:
+            return None  # generated here, from this copy's own files
         rule = self.man.rule(path)
         if rule is None:
             # Upstream's manifest of today has no line for it: a path of its past, which may be content. Never

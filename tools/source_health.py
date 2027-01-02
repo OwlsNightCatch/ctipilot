@@ -126,7 +126,7 @@ BRIDGE_MIN_BYTES = 200
 # 403 never demotes — rather than an unsolved `needs-demote`. A NON-transport
 # recipe break (parse error / 404 / empty body) still surfaces as `bridge-fail`
 # → needs-demote, so a real regression is not masked. Recipes + fallbacks are
-# documented in sources/sources.json notes + .claude/memory/source-fetch-blocks.md.
+# documented in the notes of sources/sources.json.
 TRANSPORT_BLOCKED_HANDLED: frozenset = frozenset({
     "cisa-advisories", "cisa-directives", "cisa-news",
 })
@@ -138,8 +138,8 @@ TRANSPORT_BLOCKED_HANDLED: frozenset = frozenset({
 # gaps served by WebSearch, so a probe 403/429 for one of them is a HANDLED
 # state (action `none`), never an unsolved `needs-demote` that churns every
 # sweep. A NON-transport break (404 / 5xx / dead host) still surfaces, so a
-# genuine removal is not masked. Documented source-ids only — see sources.json
-# notes and .claude/memory/source-fetch-blocks.md.
+# genuine removal is not masked. Documented source-ids only — see the notes of
+# sources/sources.json.
 #
 # 2026-07-06 jina-fallback recovery: `group-ib` and `ccn-cert-es` were REMOVED
 # from this set — the r.jina.ai reader proxy reaches both (group-ib now fetches

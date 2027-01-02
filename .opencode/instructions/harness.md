@@ -38,7 +38,7 @@ There is no stop hook and no "commit your work" message. The result of `subagent
 
 ## Session start
 
-Hooks do not run. The launcher installed the dependencies. There is no auto-memory link: read and write `.claude/memory/` directly. A sub-agent starts without `AGENTS.md`. What it needs is in its definition and its brief.
+Hooks do not run. The launcher installed the dependencies. The index `memory/MEMORY.md` is loaded for you through `instructions`, and there is no memory feature of the harness: read and write the notes under `memory/` directly. A sub-agent starts without `AGENTS.md`. What it needs is in its definition and its brief.
 
 ## Compaction
 

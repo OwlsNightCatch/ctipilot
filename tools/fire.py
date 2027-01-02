@@ -665,11 +665,11 @@ def child_env(c: dict, env: dict, identity: tuple[str, str]) -> tuple[dict, dict
 
 
 def link_memory(checkout: Path, config_dir: Path) -> None:
-    """.claude/hooks/setup-memory.sh links the harness's memory directory to
-    .claude/memory under ~/.claude. With CLAUDE_CONFIG_DIR moved, the same
+    """.claude/hooks/setup-memory.sh links the harness's memory directory under
+    ~/.claude to memory/ of the checkout. With CLAUDE_CONFIG_DIR moved, the same
     link is needed there, or what the session remembers never reaches a commit."""
     try:
-        target = checkout / ".claude" / "memory"
+        target = checkout / "memory"
         if not target.is_dir():
             return
         slot = config_dir / "projects" / re.sub(r"[/_.]", "-", str(checkout)) / "memory"
@@ -682,7 +682,7 @@ def link_memory(checkout: Path, config_dir: Path) -> None:
             slot.symlink_to(target)
     except OSError as exc:
         note(f"the memory link under {config_dir} could not be made ({exc.__class__.__name__}): the session reads and "
-             "writes .claude/memory/ directly, as its harness sheet says")
+             "writes memory/ directly, as its harness sheet says")
 
 
 # --------------------------------------------------------------------------- the pipeline's own tools
