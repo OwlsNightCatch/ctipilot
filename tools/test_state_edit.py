@@ -93,7 +93,9 @@ def test_an_over_long_title_gets_a_note():
         with contextlib.redirect_stdout(out):
             assert se.main(["cve", "CVE-2026-3001", "--title", "word " * 50, "--source",
                             "https://a.example/advisory", "--date", "2026-12-03"]) == 0
-        assert "the CVE index shows 180" in out.getvalue(), out.getvalue()
+        assert "the CVE index shows 110" in out.getvalue(), out.getvalue()
+        build = (Path(se.__file__).resolve().parent.parent / "site/build.py").read_text(encoding="utf-8")
+        assert "CVE_INDEX_TITLE_CHARS = content_model.CVE_TITLE_CHARS\n" in build   # the page clips at the number the note names
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             assert se.main(["cve", "CVE-2026-3002", "--title", "Alpha: auth bypass, fixed in 2.0",

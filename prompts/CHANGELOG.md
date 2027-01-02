@@ -4,6 +4,37 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.178 — 2027-01-02 (an orphan registry key may be deleted, and four texts that disagreed with the code)
+
+### Why
+
+The memory cleanup of v4.176 found places where a prompt or a document said something else than another text or the code. The operator decided each on 2027-01-02. On registry keys: "Allow deleting orphans and cleaning up legacy and old stuff" (`docs/adr/` 0093, which amends 0011). On the redirect claim: "Remove redirects and clean up". On the IOC scan wording, the references of `cve-record` and the two title lengths: update, improve, and choose one value.
+
+### What changed
+
+| New text | Replaces |
+|---|---|
+| `AGENTS.md`, the rule on entity keys: a key that an entry names is permanent. A record that no entry names may be deleted, once nothing else points at it | "registry keys are permanent", with no exception |
+| `cti-run.md` Phase 5, `entities/registry.yaml`: never rename a key, and never delete one that an entry names. An orphan may go | "Never rename or delete a key" |
+| `cti-run.md` Phase 4, gate pitfalls: the IOC scan lets a four-part version pass when a `cves[]` row carries it, when a version word stands within 80 characters, or when another dotted release number stands beside it. In detection code nothing excuses it | "exempts it only when a `cves[]` row of the entry carries the same string" |
+| `quality-audit.md` Phase 3, duplicate consolidation: a folded id has no page, a link to it leads to the living entry, and the site has no redirect | "the build keeps their permalinks as redirects", which `docs/adr/` 0080 had ended |
+
+**In the documents.** `docs/pipeline.md` § Entity registry has a paragraph "Deleting an orphan": what an orphan is, what is folded, moved and checked before the record goes, that deleting is allowed and not owed, and that a `product:` record belongs to `tools/sync_products.py`. It no longer speaks of a tombstone's "stub permalink": a tombstone has no page, and a link to its key leads to the canonical page. `entities/README.md` says the same as the paragraph.
+
+**In the tools** (each with a test)
+
+- `tools/fetch_source.py cve-record`: the links of an ADP container are printed as `ref (ADP <name>)` lines after the CNA's, a link the CNA already gives once only. CISA links the research behind a KEV row there.
+- `site/content_model.py` `CVE_TITLE_CHARS` is 110, the length at which the CVE index clips a title. `site/build.py` and the note of `tools/state_edit.py cve` both read it. The note named 180 and its comment called the two equal. 110 is what a reader sees, and half of the 2,052 stored titles are within it.
+- `tools/check_run.py`: the comment on a folded entry no longer speaks of a redirect.
+
+**In memory.** `memory/operator/broadcom-listing-recipe.md` holds the operator's allowance for the `broadcom` recipe and its three conditions. Three notes lose what the fixes made untrue.
+
+### What stays
+
+A key is never renamed, and a key that an entry names is never deleted. A duplicate that an entry names becomes a tombstone. On 2027-01-02, 188 of the 1,124 records that are not products were named by no entry. The operator had 174 of them deleted in the same change. The 14 that stay are 12 actors, tools and a malware family, and 2 records that a sourced relation of a live record points at. The IOC scan, the gate and every bound are unchanged: only their description moved.
+
+---
+
 ## 4.177 — 2027-01-02 (an instance reads upstream and builds what fits: the audit's upstream review, and the merge is gone)
 
 ### Why

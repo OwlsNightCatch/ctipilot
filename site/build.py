@@ -8857,7 +8857,7 @@ def entry_match_keys(entry: dict[str, Any]) -> list[str]:
                     *entry_cve_ids(entry)])
 
 
-CVE_INDEX_TITLE_CHARS = 110
+CVE_INDEX_TITLE_CHARS = content_model.CVE_TITLE_CHARS
 
 
 def _clip_words(text: str, limit: int) -> str:

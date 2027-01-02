@@ -104,10 +104,13 @@ _NO_FIX_RE = re.compile(r"\b(?:not fixed|unfixed|no fix(?:ed release)?|no patch|
                         re.IGNORECASE)
 
 
-# The CVE index shows a title's first 180 characters (site/build.py
-# CVE_INDEX_TITLE_CHARS): 297 of 1,810 stored titles ran past it on
-# 2026-12-07, the longest a whole finding of 795.
-TITLE_CHARS = 180
+def title_chars() -> int:
+    """How much of a CVE's title the CVE index shows. The site owns the number
+    (`CVE_TITLE_CHARS` in site/content_model.py), so the note cannot drift from
+    the page: the longest stored title was a whole finding of 795 characters."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "site"))
+    import content_model  # noqa: PLC0415
+    return content_model.CVE_TITLE_CHARS
 
 
 def is_url(value) -> bool:
@@ -131,9 +134,9 @@ def cmd_cve(args) -> int:
               "states the flaw, the primary's sources[].url in the entry's frontmatter, never an entry id. "
               "Nothing was written", file=sys.stderr)
         return 2
-    if args.title and len(args.title) > TITLE_CHARS:
+    if args.title and len(args.title) > title_chars():
         print(f"note {cid}: the title is {len(args.title)} characters and the CVE index shows "
-              f"{TITLE_CHARS}. A title is one line, product, flaw class and fix state, the rest "
+              f"{title_chars()}. A title is one line, product, flaw class and fix state, the rest "
               "belongs to the entry")
     data, style = load(CVES)
     date = args.date or _today()

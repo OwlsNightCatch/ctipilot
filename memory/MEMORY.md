@@ -14,6 +14,7 @@ This file is generated from the notes. Never edit it.
 Orders and decisions of the operator (this deployment only):
 
 - [Autonomous publishing of routine fixes](operator/auto-publish-routine-fixes.md): Open when a routine in-repo fix is ready to commit, when you wonder whether to ask before pushing, or when a push gets no merge run
+- [The Broadcom listing recipe is allowed](operator/broadcom-listing-recipe.md): Open before changing or removing the broadcom recipe of tools/fetch_source.py, or when its request is denied or returns nothing
 - [Settled: old entries stay labelled, the shipped attack surface stays empty](operator/legacy-and-attack-surface.md): Open before a report, retro suggestion or review proposes repairs of the old entries or names for the shipped attack surface
 - [Working next to the migrated entries](operator/legacy-corpus.md): Open when linking an entry to one from the old brief migration, or when looking for duplicates among the old entries
 - [Audits come first and stay inside the session limit](operator/operator-directive-2026-10-19-audit-budget.md): Open before running a quality audit in an interactive session, or before taking up other work while an audit is not yet live
@@ -59,6 +60,6 @@ Operations:
 Site:
 
 - [Design system](design-system.md): Open before changing a page, a component, a script or the stylesheet of the site
-- [Analyst surfaces](site-analyst-surfaces.md): Open before changing the source change panel on /ops/, how CVE titles are clipped, or the title length note of tools/state_edit.py
+- [Analyst surfaces](site-analyst-surfaces.md): Open before changing the source change panel on /ops/
 - [Landing page](site-landing-live-brief.md): Open before changing the layout of the landing page, adding a block above its findings, or bringing back a part the page once had
 - [STIX export layer](stix-export-layer.md): Open before changing what the STIX or MISP exports say or how their ids are made, or when a pinned uuid vector test fails

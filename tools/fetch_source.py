@@ -4029,6 +4029,17 @@ def cve_record_lines(doc: dict, whole: bool = False) -> list[str]:
         out.append(f"ref: {r.get('url')}" + (f" [{', '.join(r['tags'])}]" if r.get("tags") else ""))
     if len(refs) > 8 and not whole:
         out.append(f"ref: … {len(refs) - 8} more")
+    # What an ADP container adds (CISA links the research behind a KEV row there,
+    # 2026-10-28: the Sansec report on a flaw whose vendor bulletin still said
+    # "no exploits known"). A link the CNA already gives is not printed twice.
+    seen = {r.get("url") for r in refs}
+    for name, c in holders[1:]:
+        more = [r for r in c.get("references") or [] if r.get("url") and r["url"] not in seen]
+        seen.update(r["url"] for r in more)
+        for r in more[:None if whole else 8]:
+            out.append(f"ref ({name}): {r['url']}" + (f" [{', '.join(r['tags'])}]" if r.get("tags") else ""))
+        if len(more) > 8 and not whole:
+            out.append(f"ref ({name}): … {len(more) - 8} more")
     return out
 
 

@@ -1479,6 +1479,25 @@ def test_cve_record_lines_put_the_vendor_advisory_and_cisa_adp_first():
     assert refs == ["ref: https://acme.example/psirt/1 [vendor-advisory]", "ref: https://blog.example/x"], refs
     assert fs.CVE_ID_RE.match("CVE-2026-142748") and not fs.CVE_ID_RE.match("GHSA-x")
 
+
+def test_cve_record_lines_print_what_an_adp_container_links():
+    # 2026-10-28: CISA's container linked the research behind a KEV row that the
+    # vendor bulletin did not have, and the recipe printed the CNA's links only
+    doc = {"cveMetadata": {"cveId": "CVE-2026-2", "state": "PUBLISHED"},
+           "containers": {
+               "cna": {"references": [{"url": "https://acme.example/psirt/2", "tags": ["vendor-advisory"]}]},
+               "adp": [{"providerMetadata": {"shortName": "CISA-ADP"},
+                        "references": [{"url": "https://acme.example/psirt/2"},
+                                       {"url": "https://lab.example/research", "tags": ["exploit"]},
+                                       *({"url": f"https://lab.example/{n}"} for n in range(9))]},
+                       {"providerMetadata": {"shortName": "CVE"}, "references": [{"url": "https://lab.example/research"}]}]}}
+    refs = [x for x in fs.cve_record_lines(doc) if x.startswith("ref")]
+    assert refs[0] == "ref: https://acme.example/psirt/2 [vendor-advisory]", refs
+    assert refs[1] == "ref (ADP CISA-ADP): https://lab.example/research [exploit]", refs
+    assert refs[-1] == "ref (ADP CISA-ADP): … 2 more" and len(refs) == 10, refs   # the CNA's link and the other container's copy once
+    whole = [x for x in fs.cve_record_lines(doc, whole=True) if x.startswith("ref (")]
+    assert len(whole) == 10 and "more" not in whole[-1], whole
+
 def test_cve_record_lines_print_the_records_own_fix_and_workaround_text():
     # The Evidian entry of 2026-12-23 said the fixed builds need a login while
     # the record listed five of them in `solutions`, a field nothing printed.

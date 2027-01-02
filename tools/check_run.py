@@ -1843,8 +1843,8 @@ def check_silent_edits(run: dict[str, Any] | None, run_id: str,
         silent.append(f"{eid} (modified, run_id {e.get('run_id')!r}, no updates[] record for {run_id})")
     # A duplicate folded into the surviving entry for the same finding
     # (tools/fold_entries.py) is the one sanctioned removal: this
-    # fire's record on the survivor names it in `merged_from`, and the build
-    # keeps its permalink alive as a redirect.
+    # fire's record on the survivor names it in `merged_from`. The folded id
+    # has no page and no redirect: a link to it leads to the living entry.
     folded = {mf for e in entries_by_id.values() for r in _entry_update_records(e, run_id)
               for mf in cm.merged_ids(r)}
     for d in deleted:

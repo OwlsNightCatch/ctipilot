@@ -346,6 +346,11 @@ def slugify(text: str) -> str:
     return text.strip("-")
 
 
+# The CVE index shows this much of a CVE's title and clips the rest at a word.
+# `tools/state_edit.py cve` prints a note on a longer one. Both read it here.
+# Half of the 2,052 stored titles are within it (2027-01-02).
+CVE_TITLE_CHARS = 110
+
 ENTRY_SLUG_MAX = 60
 # Words a slug never ends on: a cut after them reads as a broken phrase.
 SLUG_TAIL_STOPWORDS = frozenset(
