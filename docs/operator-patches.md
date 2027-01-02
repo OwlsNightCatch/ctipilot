@@ -9,9 +9,8 @@ A Claude session does not change a file under `.github/workflows/`: a workflow r
 | # | What you get | Patch file | Changes | Depends on | Risk | Advice |
 |---|---|---|---|---|---|---|
 | 4 | [Reader key](#4-reader-key) | None, a setting of the routine | Nothing in the repository | Nothing | None. It costs money | When you want the last resort of the page reader back |
-| 13 | [The profile check knows the files of both harnesses](#13-the-profile-check-knows-the-files-of-both-harnesses) | In the section | `compose-profile.yml`: 7 lines more | `config/harnesses.yaml` on `main` | Low. The check only runs more often and stages more generated files | After the harness-neutral change is on `main` |
 
-Items 9 to 12 are on `main` and left this list. The steps on GitHub's settings that the security review proposes stand in [security.md](security.md#steps-for-the-operator). A number is not used again.
+Items 9 to 13 are on `main` and left this list. The steps on GitHub's settings that the security review proposes stand in [security.md](security.md#steps-for-the-operator). A number is not used again.
 
 ## Before every patch
 
@@ -46,52 +45,6 @@ The page reader has a last resort, a paid service (`jina`). Its keys have been o
 **Undo:** remove the variable.
 
 Details: [operating.md](operating.md#4-set-up-the-routines), step 4.
-
-## 13. The profile check knows the files of both harnesses
-
-**What it does:** the workflow **Compose org profile into prompts** also runs when `config/harnesses.yaml`, a definition under `agents/`, `AGENTS.md` or `CLAUDE.md` changes. On an operator branch it also stages the files that are generated since [record 0090](adr/0090-no-prompt-names-a-harness-agents-md-capability-words-and-one.md): the definitions under `agents/` (they hold the composed blocks now), `CLAUDE.md` and the OpenCode sheet.
-
-**Why:** without it a push that changes only a harness text or a definition under `agents/` starts no check on GitHub, and an operator branch gets half a composition: the copies under `.claude/agents/` without their source. The gate of a fire and of a session still finds the drift.
-
-```diff
---- a/.github/workflows/compose-profile.yml
-+++ b/.github/workflows/compose-profile.yml
-@@ -34,9 +34,13 @@
-   push:
-     paths:
-       - "config/org-profile.yaml"
-+      - "config/harnesses.yaml"
-       - "tools/compose_prompts.py"
-       - "prompts/cti-run.md"
-       - "prompts/verification.md"
-+      - "agents/**"
-+      - "AGENTS.md"
-+      - "CLAUDE.md"
-       - ".claude/agents/cti-research.md"
-       - ".claude/agents/cti-verification.md"
-       - "tools/harness_files.py"
-@@ -143,9 +147,12 @@
-           python3 tools/compose_prompts.py --write
-           git add prompts/cti-run.md \
-                   prompts/verification.md \
-+                  agents \
-+                  CLAUDE.md \
-                   .claude/agents/cti-research.md \
-                   .claude/agents/cti-verification.md \
-                   .opencode/agents \
-+                  .opencode/instructions/harness.md \
-                   .opencode/plugins/ctipilot.ts \
-                   opencode.jsonc
-           if git diff --cached --quiet; then
-```
-
-**Steps:** copy the diff into a file outside the repository, run `git apply --check <file>` and `git apply <file>`, and bring the change to `main` through a pull request, as in [Before every patch](#before-every-patch).
-
-**Check:** change a text of `config/harnesses.yaml` on a branch that does not start with `claude/` and push it. The run commits `CLAUDE.md` and the generated files, and `python3 tools/compose_prompts.py --check` exits 0 on the branch afterwards.
-
-**Undo:** revert the pull request.
-
-**When not:** when `config/harnesses.yaml` is not on your `main`.
 
 ## For the session that adds or closes an item
 
