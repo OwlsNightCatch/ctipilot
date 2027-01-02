@@ -1,6 +1,6 @@
 # 0004. Project memory is committed to the repository
 
-- **Status:** accepted
+- **Status:** accepted, amended by 0091
 - **Date:** 2026-05-09
 - **Deciders:** operator
 

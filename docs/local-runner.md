@@ -79,7 +79,7 @@ How `AGENTS.md` reaches each harness: OpenCode reads it by itself. Claude Code r
 
 `python3 tools/compose_prompts.py --write` writes all of them, and `--check` fails when one differs. `python3 tools/harness_files.py --sheet claude-code` (or `opencode`) prints a sheet, and `--names` lists every harness name in a prompt, in `AGENTS.md` or in a definition. The gate refuses one.
 
-**What is not equal yet.** An intel provider is connected under Claude Code only. Usage figures exist under Claude Code only. Hooks run under Claude Code only: under OpenCode the launcher installs the dependencies, and memory is read and written in place. The platform review spawns general sub-agents, which the OpenCode layer does not allow. The paths `.claude/memory/`, `.claude/hooks/`, `.claude/rules/` and `.claude/settings.json` keep their names.
+**What is not equal yet.** An intel provider is connected under Claude Code only. Usage figures exist under Claude Code only. Hooks run under Claude Code only: under OpenCode the launcher installs the dependencies. Memory is equal: both harnesses load the index `memory/MEMORY.md` at the start (Claude Code through its memory link, OpenCode as an instruction file) and read and write the same notes. The platform review spawns general sub-agents, which the OpenCode layer does not allow. The paths `.claude/hooks/`, `.claude/rules/` and `.claude/settings.json` keep their names.
 
 ## Claude Code with a local endpoint
 

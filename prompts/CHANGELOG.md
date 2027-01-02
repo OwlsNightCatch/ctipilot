@@ -4,6 +4,38 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.176 — 2027-01-02 (project memory is one structured folder for every harness: `memory/`)
+
+### Why
+
+The operator's order of 2027-01-02: bring the memory into a structured form that both harnesses can use, remove what is legacy, and remove what is remembered elsewhere. Until now the notes stood under `.claude/memory/`, the place of one harness. They had grown to 46 files and 183 KB with no fixed form, and many repeated a decision record, `AGENTS.md` or a prompt. OpenCode never got the index. The decision and the alternatives it rejected: `docs/adr/` 0091, which amends 0004.
+
+### What changed
+
+| New text | Replaces |
+|---|---|
+| `AGENTS.md` § Memory: the index `memory/MEMORY.md` is loaded into every main session, a note keeps what stands nowhere else, a note is written through `tools/memory.py` and the index is generated. Hard rule: commit `memory/` | § Auto-memory mechanics, which described the memory link of one harness, and `.claude/memory/` in the hard rule |
+| `AGENTS.md` § Key commands: the row "Project memory" (`python3 tools/memory.py new`, `index`, `check`) | Nothing. Notes were written by hand |
+| `config/harnesses.yaml`, both sheets § Session start: Claude Code gets the index through its memory link to `memory/`, and a note its memory feature writes gets an `area` and a rebuilt index. OpenCode gets the index through `instructions` of `opencode.jsonc` | The link to `.claude/memory/` in the Claude Code sheet, and no index under OpenCode |
+| `cti-run.md` Phase 0 and Phase 6, `quality-audit.md` and `platform-review.md`: `memory/`, `memory/MEMORY.md`, `memory/classifier-trips-on-spawns.md`, `memory/operator/legacy-and-attack-surface.md`, `memory/operator/usage-limit-shared-budget.md`, "a dated note under `memory/operator/`" | The same paths under `.claude/memory/`, "a dated operator note in `.claude/memory/`" |
+| `quality-audit.md`: the order on effort is cited as `docs/adr/` 0018. `platform-review.md`: the critical bar is cited as `docs/adr/` 0027 | Two notes that only repeated those records and are removed |
+| `quality-audit.md` Phase 3, the paths a fire's change is reviewed in: `memory/` beside `.claude/` | `.claude/` alone, which held the notes |
+
+**The notes.** Every statement of the 46 old notes got a verdict with its evidence (`work/memory-cleanup-2027-01-02/triage-A.md` to `triage-E.md`): 818 statements, of which 538 are recorded elsewhere (a record, `AGENTS.md`, a prompt, a doc, a tool or its test), 123 are legacy and 157 are kept. The kept ones are 36 notes and 63 KB: 24 lessons under `memory/`, 12 orders and facts of this deployment under `memory/operator/`. A note has a front block (`name`, `description`, `type`, `area`) and a body with headings from a fixed list: `Rules`, `Facts`, `Order`, `How to apply`, `Recorded elsewhere`.
+
+**In the tools** (each with a test)
+
+- `tools/memory.py` (new): `new` writes the frame of a note, `index` generates `memory/MEMORY.md`, `check` fails a note without its front block, with a heading outside the list, an em dash or a dead link, an index that is stale or beyond what a harness loads (200 lines, 25,000 bytes), and any file left under `.claude/memory/`. `tools/test_memory.py` runs `check` on the folder, so the gate enforces it.
+- `tools/fork_sync.py`: `memory/` is shared and merged like lessons, `memory/operator/` stays with the deployment (`config/fork-manifest.yaml`). The index of an instance is generated after a pull and never merged.
+- `tools/harness_files.py`: `instructions` of `opencode.jsonc` names `memory/MEMORY.md`. The plugin `.opencode/plugins/ctipilot.ts` keeps the index from a sub-agent, as Claude Code does.
+- `tools/publish_run.py`, `tools/fire.py`, `tools/fire_changes.py` and `.claude/hooks/setup-memory.sh`: `memory/` in place of `.claude/memory/`.
+
+### What stays
+
+Memory is committed with every session that touches it, and memory that does not reach the main branch did not happen. A decision goes to `docs/adr/`, a rule for every session to `AGENTS.md`, a rule of one phase to its prompt. An accepted record that links a note under `.claude/memory/` is not rewritten: 0091 says how to read such a link. No rule of a fire, no bound, phase or gate changes.
+
+---
+
 ## 4.175 — 2027-01-02 (no prompt names a harness: `AGENTS.md`, capability words and one generated sheet per harness)
 
 ### Why

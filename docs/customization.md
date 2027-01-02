@@ -47,7 +47,7 @@ path of the repository. In short:
 |---|---|---|
 | platform | `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` code, `attack/`, `docs/`, `AGENTS.md` | arrives, merged with a local edit |
 | instance | `entries/`, `runs/`, `retros/`, `state/`, `entities/registry.yaml`, `intel/`, `threat-model/` records, `README.md`, `CNAME`, `site/branding/` | never touched |
-| shared | the two config files, `sources/sources.json`, `.claude/memory/`, `.claude/settings.json`, workflows | upstream's part arrives, yours stays |
+| shared | the two config files, `sources/sources.json`, `memory/`, `.claude/settings.json`, workflows | upstream's part arrives, yours stays |
 
 Edit the config files, `site/branding/`, `README.md` and `CNAME`. Leave
 platform files alone and pulls stay free of conflicts. For everything else

@@ -66,7 +66,7 @@ SELF_FILES = ("tools/fork_sync.py", "tools/merge_state.py", "tools/compose_promp
 GIT_MAX = 120    # seconds for a git command on this machine
 FETCH_MAX = 180  # seconds for one fetch: 1 to 4 MB, or upstream's whole 110 MB from a server that cannot filter
 MARKER = re.compile(r"^(<<<<<<< this instance|>>>>>>> upstream)$", re.M)
-MEMORY_INDEX = ".claude/memory/MEMORY.md"
+MEMORY_INDEX = "memory/MEMORY.md"
 
 # Per source: true for one deployment only. Everything else is the recipe.
 SOURCE_STATE = ("last_successful_fetch", "consecutive_failures", "consecutive_fetch_failures",
@@ -508,46 +508,14 @@ def merge_text(base: bytes, ours: bytes, theirs: bytes, union: bool = False) -> 
         return p.stdout, p.returncode != 0
 
 
-def _index_keys(lines: list[str]) -> dict[str, str]:
-    """{linked file: line} of the index entries, by the first link of a line."""
-    out: dict[str, str] = {}
-    for ln in lines:
-        m = re.search(r"\]\(([^)/:]+\.md)\)", ln) if ln.startswith("- ") else None
-        if m:
-            out.setdefault(m.group(1), ln)
-    return out
-
-
-def merge_index(base: str, ours: str, theirs: str) -> str:
-    """The memory index: one line per linked file, so a line pruned here never
-    comes back beside a reworded neighbour. A line both sides changed stays ours."""
-    b, o, t = (_index_keys(x.splitlines()) for x in (base, ours, theirs))
-    lines, prev = [], None
-    drop = {ln for k, ln in o.items() if k in b and k not in t and ln == b[k]}
-    for ln in ours.splitlines():
-        if ln not in drop:
-            key = next((k for k, x in o.items() if x == ln), None)
-            lines.append(t[key] if key in t and ln == b.get(key) else ln)
-    for key, ln in t.items():
-        if key in o:
-            prev = lines.index(ln if o[key] == b.get(key) else o[key])
-        elif key not in b:
-            prev = len(lines) if prev is None else prev + 1
-            lines.insert(prev, ln)
-    return "\n".join(lines) + "\n"
-
-
-def prune_index(root: Path) -> None:
-    """Drop the memory index lines whose files this instance does not have."""
-    p = root / MEMORY_INDEX
-    if not p.is_file():
+def write_memory_index(root: Path) -> None:
+    """The memory index is generated from the notes this instance holds (tools/memory.py), so it is written
+    again after a pull or an init and never merged: an order of upstream's operator never arrives, and its
+    line never stands here."""
+    if not (root / "memory").is_dir():
         return
-    kept = []
-    for ln in p.read_text(encoding="utf-8").splitlines():
-        links = re.findall(r"\]\(([^)/:]+\.md)\)", ln)
-        if not (ln.startswith("- ") and links and not any((p.parent / x).is_file() for x in links)):
-            kept.append(ln)
-    p.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    import memory  # noqa: PLC0415  (after the pull wrote tools/memory.py)
+    memory.write_index(root)
 
 
 # --------------------------------------------------------------------------- pull
@@ -594,7 +562,7 @@ def merge_one(rule: dict, path: str, b: bytes | None, o: bytes | None, t: bytes 
             return o
         return None
     if path == MEMORY_INDEX:
-        return merge_index(*((x or b"").decode("utf-8") for x in (b, o, t))).encode()
+        return o if o is not None else t  # generated: write_memory_index() writes it again
     if o == b and kind in ("text", "lessons", "json"):
         return t
     if kind in ("config", "catalogue", "json"):
@@ -735,7 +703,7 @@ def cmd_pull(root: Path, a) -> int:
                             f"it with `git branch -D {branch}` to pull again")
         git(root, "checkout", "-q", "-B", branch)
     res = apply_pull(root, up, man, base, theirs, a.by_hand)
-    prune_index(root)
+    write_memory_index(root)
     log = up.blob(theirs.get("prompts/CHANGELOG.md")) or b""
     version = newest_version(log.decode("utf-8"))
     old_version = inst.get("synced_version") or ""
@@ -1084,7 +1052,7 @@ def cmd_init(root: Path, a) -> int:
                     if s[k] is None and k != "last_successful_fetch":
                         del s[k]
         src.write_text(merge_state._json_dump(doc, merge_state._json_style(text)), encoding="utf-8")
-    prune_index(root)
+    write_memory_index(root)
     slug = re.search(r"(?i)github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", origin)
     values = {"config/org-profile.yaml": {("deployment", "site_url"): ""},
               "config/branding.yaml": {

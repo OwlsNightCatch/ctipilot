@@ -54,7 +54,7 @@ def _store() -> Repo:
     # the pattern of 2026-12-25: a tool change in a commit of its own, under another title
     r.commit("tool", "2026-12-03T05:01:00Z", "tools: read one more page", {"tools/a.py": "2\n", "docs/b.md": "d\n"}, "fire")
     r.commit("titled", "2026-12-04T05:00:00Z", "intel run 2026-12-04T0355Z: 1 new entry",
-             {"runs/2026-12-04/2026-12-04T0355Z-intel.md": "r\n", ".claude/memory/m.md": "m\n"}, "fire2")
+             {"runs/2026-12-04/2026-12-04T0355Z-intel.md": "r\n", "memory/m.md": "m\n"}, "fire2")
     r.commit("audit", "2026-12-06T16:00:00Z", f"audit: {AUDIT} weekly", {"prompts/p.md": "p\n"}, "audit")
     # a title that only speaks about a fire makes its session no fire
     r.commit("review", "2026-12-07T09:00:00Z", f"v9.1: review of the fire {FIRE}", {"site/build.py": "b\n"}, "person")
@@ -78,7 +78,7 @@ def test_a_fires_change_is_found_by_its_session_whatever_the_title():
         assert rc == 0 and out.startswith("# Commits of fires since 2026-12-02 that touched") and head.splitlines()[0].endswith(": 2"), out
         assert f"{r.shas['tool'][:9]} 2026-12-03T05:01Z tools: read one more page\n  run: {FIRE} (by its session)\n" \
                f"  session: {S}fire\n  files (1): tools/a.py\n" in head, out
-        assert "run: 2026-12-04T0355Z-intel\n" in head and ".claude/memory/m.md" in head, "a new run record names its fire"
+        assert "run: 2026-12-04T0355Z-intel\n" in head and "memory/m.md" in head, "a new run record names its fire"
         assert r.shas["run"][:9] not in out and r.shas["data"][:9] not in out, "it touched none of the paths"
         assert "docs/b.md" not in out
     finally:
