@@ -548,20 +548,21 @@ operator applies it.
 
 | Workflow | Starts on | Does | Writes to `main` |
 |---|---|---|---|
-| [`auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml) | A push to `claude/**`, or by hand with a branch name | Merges the branch, resolves state files with `merge_state.py`, deletes the branch. Any other conflict fails loudly | Yes, all agent work |
+| [`auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml) | A push to `claude/**`, or by hand with a branch name | Calls `tools/ci.py merge`: merges the branch, resolves state files with `merge_state.py`, deletes the branch, and merges again when another push to `main` won the race. Any other conflict fails the run | Yes, all agent work |
 | [`deploy-site.yml`](../.github/workflows/deploy-site.yml) | A finished auto-merge, a direct push to `main` that touches a build input (content, state, sources, docs, prompts, README, `site/`, `config/`, `attack/`, `tools/`, `threat-model/`) or the workflow itself, a CVE watch that committed, or by hand | Builds the site and pushes it to `gh-pages` | No |
 | [`fire-watch.yml`](../.github/workflows/fire-watch.yml) | Every six hours, or by hand | Fails when the newest intel fire on `main` is older than the threshold (36 hours), so GitHub mails the operator | No |
-| [`cve-watch.yml`](../.github/workflows/cve-watch.yml) | 10:17, 16:17 and 22:17 UTC, or by hand | Runs `tools/vuln.py watch`, then starts the deploy when it committed | Yes, the files that `tools/vuln.py watch --paths` names |
-| [`compose-profile.yml`](../.github/workflows/compose-profile.yml) | A push that touches the profile, the compose tool or a composed file | On an operator's branch it composes and commits. On `main` and `claude/**` it only checks and fails on drift | No |
+| [`cve-watch.yml`](../.github/workflows/cve-watch.yml) | 10:17, 16:17 and 22:17 UTC, or by hand | Calls `tools/ci.py cve-watch` (`tools/vuln.py watch`, commit and push), then starts the deploy when the command says `main_changed=true` | Yes, the files that `tools/vuln.py watch --paths` names |
+| [`compose-profile.yml`](../.github/workflows/compose-profile.yml) | A push that touches the profile, the compose tool or a composed file | On an operator's branch it composes and commits, the OpenCode copies included. On `main` and `claude/**` it only checks and fails on drift | No |
 
 `deploy-site.yml` follows `auto-merge-claude.yml`, and `cve-watch.yml` starts
 it after a commit. The others are independent.
 
 What the first four do is also a command of `tools/ci.py` (`merge`, `site`,
 `fire-watch`, `cve-watch`), so the same steps run on another host or from a
-timer: [local-runner.md](local-runner.md#another-host-or-ci). The workflows
-call the commands once the operator applies item 11 of
-[operator-patches.md](operator-patches.md).
+timer: [local-runner.md](local-runner.md#another-host-or-ci). Each of the
+four workflows clones, hands the command GitHub's values and calls it. The
+merge rules exist once, in `tools/ci.py merge`, and `tools/test_ci.py` holds
+the bash the workflow carried before and proves the same result.
 
 ## The site
 
