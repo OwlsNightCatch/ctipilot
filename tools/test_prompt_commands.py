@@ -145,14 +145,23 @@ def bare_recipe_spans(prose: str, subcommands: list[str]) -> list[str]:
     return out
 
 
+def composed_only() -> list[tuple[str, str]]:
+    """(name, text) of prompt text that the composer writes only for some
+    configurations, so the files here may not hold it."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import compose_prompts  # noqa: PLC0415
+    return [("prompts/quality-audit.md (with an upstream named)",
+             compose_prompts.render_upstream_review({"url": "https://upstream.example/platform.git", "branch": "main"}))]
+
+
 def commands() -> list[tuple[str, str, str, bool]]:
     """(source file, tool, argument string, partial) for every command,
     deduplicated. A partial command elides its remaining arguments, so a
     missing required argument is not a defect there; a wrong flag or
     subcommand still is."""
     found, seen = [], set()
-    for rel in SOURCES + DOCS:
-        text = (ROOT / rel).read_text(encoding="utf-8").replace("-->", " ")
+    for rel, text in [*((rel, (ROOT / rel).read_text(encoding="utf-8")) for rel in SOURCES + DOCS), *composed_only()]:
+        text = text.replace("-->", " ")
         # `<a|b|c>` names a choice of literals: check the first one.
         text = _PH_RE.sub(lambda m: re.split(r"\\?\|", m.group(1))[0].strip() if "|" in m.group(1)
                           else "PH:" + re.sub(r"[^A-Za-z0-9_-]", "_", m.group(1)), text)

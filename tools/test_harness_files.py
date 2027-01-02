@@ -146,7 +146,7 @@ def test_every_generated_file_is_in_sync_with_its_sources():
 
 
 def test_the_composer_knows_the_same_generated_files():
-    """tools/fork_sync.py asks compose_prompts.py which file is generated: it runs without this tool beside it."""
+    """tools/upstream_review.py asks compose_prompts.py which file is generated and leaves those out."""
     import compose_prompts as cp  # noqa: PLC0415
     for rel in h.expected():
         assert cp.harness_generated(rel), f"{rel}: generated here and unknown to compose_prompts.harness_generated"

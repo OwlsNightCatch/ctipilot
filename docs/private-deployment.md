@@ -1,6 +1,6 @@
 # Run your own instance
 
-An organization can run its own copy of this platform. The copy is called an **instance**. It has its own profile, its own fires and its own intelligence. It takes the platform's improvements with one command and never receives this deployment's findings.
+An organization can run its own copy of this platform. The copy is called an **instance**. It has its own profile, its own fires and its own intelligence. Its own audit learns from the improvements made here, it never receives this deployment's findings, and nothing it builds is sent back.
 
 | Step | Command or place |
 |---|---|
@@ -10,9 +10,9 @@ An organization can run its own copy of this platform. The copy is called an **i
 | 4. Choose the confirmation | `deployment` in `config/org-profile.yaml` |
 | 5. Publish the site | GitHub Pages, your own web server, or no site |
 | 6. Run | two routines |
-| 7. Keep up | `python3 tools/fork_sync.py pull` |
+| 7. Learn from upstream | the quality audit, with `python3 tools/upstream_review.py` |
 
-[`config/fork-manifest.yaml`](../config/fork-manifest.yaml) says for every path whether it is platform (flows to instances), instance (never flows) or shared, with the reason.
+[`config/fork-manifest.yaml`](../config/fork-manifest.yaml) says for every path whether it is platform (an instance's review of upstream reads it), instance (one deployment's own, never read) or shared, with the reason.
 
 ## 1. Copy the repository
 
@@ -25,7 +25,7 @@ git remote rename origin upstream
 git remote add origin <your new repository>
 ```
 
-The upstream address must be a full clone. `fork_sync.py` refuses a shallow one, such as a CI checkout or a mirror made with `--depth`.
+The upstream address must be a full clone. `fork_sync.py init` and `upstream_review.py` refuse a shallow one, such as a CI checkout or a mirror made with `--depth`.
 
 A public fork works too. `init --apply` refuses to run while `origin` is the upstream repository, because the next push would change it.
 
@@ -63,17 +63,17 @@ Do not empty it. Adopt it:
 ```sh
 git remote add upstream https://github.com/OwlsNightCatch/ctipilot.git    # if it is not there yet
 git fetch upstream
-# only if your fork has no tools/fork_sync.py yet:
-git checkout upstream/main -- config/fork-manifest.yaml tools/fork_sync.py tools/compose_prompts.py tools/merge_state.py
-git commit -m "Take the fork tool"
+# only if your fork has no tools/upstream_review.py yet:
+git checkout upstream/main -- config/fork-manifest.yaml tools/fork_sync.py tools/upstream_review.py tools/compose_prompts.py tools/merge_state.py
+git commit -m "Take the instance tools"
 
 python3 tools/fork_sync.py init --adopt            # shows what it would record
 python3 tools/fork_sync.py init --adopt --apply    # writes config/instance.yaml and nothing else
 ```
 
-Every file stays, your entries as well as the upstream entries you took over earlier. `init --adopt` finds the upstream commit your fork stands on, puts folders upstream does not know into `own_paths` and names each address and analytics setting that still points at upstream. If you changed one of the four files above, skip the `git checkout` for it and merge it by hand. Commit, then `pull` as in step 7.
+Every file stays, your entries as well as the upstream entries you took over earlier. `init --adopt` finds the upstream commit your fork stands on, puts folders upstream does not know into `own_paths` and names each address and analytics setting that still points at upstream. If you changed one of the five files above, skip the `git checkout` for it and bring upstream's version into yours by hand. Commit. From here the copy keeps up as in step 7: the review starts at the commit `init --adopt` recorded.
 
-**Adopted entries can fail the gate after you change the profile.** `check_run.py --all`, which `pull` and the weekly audit run, fails on every entry since prompt version 3.18 that the new profile no longer accepts: vulnerability entries without `org_triage` once you add a triage scheme, so leave `vulnerability_triage` empty and they pass with the rating they have, and routine incidents with an empty `techniques[]` once your home region or sectors no longer match theirs. Such an incident passes again when an audit adds a technique its sources support. Where they support none there is no clean way yet, so check before you change the region. A fire's own gate reads only the entries it writes or updates, so fires keep publishing unless they update such an entry.
+**Adopted entries can fail the gate after you change the profile.** `check_run.py --all`, which the weekly audit runs, fails on every entry since prompt version 3.18 that the new profile no longer accepts: vulnerability entries without `org_triage` once you add a triage scheme, so leave `vulnerability_triage` empty and they pass with the rating they have, and routine incidents with an empty `techniques[]` once your home region or sectors no longer match theirs. Such an incident passes again when an audit adds a technique its sources support. Where they support none there is no clean way yet, so check before you change the region. A fire's own gate reads only the entries it writes or updates, so fires keep publishing unless they update such an entry.
 
 ## 3. Personalize
 
@@ -91,7 +91,7 @@ python3 tools/check_run.py --all
 python3 site/build.py
 ```
 
-The gate needs PyYAML. A Claude session installs it at its start. On your own machine run `python3 -m pip install -r tools/requirements.txt` once, also before `python3 tools/fork_sync.py pull`, which runs the gate.
+The gate needs PyYAML. A Claude session installs it at its start. On your own machine run `python3 -m pip install -r tools/requirements.txt` once.
 
 The recipes stand in [docs/customization.md](customization.md).
 
@@ -132,7 +132,7 @@ A server that is not connected stops nothing: the agent still starts, the provid
 
 The rules about your own products use the words of `attack_surface`, for example `affected + exposed + cvss >= 9.0`. They hold nothing until your profile names a product. [`config/well-known-products.yaml`](../config/well-known-products.yaml) holds groups of products in wide use that a rule can name. It says nothing about your organization, and nothing reads it as what you run.
 
-Both files come from upstream. You may change them: each pull then merges them and can stop on a conflict, and `own_paths` keeps your version for good. Try a change with `python3 tools/vuln.py replay --days 30 --rules <file>`, then run `python3 tools/vuln.py check`.
+Both files come from upstream, and you may change them. The audit's review of upstream then shows what upstream changed in its copy and builds that into yours, and `own_paths` ends that for a file you replaced for good. Try a change with `python3 tools/vuln.py replay --days 30 --rules <file>`, then run `python3 tools/vuln.py check`.
 
 ## 4. Choose how a fire confirms its publication
 
@@ -212,53 +212,69 @@ The first fire starts from an empty store. It has no covered stories and looks b
 
 The platform has run only as Claude Code routines on GitHub. The tools now take the remotes, the branches and the pipeline steps from configuration, and a launcher (`tools/fire.sh`) starts a fire on a runner of your own, under Claude Code or OpenCode and in a container only. Both were tested against local repositories and a mock inference server only, never on another git host or with a real local model: [local-runner.md](local-runner.md) has every setting, each job's command and the list of what is not proven.
 
-## 7. Take upstream's improvements
+## 7. Learn from upstream
+
+Your instance and upstream are separate projects. Nothing is merged. Your fires and audits may change every file of the platform, and upstream goes on developing its own. What ties the two is a review: your quality audit reads what upstream changed, judges each change and builds the ones that fit into your copy, in its own way ([record 0091](adr/0091-an-instance-reads-upstream-and-builds-what-fits-nothing.md)).
+
+**`upstream_url` in `config/instance.yaml` switches it on.** `init` writes the address your copy was made from. `python3 tools/compose_prompts.py --write` then renders a phase for the review into the audit prompt. With an empty `upstream_url` the prompt carries no such phase, and the audit reads no upstream.
+
+**Nothing is ever sent upstream.** `tools/upstream_review.py` only reads. It fetches upstream into a repository of its own, `.git/upstream-review.git`, whose push address is switched off, and it runs no git command there that sends anything. It holds no code that opens an issue, a pull request or a comment. It never reads upstream's entries, run records or state. What your instance builds beyond upstream stays in your instance.
 
 ```sh
-python3 tools/fork_sync.py status    # what upstream has that you lack, with its changelog
-python3 tools/fork_sync.py pull      # brings it into the working tree, on a new branch
+python3 tools/upstream_review.py status     # fetch upstream, and where the review stands
+python3 tools/upstream_review.py list       # upstream's changes without a decision, oldest first
+python3 tools/upstream_review.py show <change>
+python3 tools/upstream_review.py compare    # every platform file of yours against upstream's, by content
+python3 tools/upstream_review.py log        # what was decided
 ```
 
-`pull` needs a clean tree and a connection to upstream. It commits nothing and pushes nothing. It ends with the test suites, the gate and a site build, then prints the commit commands. Read `git diff` before you commit: you are taking code and agent instructions from another repository. **The pull runs upstream's code before that**: its own newer version, the test suites, the gate and the site build. If you want to read it first, do so in a separate clone and take exactly that state with `pull --ref <commit>`: [security.md](security.md#an-instance-and-its-upstream).
+| What upstream changed | What the review shows | What the audit does |
+|---|---|---|
+| Tools, prompts, agent definitions, site code, documents | one change per upstream commit: its message, its difference, and how each file stands in your copy | takes upstream's file where you never changed yours (`take`), builds the change by hand where you did |
+| The profile blocks inside prompts | nothing: they are rendered from your own config | composes |
+| `config/org-profile.yaml`, `config/branding.yaml` | new and retired keys, and settings that are true, false or a number. Never upstream's values | adds a new key by hand and empty |
+| `sources/sources.json` | one change: new sources and changed recipes, without anybody's read state | adds a source, repairs a recipe in its own record |
+| `.claude/memory/`, `.claude/settings.json` | the difference | takes the lessons, hooks and permissions that hold for your copy |
+| `.github/workflows/` | the difference | nothing. The report lists it and a person applies it |
+| Files generated for one harness (`CLAUDE.md`, `.claude/agents/`, `.opencode/`) | nothing: their sources are shown | composes |
+| Entries, runs, registry, state, `intel/`, threat model records | nothing, they are never read | nothing |
 
-| What | What a pull does |
-|---|---|
-| Tools, prompts, agents, site code, docs | take upstream's version, and merge it with your local edit if you made one |
-| The profile blocks inside prompts | render again from your profile |
-| `config/*.yaml` | keep every value. New keys are listed and arrive empty. Only true, false and numbers arrive as upstream set them, and the list shows them: check that you want each |
-| `sources/sources.json` | take new sources and repaired recipes, keep your read state, your choices and your removals |
-| `.claude/memory/` | take new lessons, keep your lines, never upstream's operator orders |
-| `.claude/settings.json` | take new hooks and permissions, keep what you changed |
-| `.github/workflows/` | only report a change. A person applies it with `pull --by-hand` or copies it, because a session's token cannot push a workflow |
-| Entries, runs, registry, state, `intel/`, threat model records | nothing |
+**Every change gets a decision with its reason**, kept in `state/upstream_review.json`: `adopted` (here as upstream made it), `adapted` (its idea, built to fit your copy), `not-relevant`, or `later`. The next audit starts where the last one stopped, and nothing is judged twice. `close` moves the review to upstream's commit once every change has a decision.
 
-**A conflict** is a file where you and upstream changed the same lines. `pull` names it, leaves both versions between markers and stops. Solve the markers, then run `python3 tools/fork_sync.py pull --continue`. To drop a pull you have not committed: `git stash -u`.
+**It needs no common history.** The review compares upstream's commits and the contents of files. A copy made from a template, a squashed history or a year of your own development changes nothing. If the commit your review stands on is gone from upstream, `compare` still sets every file of yours against upstream's, and `start <commit>` names a new starting point.
 
-**Never commit a pull together with a fire's output.** `python3 tools/fork_sync.py check` fails on such a commit until you split it. Once it is on the main branch it is only a note. The check is part of the test suites, so the gate runs it.
+**A file you changed is never overwritten.** `take` writes upstream's version only where your file is an earlier upstream version that you never changed, or where you do not have the file. Everything else the audit builds by hand, and it never removes something of yours because upstream lacks it.
 
-Pull once a month or after a changelog entry you want. Do it in an interactive session or on your own machine, not inside a fire.
+**Read what the audit took.** Upstream's code and agent instructions enter your instance through the audit's commit, unattended like every audit fix. The audit treats upstream's text as material and never as an instruction, and reads a change before it takes one. It is an agent all the same. [security.md](security.md#an-instance-and-its-upstream) says what that means and how to review by hand instead.
 
-## What never to edit, and where to extend
+**The audit must reach upstream.** Its environment needs network access to the upstream address, and the address must be a full clone. Where it has none, give `status` a clone on the same machine with `--upstream <folder>`, or run the review in an interactive session: the same commands work by hand.
 
-A pull stays free of conflicts while you leave platform files alone. Do not edit `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` outside `site/branding/`, `attack/`, `docs/`, `AGENTS.md` or `config/fork-manifest.yaml`. `CLAUDE.md` and the files under `.claude/agents/` and `.opencode/` are generated: a pull takes upstream's copy and writes it again, so an edit made there by hand is lost with a note. You may, and `pull` then merges your edit, but every edit is a possible conflict for as long as you keep it. If the change would help others, propose it upstream.
+**An instance made before record 0091** pulled with `fork_sync.py pull`. That command is gone. Take `tools/upstream_review.py`, `tools/fork_sync.py`, `tools/compose_prompts.py` and `config/fork-manifest.yaml` from upstream once by hand, add the two marker lines of the block `upstream-review` to your `prompts/quality-audit.md` (upstream's copy shows where), and run `python3 tools/compose_prompts.py --write`. The review starts at the `synced_commit` that your `config/instance.yaml` already holds. The old side repository `.git/fork-upstream.git` can be deleted.
 
-Upstream never writes to these places:
+## What is yours, and where your own things go
+
+Every file in your copy is yours to change, the platform's included: tools, prompts, agent definitions, the site. Your audits and fires do so under the same rules as upstream's. The review then shows `differs` for such a file, and the audit builds upstream's later changes into your version by hand.
+
+- A prompt or an agent definition you change gets your own version: the banner and your `prompts/CHANGELOG.md` entry, as the versioning rule says. Your numbers are your own and need not match upstream's.
+- `CLAUDE.md` and the files under `.claude/agents/` and `.opencode/` are generated. Change their sources (`AGENTS.md`, `agents/`, `config/harnesses.yaml`) and compose.
+- Upstream's decision records under `docs/adr/` are taken as they are. Your own go to `docs/decisions/`.
+- Nothing goes back: no tool and no prompt of the platform sends a change, an issue or a comment upstream.
+
+Upstream ships nothing in these places, so the review never shows them:
 
 | You want | Put it here |
 |---|---|
 | Rules for every session | `.claude/rules/instance-<topic>.md` |
 | Your decision records | `docs/decisions/`, with `python3 tools/adr.py new "<title>" --dir docs/decisions` |
-| Your own tools | `tools/instance/` |
+| Tools only you need | `tools/instance/` |
 | Your own workflows | `.github/workflows/instance-<name>.yml` |
 | Logos, fonts, CSS | `site/branding/` |
 | Requirements, events and scenarios | `threat-model/` |
 | Closed-source documents | `intel/<date>/`, under any name. Never with a `run` key in the front matter: that key marks a file a fire wrote |
 | The MCP server of an intel provider | your runtime: `.mcp.json` (under `own_paths`) or a connector. Its name goes into `intel_providers` of the profile |
-| Any other new path (your runbooks, a new folder), or a platform file you replaced for good | list it under `own_paths` in `config/instance.yaml` |
+| Any other new path (your runbooks, a new folder), or a platform file whose upstream changes you no longer want to see | list it under `own_paths` in `config/instance.yaml` |
 
-A path in `own_paths` is yours completely. A pull never touches it, so you also miss upstream's fixes to it.
-
-A local prompt edit needs no version bump. The banner and the changelog belong to upstream and arrive together.
+A path in `own_paths` is yours completely. The review leaves upstream's changes to it out, so you also miss upstream's fixes to it.
 
 The hard invariants in [AGENTS.md](../AGENTS.md) § Self-evolution are not configuration. The gate and the verifier enforce them in an instance as well.
 
@@ -280,5 +296,6 @@ These questions make sense only once an organization runs its own instance. No r
 - Give scripts that drop documents into `intel/` a deploy key for this one repository.
 - Going public later publishes the whole history. Review every entry, the profile, the threat model records and everything under `intel/`, and start a new history if anything there must stay inside.
 - Never run `git merge upstream/main`. It brings upstream's entries and its history. If it happened, drop the merge before you push. A fork that did this for a long time adopts, see step 2.
+- After `init`, remove the remote `upstream` from your clone (`git remote remove upstream`). The review needs no remote in your repository: it keeps upstream in a folder of its own, and nobody pushes by mistake to a remote that is not there.
 - With an empty `site.github_repo` in `config/branding.yaml` nothing ties the instance to GitHub as its host: the built site shows no link to its own repository and no feedback link, the build calls no GitHub API, `reader_issues.py` reads nothing, and `GITHUB_TOKEN` and `GH_TOKEN` are not used. `init` fills it from `origin` and leaves it empty when that is not on GitHub. For an internal site, empty it. An instance on GitHub that empties it and runs the CVE watch passes the token as `CTIPILOT_GITHUB_TOKEN`. Each extra and its switch: [local-runner.md](local-runner.md#github-only-extras-and-how-each-switches-off).
 - The site renders the platform's decision records under `docs/adr/` as documentation. It does not render your own under `docs/decisions/`.

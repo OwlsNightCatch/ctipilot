@@ -341,7 +341,7 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 | [`product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, and which version rules were tested | The computed layer |
 | [`well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. Not the attack surface of anyone, and no word on what happens with a flaw | The rules, `/vulnerabilities/` |
 | [`vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) | Every rule that makes an entry without triage, a lead or nothing of a flaw, and the bounds of a fire ([guide](vulnerability-rules.md)) | `tools/vuln.py`, the gate, `/vulnerabilities/` |
-| [`fork-manifest.yaml`](../config/fork-manifest.yaml) | Which paths belong to the platform and which to an instance | `tools/fork_sync.py`, gate |
+| [`fork-manifest.yaml`](../config/fork-manifest.yaml) | Which paths belong to the platform and which to an instance | `tools/fork_sync.py`, `tools/upstream_review.py`, gate |
 
 `python3 tools/compose_prompts.py --write` renders the profile into
 `ORG-PROFILE` blocks inside four files:
@@ -431,7 +431,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `claim_ledger.py` | Lists every claim a verifier pass must answer, see [below](#how-verification-is-scoped) | Intel, audit | `work/`, `state/claim_readings.json` |
 | `verify_close.py` | Closes a verifier pass: every claim needs a verdict, every failure a finding | `cti-verification` | `work/` |
 | `publish_run.py` | Closes, commits, pushes and confirms a fire in three calls: `close`, `push`, `live`. While `deployment.notify` names a channel (it is empty today), `live` also prints the operator's notifications, and a fourth call, `notified`, records what became of them | Intel, audit | `runs/`, `work/`, git |
-| `merge_state.py` | Merges the shared state files record by record | `publish_run.py`, `auto-merge-claude.yml`, `fork_sync.py` | Conflicted files |
+| `merge_state.py` | Merges the shared state files record by record | `publish_run.py`, `auto-merge-claude.yml` | Conflicted files |
 | `session_usage.py` | Measures the tokens and estimated cost of a fire from its transcripts | `publish_run.py` | `work/` |
 | `retro.py` | Writes the retrospective's frame, checks it, lists open suggestions, records decisions | Intel, audit, `publish_run.py` | `retros/` |
 
@@ -461,7 +461,8 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `fire.sh`, `fire.py` | The launcher of a fire on the operator's own hardware: checks the container, prepares the clone, starts Claude Code or OpenCode without a terminal, watches for a stall, and merges afterwards in publish mode `merge` | A timer or a pipeline job | Nothing itself. The session it starts writes the fire |
 | `prompt_section.py` | Prints one section of a prompt, after a compaction | Intel, audit | Nothing |
 | `adr.py` | Creates, indexes and checks decision records | Platform session | `docs/adr/` |
-| `fork_sync.py` | Makes a copy into an instance and later brings the platform's changes | Operator of an instance | The instance's files |
+| `fork_sync.py` | Makes a copy into an instance (`init`) and checks that every path has its class (`check`) | Operator of an instance, gate | The instance's files |
+| `upstream_review.py` | Reads what upstream changed in the platform and keeps what the instance decided about each change. It only reads upstream | The audit of an instance | `state/upstream_review.json`, and a file `take` was asked for |
 | `suite_profile.py` | Helper for suites: tests must not depend on the values an organization fills in | Test suites | Library |
 
 `tools/fixtures/` holds test data: a filled profile, which
@@ -640,15 +641,19 @@ An organization's own copy has a `config/instance.yaml`. It differs in these
 points:
 
 - **Paths have a class.** `config/fork-manifest.yaml` calls each one `platform`
-  (arrives from upstream), `instance` (never does) or `shared` (merged value by
-  value).
-- **`tools/fork_sync.py`** empties a copy (`init`), names what is missing
-  (`status`) and brings the platform's changes (`pull`). Upstream's entries, state
-  and threat model never arrive, and nothing is sent back.
+  (the review of upstream reads it), `instance` (one deployment's own, never
+  read) or `shared` (both, and it says which part is the platform's).
+- **It is a project of its own.** `tools/fork_sync.py init` empties a copy. After
+  that nothing is merged with upstream. The instance's audit reads what upstream
+  changed with `tools/upstream_review.py`, judges each change and builds what
+  fits, with one record per change in `state/upstream_review.json`. The phase
+  stands in the audit prompt only where `config/instance.yaml` names an
+  `upstream_url`. Upstream's entries, state and threat model are never read, and
+  nothing is sent back.
 - **Publishing can differ.** `deployment` in `config/org-profile.yaml` says what a
   run waits for: the site, `main`, or nothing.
-- **Own rules, tools, workflows and decisions** go to the places that upstream
-  never writes to.
+- **Own rules, tools, workflows and decisions** go to the places where upstream
+  ships nothing.
 
 The guide: [private-deployment.md](private-deployment.md). All options:
 [customization.md](customization.md).

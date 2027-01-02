@@ -43,30 +43,32 @@ at, you edit these files only, never code and never a prompt.
 [`config/fork-manifest.yaml`](../config/fork-manifest.yaml) classifies every
 path of the repository. In short:
 
-| Class | Examples | On `fork_sync.py pull` |
+| Class | Examples | In an instance's review of upstream |
 |---|---|---|
-| platform | `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` code, `attack/`, `docs/`, `AGENTS.md` | arrives, merged with a local edit |
-| instance | `entries/`, `runs/`, `retros/`, `state/`, `entities/registry.yaml`, `intel/`, `threat-model/` records, `README.md`, `CNAME`, `site/branding/` | never touched |
-| shared | the two config files, `sources/sources.json`, `.claude/memory/`, `.claude/settings.json`, workflows | upstream's part arrives, yours stays |
+| platform | `tools/`, `prompts/`, `agents/`, `config/harnesses.yaml`, `site/` code, `attack/`, `docs/`, `AGENTS.md` | every change is shown and judged |
+| instance | `entries/`, `runs/`, `retros/`, `state/`, `entities/registry.yaml`, `intel/`, `threat-model/` records, `README.md`, `CNAME`, `site/branding/` | never read |
+| shared | the two config files, `sources/sources.json`, `.claude/memory/`, `.claude/settings.json`, workflows | the platform's part is shown: keys, recipes, the text |
 
-Edit the config files, `site/branding/`, `README.md` and `CNAME`. Leave
-platform files alone and pulls stay free of conflicts. For everything else
-there are extension points: `.claude/rules/instance-*`, `docs/decisions/`,
-`tools/instance/`, `.github/workflows/instance-*` and `own_paths` in
+An instance is a project of its own and may change every file. Its quality
+audit reads what upstream changed and builds what fits into its own copy.
+Nothing is merged, and nothing is sent upstream
+([how](private-deployment.md#7-learn-from-upstream)). What is only yours goes
+to `.claude/rules/instance-*`, `docs/decisions/`, `tools/instance/`,
+`.github/workflows/instance-*` and the paths you name in `own_paths` of
 `config/instance.yaml`
-([list](private-deployment.md#what-never-to-edit-and-where-to-extend)).
+([list](private-deployment.md#what-is-yours-and-where-your-own-things-go)).
 
 ```bash
-python3 tools/fork_sync.py init --apply   # once, in a fresh copy (a fork with content: init --adopt)
-python3 tools/fork_sync.py status         # what upstream has that you lack
-python3 tools/fork_sync.py pull           # take it
+python3 tools/fork_sync.py init --apply    # once, in a fresh copy (a fork with content: init --adopt)
+python3 tools/upstream_review.py status    # what upstream changed since the last review. It only reads
+python3 tools/upstream_review.py list      # the changes nobody decided yet
 ```
 
 Do not use `git merge upstream/main`. It would bring upstream's findings along.
 
-A new config key arrives empty, and empty always means the default behaviour.
-Only true, false and numbers arrive as upstream set them. A pull lists each new
-key, so you decide.
+A new config key ships empty, and empty always means the default behaviour.
+The review shows each new key, and the audit adds it to your file by hand and
+empty, so you decide.
 
 ## Recipes
 
@@ -419,8 +421,7 @@ What it changes after `python3 tools/compose_prompts.py --write`:
   a whole server, and `--write` takes it off. It also fails when the line of
   the verifier, whose description says read-only, names `Write`, `Edit` or
   `NotebookEdit`. A built-in tool added by hand elsewhere is not caught: the
-  composer keeps no second list of a definition's tools. A pull keeps your
-  grants.
+  composer keeps no second list of a definition's tools.
 - S5 runs in every fire while a provider lists `research`.
 - Every rule about providers stands in those composed blocks. The static text
   of the prompts says no word about them.
@@ -465,7 +466,8 @@ lifecycle (one living entry per finding, every change a dated `updates[]`
 changelog record, never a silent edit, never a second entry), the entity
 registry as the single entity namespace, volume discipline, and memory
 commits. Weakening them in an instance is possible, because it is your
-repository, but no configuration does it, and a pull can conflict with it.
+repository, but no configuration does it, and the audit builds no upstream
+change that would.
 
 ## Known remaining upstream-flavored strings (by design)
 

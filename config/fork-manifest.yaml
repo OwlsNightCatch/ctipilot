@@ -1,27 +1,30 @@
-# Which files of this repository flow to a downstream instance, and how.
+# Which files of this repository are the platform, and which belong to one deployment.
 #
-# An organization that runs its own copy of this platform is an instance. It
-# takes the platform's improvements with `python3 tools/fork_sync.py pull` and
-# never takes this deployment's intelligence. This file is the one place that
-# says which path is which. Guide: docs/private-deployment.md.
+# An organization that runs its own copy of this platform is an instance. The
+# two are separate projects: nothing is merged between them. The instance's
+# quality audit reads this repository with `python3 tools/upstream_review.py`,
+# which only reads, and builds what fits into its own copy. It never reads this
+# deployment's intelligence, and nothing is ever sent here. This file is the one
+# place that says which path is which. Guide: docs/private-deployment.md.
 #
 # `path`   ends in `/` or `*`: every path that starts with it. Otherwise one
 #          file. The longest match decides, so a file can differ from its folder.
-# `class`  platform  flows downstream. A local edit is merged three-way, and a
-#                    conflict is reported, never settled for one side.
-#          instance  never flows. `init` empties it, `pull` never touches it.
-#          shared    holds both. `merge` says how the two parts are kept apart:
-#            config     the instance keeps every value, only new keys arrive, emptied
-#            catalogue  recipes arrive, this instance's read state stays
-#            lessons    both sides' lines are kept
-#            json       merged key by key, lists as a union
-#            by-hand    `pull` only reports a change, a person applies it
+# `class`  platform  the review shows every change to it.
+#          instance  one deployment's own. `init` empties it in a fresh copy,
+#                    and the review never reads it.
+#          shared    holds both. `review` says what of it is the platform's part:
+#            keys     a config file: its keys and its true, false and number
+#                     settings. Every other value is the organization's own.
+#            recipes  a source catalogue: the sources without their read state,
+#                     shown as one change since the last review.
+#            text     the whole file, and the reader takes the platform's part.
+#            by-hand  shown, and a person applies it. No session writes it.
 # `why`    the reason, for every shared path and wherever it is not obvious.
 #
 # A new top-level path needs a line here: tools/test_fork_sync.py fails on a
 # tracked path that no line covers.
-# An instance does not edit this file. Paths it owns or adds go into
-# `own_paths` of config/instance.yaml, which `init` writes.
+# An instance names the paths it owns or adds in `own_paths` of
+# config/instance.yaml, which `init` writes.
 # Same YAML subset as config/org-profile.yaml.
 
 schema: 1
@@ -36,7 +39,7 @@ paths:
     class: "platform"
   - path: "prompts/"
     class: "platform"
-    why: "The ORG-PROFILE blocks inside are rendered from the instance's own profile, so pull ignores them and compose_prompts.py --write renders them again. CHANGELOG.md and the version banner arrive together, because the gate compares them."
+    why: "The ORG-PROFILE blocks inside are rendered from the instance's own config, so the review leaves them out and compose_prompts.py --write renders them again. An instance counts its own prompt versions in its own CHANGELOG.md."
   - path: "site/"
     class: "platform"
   - path: "attack/"
@@ -48,10 +51,10 @@ paths:
     class: "platform"
   - path: "config/product-names.yaml"
     class: "platform"
-    why: "Public product names and tested version rules, nothing about one organization. An instance names its own products in the profile. What the layer computes for it stands under state/vuln/, which never flows."
+    why: "Public product names and tested version rules, nothing about one organization. An instance names its own products in the profile. What the layer computes for it stands under state/vuln/, which the review never reads."
   - path: "config/vulnerability-rules.yaml"
     class: "platform"
-    why: "What becomes an entry or a lead, as rules. The shipped ones are generic. An instance changes them here: a pull merges its edit with the platform's, and a file replaced for good is named in own_paths."
+    why: "What becomes an entry or a lead, as rules. The shipped ones are generic. An instance changes them in its own copy, and a file it replaced for good is named in own_paths."
   - path: "config/well-known-products.yaml"
     class: "platform"
     why: "Named groups of products in wide use anywhere, chosen by the platform, for the rules to name. It says nothing about what one organization runs: that stands in attack_surface of the profile."
@@ -60,18 +63,18 @@ paths:
     why: "The one project instruction file, in no harness's words: the rules every session needs, and the tools rely on them. OpenCode reads it as it is and CLAUDE.md imports it for Claude Code. An instance puts its own rules into .claude/rules/instance-<topic>.md."
   - path: "agents/"
     class: "platform"
-    why: "The neutral definitions of the sub-agents. The ORG-PROFILE blocks and the `capabilities:` line are rendered from the instance's own profile, so pull keeps them and compose_prompts.py --write renders them again."
+    why: "The neutral definitions of the sub-agents. The ORG-PROFILE blocks and the `capabilities:` line are rendered from the instance's own profile, so the review leaves them out and compose_prompts.py --write renders them again."
   - path: "config/harnesses.yaml"
     class: "platform"
     why: "What differs between the agent harnesses: tool names, sub-agent frontmatter, models, and the texts of the harness sheets. Nothing about one organization. tools/harness_files.py generates each harness's files from it."
   - path: ".claude/agents/"
     class: "platform"
-    why: "Generated by tools/harness_files.py from agents/ and config/harnesses.yaml, for Claude Code. A pull takes upstream's copy and compose_prompts.py --write writes it again from the instance's own sources."
+    why: "Generated by tools/harness_files.py from agents/ and config/harnesses.yaml, for Claude Code. The review leaves generated files out and shows their sources: compose_prompts.py --write writes them from the instance's own."
   - path: ".claude/hooks/"
     class: "platform"
   - path: ".opencode/"
     class: "platform"
-    why: "The OpenCode layer of a local run (docs/local-runner.md). The two agent files and the harness sheet are generated from agents/ and config/harnesses.yaml, so compose_prompts.py --write writes them again from the instance's own profile after a pull. The plugin is written by hand."
+    why: "The OpenCode layer of a local run (docs/local-runner.md). The two agent files and the harness sheet are generated from agents/ and config/harnesses.yaml, so the review leaves them out and compose_prompts.py --write writes them from the instance's own sources. The plugin is written by hand."
   - path: "opencode.jsonc"
     class: "platform"
     why: "Generated by tools/harness_files.py, the platform part only. Provider, model, address and key come from the launcher's environment and never stand here."
@@ -135,9 +138,9 @@ paths:
     class: "platform"
   - path: "config/instance.yaml"
     class: "instance"
-    why: "Exists only downstream: the upstream address, the commit of the last pull, own_paths."
+    why: "Exists only in an instance: the upstream address, the upstream commit the copy started from, own_paths."
 
-  # Extension points. Upstream never writes here.
+  # An instance's own places. Upstream ships nothing there.
   - path: ".claude/rules/instance-*"
     class: "instance"
   - path: ".github/workflows/instance-*"
@@ -151,20 +154,20 @@ paths:
   # --- both -------------------------------------------------------------------
   - path: "config/org-profile.yaml"
     class: "shared"
-    merge: "config"
-    why: "The values describe one organization. A new key has to arrive, or a new feature could not be switched on."
+    review: "keys"
+    why: "The values describe one organization. A new key has to be seen, or a new feature could not be switched on."
   - path: "config/branding.yaml"
     class: "shared"
-    merge: "config"
+    review: "keys"
     why: "Same as the profile."
   - path: "sources/sources.json"
     class: "shared"
-    merge: "catalogue"
+    review: "recipes"
     why: "A repaired feed or a new source helps every instance. When a source was last read, how often it failed and which runs cited it is true for one deployment only."
   - path: ".claude/memory/"
     class: "shared"
-    merge: "lessons"
-    why: "Lessons on sources, verification and tooling hold for every deployment. Both sides append to them, so both sides' lines are kept."
+    review: "text"
+    why: "Lessons on sources, verification and tooling hold for every deployment. Both sides write them, so the reader takes what holds for its own copy."
   - path: ".claude/memory/operator-directive*"
     class: "instance"
     why: "One operator's orders do not bind another. What shaped the platform stands in docs/adr/."
@@ -182,9 +185,9 @@ paths:
     why: "About this operator's account."
   - path: ".claude/settings.json"
     class: "shared"
-    merge: "json"
+    review: "text"
     why: "Hooks and permissions belong to the platform. Model settings, effort and extra permissions are the instance's choice."
   - path: ".github/workflows/"
     class: "shared"
-    merge: "by-hand"
-    why: "Workflows run with rights of their own, so a person applies a change. GitHub may also refuse one from a session's token. An instance may run another CI."
+    review: "by-hand"
+    why: "Workflows run with rights of their own, so a person applies a change. A host may also refuse one from a session's token. An instance may run another CI."

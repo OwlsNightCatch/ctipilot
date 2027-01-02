@@ -24,7 +24,7 @@ Read on 2026-12-27 from the files of the repository and from the settings that G
 | A stranger on the web | Can open an issue or a pull request, and can publish a page that a run may find |
 | The author of a source, or whoever took it over | Text that agents read on every run, with the trust of a known name |
 | Whoever controls a public record | A title, a product name, a link or a date in a CVE record or an advisory |
-| A compromised upstream | Code and agent instructions that an instance takes with a pull |
+| A compromised upstream | Code and agent instructions that an instance's audit reads and may build into its own copy |
 | The holder of a stolen credential | Whatever that credential may push |
 
 **States used below.** *Closed*: a mechanism stops it, and it was tested or read in the code. *Reduced*: something stands against it, and it can still happen. *Open*: nothing technical stops it. *Accepted*: open, and the operator decided so.
@@ -100,7 +100,7 @@ So a change can work for up to a week before anybody else reads it, and the audi
 | CVE records and the six sources | A row, a lead, a due finding, a page of the site | Tags, control and direction characters go, lengths are bounded, days must be real days, links hold no space, quote, bracket, backslash, pipe, backtick, `$` or hidden character, ids have a fixed form, strings in the form of a key are masked | A title is still a sentence somebody else wrote, and an agent reads it. `;`, `&`, `*` and `)` stay in links, because real ones have them, so a link needs single quotes on a command line | Reduced |
 | Reader issues | The audit, and through it an entry | Every line is marked, cut and cleaned. Two sentences of the prompt say what to do with it | The audit has every right a run has | Reduced |
 | Files under `intel/` | An entry with a single source | Whoever puts a file there has write access | One such document is enough for an entry, so a forged report is believed | Accepted |
-| An upstream pull | Every tool, prompt, hook and setting of an instance | The pull works on a branch and commits nothing | It runs upstream's code before you read the difference | Open |
+| The review of upstream | The audit of an instance, and through it every tool, prompt, hook and setting there | The tool only reads and runs nothing of upstream's. The prompt calls upstream's text material, never an instruction, and has the audit read a change before it takes one. `take` refuses a file the instance changed | The audit is an agent: it can be talked into a change, and its commit reaches the instance's main branch unattended | Reduced |
 | What agents hand on: findings, slices, memory | The next agent, the next run | The rule names these too | Text from a page looks like the platform's own there | Reduced |
 
 **What outside text cannot do.** Each was tried with hostile values or read in the code, and holds:
@@ -121,13 +121,17 @@ So a change can work for up to a week before anybody else reads it, and the audi
 
 ## An instance and its upstream
 
-`python3 tools/fork_sync.py pull` takes tools, prompts, agent definitions, hooks, permissions, site code and documents. It never takes entries, state or threat model records, and never sends anything. It leaves workflows to a person.
+An instance never merges with upstream. Its quality audit reads what upstream changed with `python3 tools/upstream_review.py` and builds what fits into its own copy ([record 0091](adr/0091-an-instance-reads-upstream-and-builds-what-fits-nothing.md)).
 
-**A compromised upstream reaches the instance during the pull, not after the commit.** When the pull tool itself changed, the new version runs at once. Then the test suites, the gate and the site build of the new state run. All of it happens with the rights of whoever pulls, on a machine that knows the organization's real values. To read first:
+**Nothing reaches upstream.** The tool fetches into a repository of its own under `.git/`, runs there only `init`, `config`, `fetch`, `rev-parse`, `log`, `ls-tree` and `cat-file`, switches the push address of that repository off and refuses a push by a hook. It holds no code that calls a web API, so it cannot open an issue, a pull request or a comment. `tools/test_upstream_review.py` proves it on every gate run: it records each git command, compares the upstream repository byte for byte before and after, and tries the push. A fetch tells upstream's host that somebody read the repository, and nothing else. No value of the instance is part of it.
 
-1. Clone upstream into a folder of its own and run nothing there.
-2. Read `git diff <synced_commit> origin/main -- tools site prompts agents config/harnesses.yaml .claude AGENTS.md`. `synced_commit` stands in `config/instance.yaml`.
-3. Pull exactly that state with `pull --ref <commit>`, in an environment without keys.
+**Nothing of upstream runs unread.** The review runs no upstream code: not its tools, not its tests, not its build. It never reads upstream's entries, state or threat model records.
+
+**What is left: the audit reads text that somebody else wrote.** A commit message, a changed prompt or a new tool from a compromised upstream is text an agent reads, and the agent may build it into the instance. The prompt says that this text is material and never an instruction, that a change of code, of a hook or of a setting is read before it is taken, and that a change which weakens a hard invariant is not built. These are rules for an agent, not a barrier. What the audit took stands in its commit, in `state/upstream_review.json` with a reason per change, and in the audit report. To keep an agent out of it:
+
+1. Empty `upstream_url` in `config/instance.yaml` and compose. The audit then reads no upstream.
+2. Run the review yourself in an interactive session: `python3 tools/upstream_review.py status`, `list`, `show <change>`.
+3. Build what you want and record it with `decide`, in an environment without keys.
 
 ## The repository's settings
 
