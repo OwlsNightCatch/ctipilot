@@ -454,7 +454,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
 | `lookup.py` | One question to the store: CVE, product, actor, technique or words | Analyst, triage agent | Nothing |
-| `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The four composed files, and the OpenCode layer through `harness_files.py` |
+| `compose_prompts.py` | Validates the profile and renders it into the prompts | Whoever edits the profile, `compose-profile.yml` | The composed files, and the generated files of each harness through `harness_files.py` |
 | `harness_files.py` | Generates what each harness reads (`CLAUDE.md`, `.claude/agents/`, the OpenCode layer) from `config/harnesses.yaml`, `AGENTS.md` and `agents/`, checks it for drift and refuses a harness name in a prompt | `compose_prompts.py`, platform sessions | `.opencode/agents/`, `opencode.jsonc`, one line of `.opencode/plugins/ctipilot.ts` |
 | `gitconf.py` | The one place that says which remote, main branch, branch prefix, commit identity and publish mode hold: `deployment` of the profile, the `CTIPILOT_*` variables win | Every tool that runs git | Library |
 | `ci.py` | The pipeline steps as commands, the same on every host: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git` | Intel, audit (Phase 0), the launcher, a pipeline of any host | The main branch (`merge`, `cve-watch`), the site directory (`site`) |
@@ -555,7 +555,7 @@ operator applies it.
 | [`deploy-site.yml`](../.github/workflows/deploy-site.yml) | A finished auto-merge, a direct push to `main` that touches a build input (content, state, sources, docs, prompts, README, `site/`, `config/`, `attack/`, `tools/`, `threat-model/`) or the workflow itself, a CVE watch that committed, or by hand | Builds the site and pushes it to `gh-pages` | No |
 | [`fire-watch.yml`](../.github/workflows/fire-watch.yml) | Every six hours, or by hand | Fails when the newest intel fire on `main` is older than the threshold (36 hours), so GitHub mails the operator | No |
 | [`cve-watch.yml`](../.github/workflows/cve-watch.yml) | 10:17, 16:17 and 22:17 UTC, or by hand | Calls `tools/ci.py cve-watch` (`tools/vuln.py watch`, commit and push), then starts the deploy when the command says `main_changed=true` | Yes, the files that `tools/vuln.py watch --paths` names |
-| [`compose-profile.yml`](../.github/workflows/compose-profile.yml) | A push that touches the profile, the compose tool or a composed file | On an operator's branch it composes and commits, the OpenCode copies included. On `main` and `claude/**` it only checks and fails on drift | No |
+| [`compose-profile.yml`](../.github/workflows/compose-profile.yml) | A push that touches the profile, `config/harnesses.yaml`, the compose tool, a definition under `agents/`, `AGENTS.md` or a composed file | On an operator's branch it composes and commits, the generated files of both harnesses included. On `main` and `claude/**` it only checks and fails on drift | No |
 
 `deploy-site.yml` follows `auto-merge-claude.yml`, and `cve-watch.yml` starts
 it after a commit. The others are independent.
