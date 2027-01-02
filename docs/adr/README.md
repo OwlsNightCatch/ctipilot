@@ -132,7 +132,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0069](0069-google-news-and-vendor-advisories-feed-a-personal-non.md) | Google News and vendor advisories feed a personal, non-commercial site | accepted | 2026-12-27 |
 | [0070](0070-reader-feedback-arrives-as-github-issues-and-the-audit-reads.md) | Reader feedback arrives as GitHub issues and the audit reads them as untrusted leads | accepted | 2026-12-27 |
 | [0071](0071-every-cve-is-a-row-and-a-rule-chooses-the-leads.md) | Every CVE is a row, and a rule chooses the leads | accepted | 2026-12-27 |
-| [0072](0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) | Rules in a config file decide what becomes an entry and what a lead | accepted, amended by 0082 | 2026-12-27 |
+| [0072](0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) | Rules in a config file decide what becomes an entry and what a lead | accepted, amended by 0082, 0089 | 2026-12-27 |
 | [0073](0073-six-public-sources-feed-one-row-github-without-a-token.md) | Six public sources feed one row, GitHub without a token | accepted | 2026-12-27 |
 | [0074](0074-the-rows-are-files-by-day-of-publication.md) | The rows are files by day of publication | accepted | 2026-12-27 |
 | [0075](0075-the-attack-surface-replaces-the-watchlist.md) | The attack surface replaces the watchlist | accepted, amended by 0078 | 2026-12-27 |
@@ -142,11 +142,12 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0079](0079-the-site-is-built-from-one-set-of-components-under-a-strict.md) | The site is built from one set of components under a strict page policy | accepted | 2026-12-27 |
 | [0080](0080-an-address-that-left-the-site-answers-not-found-and-no-page.md) | An address that left the site answers not found, and no page redirects | accepted | 2026-12-27 |
 | [0081](0081-the-site-keeps-no-list-of-the-reader-s-own-and-the-page-only.md) | The site keeps no list of the reader's own, and the page only reads | accepted | 2026-12-27 |
-| [0082](0082-a-lead-by-score-starts-at-full-control-without-a-login-or-a.md) | A lead by score starts at full control without a login or a click | accepted | 2026-12-31 |
+| [0082](0082-a-lead-by-score-starts-at-full-control-without-a-login-or-a.md) | A lead by score starts at full control without a login or a click | superseded by 0089 | 2026-12-31 |
 | [0083](0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md) | Detection code is allowed in the detection part of an entry | accepted | 2026-12-28 |
 | [0084](0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md) | The facts of a CVE stand in a store beside the rows | accepted | 2026-12-31 |
 | [0085](0085-new-entries-carry-their-versions-as-data-and-a-fire-says.md) | New entries carry their versions as data, and a fire says what a product is | accepted | 2026-12-31 |
 | [0086](0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md) | An intel provider is named in the profile and asked over MCP | accepted | 2026-12-31 |
 | [0087](0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) | A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode | accepted | 2026-12-31 |
 | [0088](0088-remotes-branches-and-the-publish-mode-are-deployment.md) | Remotes, branches and the publish mode are deployment settings, and the launcher may merge after the session | accepted | 2026-12-31 |
+| [0089](0089-a-score-alone-makes-a-lead-only-for-a-product-on-the-list.md) | A score alone makes a lead only for a product on the list | accepted | 2027-01-01 |
 <!-- adr-index:end -->

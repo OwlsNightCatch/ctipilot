@@ -1,6 +1,6 @@
 # 0082. A lead by score starts at full control without a login or a click
 
-- **Status:** accepted
+- **Status:** superseded by 0089
 - **Date:** 2026-12-31
 - **Deciders:** operator ("Tighten it", 2026-12-31, on recommendation 1 of the audit of 2026-12-27). The new bar was measured and chosen in the session that ran the audit
 

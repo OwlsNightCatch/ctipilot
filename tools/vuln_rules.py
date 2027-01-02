@@ -315,6 +315,15 @@ class Judge:
         rule = self.won(row, returned)
         return (rule["then"], rule["name"]) if rule and ACTIONS[rule["then"]].cve else None
 
+    def lacks_only(self, row: dict | None, word: str) -> bool:
+        """Whether no rule raises the flaw and one would but for its words `word`. While the value of that word could not be read,
+        nobody knows whether the rule holds, so a lead or a finding that waits is kept and not ended."""
+        if not row or row.get("gone") or self.won(row):
+            return False
+        self.returned, facts = False, self._facts(row)
+        return any(ACTIONS[r["then"]].cve and any(t[0] == word for t in r["terms"]) and all(t[0] == word or holds([t], facts) for t in r["terms"])
+                   for r in self.rules.cve)
+
     def then_of(self, name) -> str:
         """The action of a rule by its name, "" for a name that the file does not have."""
         return (self.rules.get(name) or {}).get("then", "")

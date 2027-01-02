@@ -1,6 +1,6 @@
 # 0072. Rules in a config file decide what becomes an entry and what a lead
 
-- **Status:** accepted, amended by 0082
+- **Status:** accepted, amended by 0082, 0089
 - **Date:** 2026-12-27
 - **Deciders:** operator (decisions D1, D17, D19, D22, D23 and D28 of 2026-12-27), platform review session of 2026-12-27 (design and defaults)
 

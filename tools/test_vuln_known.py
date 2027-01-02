@@ -30,15 +30,16 @@ SHIPPED, TODAY = vr.load_rules(groups=LIST.keys), "2026-12-27"
 NAMES = vuln.load_names(vuln.load_table())
 # A vendor of the list that config/product-names.yaml does not know, with a CVE whose record writes it like this.
 SEEN = {
-    "AnyDesk": "CVE-2026-109390", "Argoproj": "CVE-2026-113672", "Arista Networks": "CVE-2026-136811", "BeyondTrust": "CVE-2026-102764",
+    "Alinto": "CVE-2026-160954", "AnyDesk": "CVE-2026-109390", "Argoproj": "CVE-2026-113672", "Arista Networks": "CVE-2026-136811", "BeyondTrust": "CVE-2026-102764",
     "Canonical": "CVE-2026-102371", "Cohesity": "CVE-2026-108925", "Commvault": "CVE-2026-136543", "CyberArk": "CVE-2025-49827",
     "CyberArk Software, a Palo Alto Networks Company": "CVE-2026-45178", "Debian": "CVE-2026-132147", "Delinea": "CVE-2026-115828",
-    "Exim": "CVE-2026-137702", "GitHub": "CVE-2026-0573", "HAProxy": "CVE-2026-159626", "HashiCorp": "CVE-2026-105816", "JFrog": "CVE-2026-42016",
+    "EasyVista-OTRS GmbH (former OTRS AG)": "CVE-2026-93584", "Evidian": "CVE-2026-146670", "Exim": "CVE-2026-137702", "GitHub": "CVE-2026-0573",
+    "goauthentik": "CVE-2026-160086", "HAProxy": "CVE-2026-159626", "HashiCorp": "CVE-2026-105816", "JFrog": "CVE-2026-42016",
     "Keycloak": "CVE-2026-147155", "Kubernetes": "CVE-2026-153332", "MariaDB": "CVE-2026-144662", "Mattermost": "CVE-2026-2299",
     "MikroTik": "CVE-2026-103903", "N-able": "CVE-2026-129271", "NetApp": "CVE-2026-22063", "Netgate": "CVE-2026-111214",
     "Nextcloud": "CVE-2026-155682", "Nutanix": "CVE-2026-84731", "Okta": "CVE-2026-141559", "One Identity": "CVE-2025-52924",
     "OneIdentity": "CVE-2024-56404", "Open-Xchange": "CVE-2026-27852", "OpenBSD": "CVE-2026-106552", "OpenVPN": "CVE-2026-115342",
-    "OPNsense": "CVE-2026-119409", "Postfix": "CVE-2026-43964", "PostgreSQL": "CVE-2026-109448", "Proofpoint": "CVE-2025-8558",
+    "OPNsense": "CVE-2026-119409", "OTRS AG": "CVE-2024-43444", "Pexip": "CVE-2026-138599", "Postfix": "CVE-2026-43964", "PostgreSQL": "CVE-2026-109448", "Proofpoint": "CVE-2025-8558",
     "Proxmox": "CVE-2026-94588", "Redis": "CVE-2026-156562", "Roundcube": "CVE-2026-137942", "RSA": "CVE-2026-103052", "Samba": "CVE-2026-109411",
     "Shibboleth": "CVE-2026-145755", "SimpleHelp": "CVE-2026-48558", "SUSE": "CVE-2026-116472", "The Document Foundation": "CVE-2026-100101",
     "Veritas": "CVE-2025-43704", "WordPress": "CVE-2026-60137", "WordPress Foundation": "CVE-2026-114570", "WordPress.org": "CVE-2023-38000",
@@ -158,7 +159,7 @@ def test_every_action_has_the_function_that_carries_it_out():
 def test_the_file_of_this_repository_loads_and_upstream_it_is_the_copy_the_tests_read():
     """What every deployment's file has to hold: it loads, its groups, vendors and products exist, and its sentences suit the page. The
     values are the organization's. Upstream they are those of the copy: one rule makes an entry about any CVE, a flaw in a well-known product
-    that is exploited and at most 90 days old, a score of 9.0 is a lead, and a fire gets 8 findings and 30 leads."""
+    that is exploited and at most 90 days old, a score of 9.0 in such a product is a lead, and a fire gets 8 findings and 30 leads."""
     own = vr.load_rules(OWN, LIST.keys)
     assert own.due_cap and own.lead_cap and not vuln.unknown_ids(own.all, NAMES, vuln.load_table())
     for text in (*(vr.text_of(own, then) for then in vr.ACTIONS), *(x["words"] for x in vr.described(own))):
@@ -169,6 +170,7 @@ def test_the_file_of_this_repository_loads_and_upstream_it_is_the_copy_the_tests
 
 
 EXPLOITED, SEVERE = "exploited-in-a-well-known-product", "severe-in-a-well-known-product"
+HIGH, LIKELY = "high-over-the-network-in-a-well-known-product", "most-severe-and-likely-exploited"
 
 
 def test_an_exploited_flaw_in_a_well_known_product_gets_an_entry_for_ninety_days():
@@ -177,29 +179,42 @@ def test_an_exploited_flaw_in_a_well_known_product_gets_an_entry_for_ninety_days
     assert verdict(row("Nobody", "Thing", hot=True)) == ("lead", "exploited-anywhere")
 
 
-def test_a_score_alone_is_a_lead_in_every_product():
-    """Decisions D22 and D23: no product has a treatment of its own."""
+def test_a_score_alone_is_a_lead_in_a_listed_product_and_in_no_other():
+    """Decisions D22 and D23: no product of the list has a treatment of its own. Record 0089: the list is what a score needs. A listed
+    product gets a lead from 9.0 on however the attack comes in, and from 7.0 on over the network. Any other product gets none by its score."""
     for vendor, product in (("Fortinet", "FortiOS"), ("Microsoft", "Microsoft SharePoint Server 2019"), ("Microsoft", "Microsoft SharePoint Server Subscription Edition"), ("Microsoft", "Microsoft Exchange Server 2019"), ("Google", "Chrome"),
                             ("Apple", "iOS and iPadOS"), ("Microsoft", "Microsoft 365 Apps for Enterprise"), ("Atlassian", "Confluence Data Center")):
-        assert verdict(row(vendor, product, score=9.8, way="LNN")) == ("lead", SEVERE), product
-        assert verdict(row(vendor, product, score=8.9, way="NNN")) == (None, None), product
+        assert verdict(row(vendor, product, score=9.8, way="LNN")) == verdict(row(vendor, product, score=9.0)) == ("lead", SEVERE), product
+        assert verdict(row(vendor, product, score=8.9, way="NNN")) == verdict(row(vendor, product, score=7.0, way="NLR")) == ("lead", HIGH), (product, "over the network, also with a login and a click")
+        for score, way in ((6.9, "NNN"), (8.9, "LNN"), (8.9, "ANN"), (8.9, None)):  # below the bar, on the machine, from the next network, no vector
+            assert verdict(row(vendor, product, score=score, **({"way": way} if way else {}))) == (None, None), (product, score, way)
         assert verdict(row(vendor, product, hot=True)) == ("entry", EXPLOITED), product
+    for score, way in ((10.0, "NNN"), (9.8, "NNN"), (9.8, "LNN"), (8.9, "NNN"), (7.0, "NLR")):
+        for epss in (None, {"CVE-2099-10001": 0.049}):  # nobody knows the value, or it is below the bar
+            assert verdict(row("Nobody", "Thing", score=score, way=way), judge(epss=epss)) == (None, None), (score, way, epss, "a score alone is no lead in a product that is not on the list")
+    for r in SHIPPED.cve:  # and no rule of the copy asks for a score without the list, exploitation or the EPSS value
+        words = {t[0] for t in r["terms"] if not t[3]}
+        assert "cvss" not in words or words & {"known-product", "exploited", "epss"}, r["name"]
 
 
 def test_the_other_leads():
     other = {"vendor": "Nobody", "product": "Thing"}
     assert verdict(row(poc=["ref"])) == ("lead", "public-exploit-for-a-well-known-product") and verdict(row(poc=["ref"], **other)) == (None, None)
+    likely = judge(epss={"CVE-2099-10001": 0.05})  # the flaw is likely to be exploited: the one way to a lead for a product that is not on the list and that nobody exploits
     for score in (9.3, 9.8, 10.0):  # 9.3 in CVSS 4.0 is the case that is 9.8 in 3.1
-        assert verdict(row(score=score, way="NNN", **other)) == ("lead", "most-severe-over-the-network-without-a-login-or-a-click")
+        assert verdict(row(score=score, way="NNN", **other), likely) == ("lead", LIKELY)
+        assert verdict(row(score=score, way="NNN", **other)) == verdict(row(score=score, way="NNN", **other), judge(epss={"CVE-2099-10001": 0.049})) == (None, None), "without the value, or below the bar, the score makes no lead"
     for score, way in ((9.2, "NNN"), (9.8, "NNR"), (9.8, "NLN"), (9.8, None)):  # below the bar, a click, a login, no vector
-        assert verdict(row(score=score, **({"way": way} if way else {}), **other)) == (None, None), (score, way)
+        assert verdict(row(score=score, **({"way": way} if way else {}), **other), likely) == (None, None), (score, way)
     assert verdict(row(score=9.0, way="NNR")) == ("lead", SEVERE), "a listed product keeps the lower bar"
+    assert verdict(row(score=9.8, way="NNN"), likely) == ("lead", SEVERE) and verdict(row(score=8.0, way="NNN"), likely) == ("lead", HIGH), "the rule about the list stands first and names the reason"
     assert verdict(row(), returned=True) == ("lead", "came-back") and verdict(row(hot=True, **other), returned=True) == ("lead", "exploited-anywhere"), "the fact of the row names the reason first"
 
 
 def test_what_nobody_can_patch_never_gets_an_entry():
     for hot in (False, True):
-        for r in (row("Microsoft", "Microsoft SharePoint Online", hot=hot, score=9.8, way="LNN"), row("Cisco", "Cisco Webex App", hot=hot, score=9.8, way="LNN"), row(hot=hot, score=9.8, way="LNN", no_action=True)):
+        for r in (row("Microsoft", "Microsoft SharePoint Online", hot=hot, score=9.8, way="LNN"), row("Cisco", "Cisco Webex App", hot=hot, score=9.8, way="LNN"), row(hot=hot, score=9.8, way="LNN", no_action=True),
+                  row("Microsoft", "Microsoft SharePoint Online", hot=hot, score=8.0, way="NNN"), row("Cisco", "Cisco Webex App", hot=hot, score=8.0, way="NNN"), row(hot=hot, score=8.0, way="NNN", no_action=True)):
             assert verdict(r) == (("lead", "exploited-anywhere") if hot else (None, None)), r
 
 
@@ -309,6 +324,7 @@ ABOUT_A_FLAW = {"score", "scores", "cvss", "epss", "age", "ages", "severity"}
 KEPT = {("check_run.py", "_never_scoped_out"): "the bar of a scope exclusion (docs/pipeline.md), which decides no entry and no lead"}
 
 NO_RULE = {("vuln_engine.py", "scheme == 'esx'"): "how a product counts its versions", ("vuln_feeds.py", "x.get('issuingCna') == 'Microsoft'"): "who wrote the record",
+           ("cve_stream.py", "'Infinity' in text"): "a number that JSON cannot write, not the product of that name on the list",
            ("vuln_stream.py", "name != 'github'"): "a source", ("vuln_vendor.py", "kind == 'atlassian'"): "the format of a vendor's list", ("vuln_history.py", "len(text) <= 90"): "the length of a line",
            ("check_run.py", "'Defender takeaway' not in seq"): "a label of an entry"}
 
@@ -375,6 +391,18 @@ def test_names_as_records_of_today_write_them():
                                         ("CyberArk Software, a Palo Alto Networks Company", "Conjur Enterprise", "identity", "CVE-2026-45178"),
                                         ("n/a", "PostgreSQL", "databases", "CVE-2026-116303"), ("n/a", "VMware ESXi", "virtualization", "CVE-2025-22225"), ("n/a", "VMware vCenter Server", "virtualization", "CVE-2024-38812")):
         assert (LIST.match(vendor, product) or [None])[0] == where, (vendor, product, cve)
+
+
+def test_the_products_that_record_0089_added_match_as_their_records_write_them():
+    """Each pair stands in a record of the CVE list, read on 2027-01-01. OTRS has two spellings of its vendor, the older one in records up to 2024."""
+    for vendor, product, where, cve in (("Pexip", "Infinity", "office", "CVE-2026-138599"), ("Alinto", "SOGo", "mail", "CVE-2026-160954"), ("goauthentik", "authentik", "identity", "CVE-2026-160086"),
+                                        ("Evidian", "Web Access Manager", "identity", "CVE-2026-146670"), ("EasyVista-OTRS GmbH (former OTRS AG)", "OTRS", "management", "CVE-2026-93584"), ("OTRS AG", "OTRS", "management", "CVE-2024-43444"),
+                                        ("Oracle Corporation", "Oracle Internet Directory", "identity", "CVE-2026-127448"), ("Oracle", "Oracle Internet Directory", "identity", "CVE-2026-127448"),
+                                        ("Oracle Corporation", "Oracle Forms", "management", "CVE-2026-127467"), ("Oracle", "Oracle Forms", "management", "CVE-2026-127467"), ("Oracle Corporation", "Oracle Managed File Transfer", "remote-access", "CVE-2026-127438"), ("Oracle", "Oracle Managed File Transfer", "remote-access", "CVE-2026-127438")):
+        assert (LIST.match(vendor, product) or [None])[0] == where and LIST.groups(vendor, product) == (where,), (vendor, product, cve, LIST.match(vendor, product))
+        assert judge(products=LIST).known(row(vendor, product)) is True, (vendor, product)
+    for vendor, product in (("Alinto", "SOPE"), ("Oracle", "Oracle Formsomething"), ("Example", "Infinity"), ("n/a", "Infinity"), ("Example", "Forms"), ("n/a", "SOGo"), ("n/a", "authentik")):
+        assert LIST.match(vendor, product) is None, (vendor, product, LIST.match(vendor, product))
 
 
 def test_what_only_looks_like_a_listed_product_does_not_match():

@@ -18,6 +18,7 @@ Operator directives and decisions:
 - [2026-12-25 feed, short entries, vulnerabilities](operator-directive-2026-12-25-feed-and-vulnerabilities.md): change lines, word bounds, OpenCVE, the CVE stream
 - [2026-12-26 advisories, CVE history](operator-directive-2026-12-26-cve-history-and-advisories.md): rule-made advisories are composed, a dropped CVE can return, patches
 - [2026-12-27 stream, rules, scope, site](operator-directive-2026-12-27-stream-scope-site.md): the orders verbatim, what is built, what is planned, rules only in config
+- [2027-01-01 lead rules](operator-directive-2027-01-01-lead-rules.md): before changing a lead rule or the product list: measure by entries, EPSS trap
 - [Auto-publish routine fixes](auto-publish-routine-fixes.md): commit to deploy end to end without pausing, permissions pre-authorized
 - [Constituency incident floor](decision-2026-12-06-constituency-incident-floor.md): home public-sector incidents with no stated behavior ship as routine
 - [Sonnet compaction](decision-2026-12-04-sonnet-compaction.md): why the window is set, when to remove it, how to read a session's call table

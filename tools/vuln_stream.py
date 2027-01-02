@@ -315,8 +315,9 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         out["epss"], out["sources"]["epss"] = scores, {"read_at": _stamp(now), "ok": True}
     except Exception as exc:  # noqa: BLE001
         asks = [x["name"] for x in rules.cve if any(term[0] == "epss" for term in x["terms"])]
-        failed("epss", exc, "the leads have no EPSS value. " + (f"These rules ask for it and held for nothing: {', '.join(asks)}" if asks else "No rule needs it"))
+        failed("epss", exc, "the leads have no EPSS value. " + (f"These rules ask for it and held for nothing: {', '.join(asks)}. A lead that waits under one of them waits on" if asks else "No rule needs it"))
     judge = vr.Judge(rules, products, today, out["epss"], names)
+    blind = not out["sources"]["epss"]["ok"]  # no value was read: a rule that asks for one is not known to have ended
 
     def decide(i: str, row: dict, was: dict | None, rec: dict | None) -> None:
         if row.get("gone"):
@@ -332,7 +333,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         out["facts"][i] = vh.facts(rec, listed.get(i, ""), judge.by_score(row), hit["by"])
         if i in waits and now_rule and now_rule[0] == "entry":
             out["holds"][i] = now_rule[1]  # after an edit of the rules another one can hold for a finding that waits
-        why, ended = "", i in waits and (not now_rule or now_rule[0] != "entry")
+        why, ended = "", i in waits and (not now_rule or now_rule[0] != "entry") and not (blind and judge.lacks_only(row, "epss"))
         if ended:  # a finding waits for it, and the record, the time or a file of the configuration says something else now
             out["unmet"][i] = why_unmet(waits[i], row, judge)
             if not now_rule:
@@ -424,7 +425,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         out["read"] = len(blobs)
         met = {*out["hits"], *(r["id"] for r in out["due"])}
         lost = sorted((c for c in carried if c not in met and c not in waits), key=vh.id_order) if catalogue else []  # one that is a due finding goes on there
-        out["unjudged"] = [c for c in lost if c not in got["now"] and c in again]  # nobody could read it, so no rule was asked
+        out["unjudged"] = [c for c in lost if c not in got["now"] and c in again or blind and judge.lacks_only(got["now"].get(c), "epss")]  # nobody could read it, or the value its rule asks for
         out["ended"] = [set_aside(c, got["now"].get(c), judge, history, state) for c in lost if c not in out["unjudged"]]
         if again:
             out["holes"].append(f"{len(again)} changed records could not be read, the next read asks for them again: {', '.join(list(again)[:5])}{' and more' if len(again) > 5 else ''}")

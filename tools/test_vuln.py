@@ -1100,10 +1100,14 @@ def test_the_shipped_rules_about_own_products_and_the_operators_example():
     assert [r["name"] for r in vr.effective({"rules": ["analyse: open + poc"]})][-1] == "analyse: open + poc" and len(vr.effective({"rules": ["analyse: open + poc"]})) == len(vr.effective({})) + 1, "a line of an old profile is added"
     for want, answer, facts in (
             ("advisory", "affected", {"exploited": True}), ("analyse", "cannot-tell", {"exploited": True}), ("", "fixed-installed", {"exploited": True}),
-            ("advisory", "affected", {"exposed": True, "cvss": 9.0}), ("", "affected", {"exposed": True, "cvss": 8.9}), ("", "affected", {"cvss": 9.8}),
-            ("analyse", "cannot-tell", {"exposed": True, "cvss": 9.8}), ("analyse", "affected", {"exposed": True, "automatable": True, "total": True}),
-            ("analyse", "affected", {"exposed": True, "poc": True}), ("", "affected", {"poc": True}), ("analyse", "cannot-tell", {"cvss": 9.1, "automatable": True, "total": True}),
-            ("ignore", "cannot-tell", {"self-updating": True}), ("analyse", "cannot-tell", {"self-updating": True, "exploited": True})):
+            ("advisory", "affected", {"exposed": True, "cvss": 9.0}), ("analyse", "cannot-tell", {"exposed": True, "cvss": 9.8}),
+            # an exposed product from 7.0 on, any product from 9.0 on, and any public exploit: a lead, looser than for a product of the list (record 0089)
+            ("analyse", "affected", {"exposed": True, "cvss": 8.9}), ("analyse", "affected", {"exposed": True, "cvss": 7.0}), ("", "affected", {"exposed": True, "cvss": 6.9}), ("", "affected", {"exposed": True}),
+            ("analyse", "affected", {"cvss": 9.8}), ("analyse", "cannot-tell", {"cvss": 9.0}), ("", "affected", {"cvss": 8.9}), ("analyse", "cannot-tell", {"cvss": 9.1, "automatable": True, "total": True}),
+            ("analyse", "affected", {"exposed": True, "automatable": True, "total": True}), ("", "affected", {"automatable": True, "total": True}), ("", "affected", {"exposed": True, "automatable": True}),
+            ("analyse", "affected", {"exposed": True, "poc": True}), ("analyse", "affected", {"poc": True}), ("analyse", "cannot-tell", {"poc": True}),
+            ("", "fixed-installed", {"exposed": True, "cvss": 9.8, "poc": True}), ("", "not-affected", {"exposed": True, "cvss": 9.8, "poc": True}),
+            ("ignore", "cannot-tell", {"self-updating": True}), ("ignore", "affected", {"self-updating": True, "cvss": 8.0, "exposed": True, "poc": True}), ("analyse", "cannot-tell", {"self-updating": True, "exploited": True})):
         assert outcome(answer=answer, **facts) == want, (want, answer, facts)
     mine = ["advisory: exposed + cvss > 9"]  # the operator's example is one line
     assert outcome(mine, exposed=True, cvss=9.1) == "advisory" and not outcome(mine, exposed=True, cvss=9.0) and not outcome(mine, cvss=10.0)
@@ -1232,13 +1236,19 @@ def row_of(raw: dict, **marks) -> dict:
 
 
 def test_the_stream_rules_on_real_records():
-    judge, way = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24"), "most-severe-over-the-network-without-a-login-or-a-click"
-    row, rule = {c: row_of(r) for c, r in REAL.items()}, lambda r: (judge.won(r) or {"name": ""})["name"]
+    way, likely = "most-severe-and-likely-exploited", {c: 0.42 for c in (*REAL, "CVE-2099-10001")}  # none of these products is on the list, so the score needs the EPSS value
+    judge, alone = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24", likely), vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24")
+    row, rule = {c: row_of(r) for c, r in REAL.items()}, lambda r, j=judge: (j.won(r) or {"name": ""})["name"]
     assert row["CVE-2026-142119"]["exploited"] == {"by": ["kev", "cisa"], "since": "2026-12-15"}
     assert judge.by_score(row["CVE-2026-149307"]) and "exploited" not in row["CVE-2026-149307"], "a proof of concept is no exploitation"
     assert rule(row["CVE-2022-38649"]) == way and row["CVE-2022-38649"]["score"][2] == "cisa"
     assert judge.by_score(row["CVE-2022-51022"]) == (row["CVE-2022-51022"]["score"][0] >= 9.3), "CISA's partial impact changes nothing"
     assert rule(row_of(flaw("CVE-2099-10001", ssvc=False))) == way, "nobody waits for CISA"
+    for r in (row["CVE-2026-149307"], row["CVE-2022-38649"], row_of(flaw("CVE-2099-10001"))):
+        assert not rule(r, alone) and not alone.by_score(r), (r["id"], "a score alone is no lead in a product that is not on the list, also with a public exploit")
+    assert rule(row["CVE-2026-142119"], alone) == rule(row["CVE-2026-155261"], alone) == "exploited-anywhere" and row["CVE-2026-155261"]["score"][0] < 7, "exploited is a lead in any product at any score"
+    assert rule(row_of(flaw("CVE-2099-10001", vendor="Fortinet", product="FortiOS")), alone) == "severe-in-a-well-known-product"
+    assert rule(row_of(flaw("CVE-2099-10001", vendor="Fortinet", product="FortiOS", score=7.0, vector="CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:N")), alone) == "high-over-the-network-in-a-well-known-product", "a listed product: from 7.0 over the network"
     for vector in ("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H", "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", ""):
         assert not rule(row_of(flaw("CVE-2099-10001", vector=vector))), vector
 
@@ -1282,9 +1292,19 @@ def test_strings_of_a_record_are_plain_and_short_everywhere():
     assert "\u2014" in vs.plain(evil), "a dash is a character like any other"
 
 
+def likely(net, *cves, value=0.42) -> None:
+    """These flaws get an EPSS value above the bar of the shipped rule `most-severe-and-likely-exploited`: the one way to a lead for a flaw
+    that nobody exploits in a product that is not on the list. Without it a score raises nothing there (record 0089)."""
+    day, scores = net.epss()
+    scores = {**scores, **dict.fromkeys(cves, value)}
+    net.epss = lambda: (day, scores)
+
+
 @contextlib.contextmanager
 def stream_world():
-    """A CVE list with a daily tag, a root of its own, and one published entry."""
+    """A CVE list with a daily tag, a root of its own, and one published entry. Every flaw of this world is likely to be exploited by
+    its EPSS value, so its score and its way decide whether a product that is not on the list gets a lead. A test that adds a flaw gives it
+    a value with `likely`, or leaves it without one."""
     with origin() as (repo, cache):
         old = flaw("CVE-2099-10009", published="2026-06-01", at="2026-06-02")
         for r in (old, flaw("CVE-2099-10010", score=5.0, published="2026-12-01")):
@@ -1304,7 +1324,7 @@ def stream_world():
         root = cache.parent / "out"
         kev = {"CVE-2099-0001": {"added": "2026-12-23", "vendor": "Quantum", "product": "CatDV", "title": "Listed"}, "CVE-2099-10007": {"added": "2026-12-23", "vendor": "Cisco", "product": "Stale Box", "title": "t"},
                "CVE-2020-0001": {"added": "2020-01-01", "vendor": "Cisco", "product": "Old", "title": "old"}}
-        net = SimpleNamespace(cve_list=vs.CveList(cache, f"file://{repo}"), kev=lambda: kev, epss=lambda: ("2026-12-24", {"CVE-2099-10001": 0.42}),
+        net = SimpleNamespace(cve_list=vs.CveList(cache, f"file://{repo}"), kev=lambda: kev, epss=lambda: ("2026-12-24", {f"CVE-2099-100{n:02}": 0.42 for n in range(1, 12)}),
                               feeds={name: lambda cursor, now, limit=30: {} for name in vt.FEEDS})
         entries = [{"id": "2026-12-23/box", "run_id": "2026-12-23T0355Z-intel", "affected_products": ["Cisco Covered Box"],
                     "cves": [{"id": "CVE-2099-10006", "status": []}, {"id": "CVE-2099-10007", "status": ["patch-available"]}]}]
@@ -1325,7 +1345,7 @@ def test_the_stream_from_records_to_dispositions():
         assert set(leads) == {"CVE-2099-0001", "CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10003", "CVE-2099-10004", "CVE-2099-10005", "CVE-2099-10006", "CVE-2099-10007", "CVE-2099-10010"}, leads.keys()
         assert leads["CVE-2099-10001"] is leads["CVE-2099-10002"], "one vendor, product and day is one lead"
         one = leads["CVE-2099-10001"]
-        assert one["vendor_id"] == "vendor:cisco" and one["product_id"] is None and (one["rule"], one["why"]) == ("most-severe-over-the-network-without-a-login-or-a-click", "critical") and one["origin"] == "stream" and one["cves"][0]["epss"] == 0.42
+        assert one["vendor_id"] == "vendor:cisco" and one["product_id"] is None and (one["rule"], one["why"]) == ("most-severe-and-likely-exploited", "critical") and one["origin"] == "stream" and one["cves"][0]["epss"] == 0.42
         assert one["cves"][0]["cvss"] == {"score": 9.8, "vector": CRITICAL, "by": "cna", "version": "3.1"} and one["cves"][0]["way"] == "NNN" and one["cves"][0]["automatable"] is True and one["cves"][0]["impact"] == "total"
         assert leads["CVE-2099-0001"]["cves"][0]["exploited"] == {"by": ["kev"], "since": "2026-12-23"} and leads["CVE-2099-0001"]["also_kev_window"]
         assert leads["CVE-2099-10004"]["cves"][0]["exploited"]["by"] == ["cisa"], "exploited counts at any vendor and score"
@@ -1333,7 +1353,7 @@ def test_the_stream_from_records_to_dispositions():
         stale = leads["CVE-2099-10007"]
         assert stale["disposition"] is None and stale["store"] == {"entry": "2026-12-23/box", "says_exploited": False, "seen_in": []} and "does not say exploited" in said
         assert [x["rule"] for x in doc["leads"][:3]] == ["exploited-anywhere"] * 3 and "exploited-anywhere" not in [x["rule"] for x in doc["leads"][3:]], "exploited first"
-        assert leads["CVE-2099-10003"]["rule"] == "most-severe-over-the-network-without-a-login-or-a-click" and leads["CVE-2099-10005"]["rule"] in ("most-severe-over-the-network-without-a-login-or-a-click", "severe-in-a-well-known-product"), "a score alone makes no entry for a browser"
+        assert leads["CVE-2099-10003"]["rule"] == "most-severe-and-likely-exploited" and leads["CVE-2099-10005"]["rule"] == "severe-in-a-well-known-product", "a score alone makes no entry for a browser, and the rule about the list names it first"
         assert not doc["due"] and "unknown_vendors" not in doc and "whose record or advisory is not public yet" in " ".join(doc["holes"])
         # the same fire again reads nothing and keeps what is there
         assert vt.drop(RUN, root, one["id"].lower(), "gate", "no exploitation, no exposure", say=lambda *a: None) == 0
@@ -1362,6 +1382,7 @@ def test_the_stream_from_records_to_dispositions():
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "4", day="2026-12-25")
         net.kev, net.epss = (lambda: {"CVE-2099-0001": {"added": "2026-12-23", "vendor": "Quantum", "product": "CatDV", "title": "Listed"}}), (lambda: ("2026-12-25", {}))
+        likely(net, "CVE-2099-10003", "CVE-2099-10012")  # the lead that waits is asked again with the value of the day, and the new flaw needs one
         doc, said = run_stream(net, root, entries, NEXT, NOW)
         leads = {c["id"]: x for x in doc["leads"] for c in x["cves"]}
         assert set(leads) == {"CVE-2099-10001", "CVE-2099-10003", "CVE-2099-10004", "CVE-2099-10005", "CVE-2099-10012"}, (leads.keys(), "a score lead that is exploited now comes again")
@@ -1382,6 +1403,7 @@ def test_the_cap_carries_the_rest_to_the_next_fire():
     with stream_world() as (repo, net, root, entries):
         for i in range(40):
             _put(repo, flaw(f"CVE-2099-2{i:04}", product=f"Box {chr(97 + i // 20)}{chr(97 + i % 20)}"))
+        likely(net, *(f"CVE-2099-2{i:04}" for i in range(40)))
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "4", day="2026-12-24")
         doc, _ = run_stream(net, root, entries)
@@ -1478,6 +1500,7 @@ def test_a_read_without_the_catalogue_is_read_again():
             # a vendor only KEV names, one the store names, and a flaw the first fire carried over
             _put(repo, flaw("CVE-2099-10030", vendor="Quantum", product="Tape", at="2026-12-24"))
             _put(repo, flaw("CVE-2099-10031", product="New Box", at="2026-12-24"))
+            likely(net, "CVE-2099-10030", "CVE-2099-10031")
             _git(repo, "add", "-A")
             _git(repo, "commit", "-qm", "4", day="2026-12-25")
             net.kev = dead
@@ -1497,6 +1520,7 @@ def test_a_carried_flaw_comes_again_until_somebody_decides():
     with stream_world() as (repo, net, root, entries):
         good = net.kev
         _put(repo, flaw("CVE-2099-10030", vendor="Quantum", product="Tape", at="2026-12-24"))
+        likely(net, "CVE-2099-10030")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "4", day="2026-12-24")
         doc, _ = run_stream(net, root, entries)
@@ -1519,6 +1543,7 @@ def test_the_state_file_says_what_was_read_and_each_number_once():
     with stream_world() as (repo, net, root, entries):
         for i in range(40):
             _put(repo, flaw(f"CVE-2099-2{i:04}", product=f"Box {chr(97 + i // 20)}{chr(97 + i % 20)}"))
+        likely(net, *(f"CVE-2099-2{i:04}" for i in range(40)))
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "4", day="2026-12-24")
         doc, _ = run_stream(net, root, entries)
@@ -1534,6 +1559,7 @@ def test_records_without_a_name_stay_apart():
     with stream_world() as (repo, net, root, entries):
         for cve, how in (("CVE-2099-10050", "active"), ("CVE-2099-10051", "active"), ("CVE-2099-10052", "none")):
             _put(repo, flaw(cve, vendor="n/a", product="n/a", exploitation=how))
+        likely(net, "CVE-2099-10052")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "4", day="2026-12-24")
         doc, said = run_stream(net, root, entries)
@@ -1573,8 +1599,86 @@ def test_an_exploited_flaw_and_fresh_ones_are_two_leads():
         _git(repo, "commit", "-qm", "4", day="2026-12-24")
         doc, _ = run_stream(net, root, entries)
         mine = {x["rule"]: [c["id"] for c in x["cves"]] for x in doc["leads"] if x["product"].startswith("Example Gateway") and x["day"] == "2026-12-23"}
-        assert mine == {"exploited-anywhere": ["CVE-2099-10040"], "most-severe-over-the-network-without-a-login-or-a-click": ["CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10010"]}, mine
+        assert mine == {"exploited-anywhere": ["CVE-2099-10040"], "most-severe-and-likely-exploited": ["CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10010"]}, mine
         assert all(bool(c["exploited"]) == (x["rule"] == "exploited-anywhere") for x in doc["leads"] for c in x["cves"])
+
+
+def test_a_score_alone_raises_nothing_for_a_product_that_is_not_on_the_list():
+    """Record 0089. Off the list a flaw needs exploitation, or an EPSS value from the bar on at the read that sees its score. A listed
+    product gets a lead from 7.0 on over the network and from 9.0 on at all. Every flaw gets its row, whatever the rules say."""
+    local, login = CRITICAL.replace("AV:N", "AV:L"), "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:N"
+    want = {"CVE-2099-10060": None, "CVE-2099-10061": None, "CVE-2099-10062": "most-severe-and-likely-exploited", "CVE-2099-10063": "high-over-the-network-in-a-well-known-product",
+            "CVE-2099-10064": None, "CVE-2099-10065": "severe-in-a-well-known-product", "CVE-2099-10066": "high-over-the-network-in-a-well-known-product"}
+    mine = lambda doc: {c["id"]: x["rule"] for x in doc["leads"] for c in x["cves"] if c["id"] in want}  # noqa: E731
+    with stream_world() as (repo, net, root, entries):
+        for r in (flaw("CVE-2099-10060", vendor="Nobody", product="Widget"), flaw("CVE-2099-10061", vendor="Nobody", product="Gadget"), flaw("CVE-2099-10062", vendor="Nobody", product="Gizmo"),
+                  flaw("CVE-2099-10063", vendor="Fortinet", product="FortiOS", score=7.0, vector=login), flaw("CVE-2099-10064", vendor="Fortinet", product="FortiProxy", score=8.9, vector=local),
+                  flaw("CVE-2099-10065", vendor="Fortinet", product="FortiWeb", vector=local), flaw("CVE-2099-10066", vendor="Fortinet", product="FortiManager", score=8.9)):
+            _put(repo, r)
+        likely(net, "CVE-2099-10061", value=0.049)
+        likely(net, "CVE-2099-10062", value=0.05)
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, _ = run_stream(net, root, entries)
+        assert mine(doc) == {c: r for c, r in want.items() if r}, mine(doc)
+        for x in doc["leads"]:
+            if not x["disposition"]:
+                vt.drop(RUN, root, x["id"], "gate", "x", say=lambda *a: None)
+        assert vt.close(RUN, root, entries, say=lambda *a: None) == 0
+        rows = vw.load(root / vw.FOLDER)[0]
+        assert {c: rows[c].get("rule") for c in want} == want, "a row for each, and the name of the rule only where one raised it"
+        # the value comes a day later and the record changes: still nothing, a rule is asked with one value for the row before and the row after
+        likely(net, "CVE-2099-10060", "CVE-2099-10061")
+        late = flaw("CVE-2099-10061", vendor="Nobody", product="Gadget")
+        late["containers"]["cna"]["title"] = "Another title"
+        _put(repo, late)
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "5", day="2026-12-25")
+        doc, _ = run_stream(net, root, entries, NEXT, NOW)
+        assert not mine(doc), (mine(doc), "an EPSS value that comes after the row raises nothing, with or without a change of the record")
+        assert vt.close(NEXT, root, entries, say=lambda *a: None) == 0
+        # exploitation raises it in any product
+        _put(repo, flaw("CVE-2099-10060", vendor="Nobody", product="Widget", exploitation="active", at="2026-12-26"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "6", day="2026-12-26")
+        doc, _ = run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW + timedelta(days=1))
+        assert mine(doc) == {"CVE-2099-10060": "exploited-anywhere"}, mine(doc)
+
+
+def test_a_lead_that_waits_on_an_epss_value_outlives_a_read_without_the_values():
+    """The rule of the lead asks for an EPSS value. A read that gets none does not know whether the rule still holds, so the lead
+    waits on. Only a read that has the values and finds the flaw under the bar ends it."""
+    def dead():
+        raise vs.SourceError("HTTP 503")
+    with stream_world() as (repo, net, root, entries):
+        good = net.epss
+        _put(repo, flaw("CVE-2099-10030", vendor="Quantum", product="Tape", at="2026-12-24"))
+        likely(net, "CVE-2099-10030")
+        with_value = net.epss
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, _ = run_stream(net, root, entries)
+        assert {x["rule"] for x in doc["leads"] if x["cves"][0]["id"] == "CVE-2099-10030"} == {"most-severe-and-likely-exploited"}
+        for x in doc["leads"]:
+            vt.drop(RUN, root, x["id"], "carried" if x["cves"][0]["id"] == "CVE-2099-10030" else "gate", "x", say=lambda *a: None)
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        history = lambda: [e for x in (root / "state" / "cve_history.jsonl").read_text(encoding="utf-8").splitlines() if "CVE-2099-10030" in x for e in json.loads(x)["events"]]  # noqa: E731
+        net.epss = dead
+        doc, _ = run_stream(net, root, entries, NEXT, NOW)
+        holes = " ".join(doc["holes"])
+        assert doc["status"] == "ok" and "CVE-2099-10030" in doc["carried_over"]["ids"] and "no longer under a rule" not in holes, (doc["carried_over"], doc["holes"])
+        assert "A lead that waits under one of them waits on" in holes, doc["holes"]
+        vt.close(NEXT, root, entries, say=lambda *a: None)
+        assert not any(e["what"] == "dropped" and e.get("why") == "rule-no-longer-met" for e in history()), history()
+        net.epss = with_value
+        third = "2026-12-26T0355Z-intel"
+        doc, _ = run_stream(net, root, entries, third, NOW + timedelta(days=1))
+        assert [(x["cves"][0]["id"], x["carried_from"]) for x in doc["leads"]] == [("CVE-2099-10030", RUN)], "with the values back it is a lead again, from the fire that postponed it"
+        vt.drop(third, root, doc["leads"][0]["id"], "carried", "x", say=lambda *a: None)
+        vt.close(third, root, entries, say=lambda *a: None)
+        net.epss = good  # the values are read, and this flaw has none any more
+        doc, _ = run_stream(net, root, entries, "2026-12-27T0355Z-intel", NOW + timedelta(days=2))
+        assert not doc["leads"] and "CVE-2099-10030" not in (doc["carried_over"].get("ids") or []) and "no longer under a rule: CVE-2099-10030" in " ".join(doc["holes"]), doc["holes"]
 
 
 def test_a_dead_source_never_stops_a_fire():
@@ -1587,7 +1691,8 @@ def test_a_dead_source_never_stops_a_fire():
         good_list, good_kev = net.cve_list, net.kev
         net.epss = dead
         doc, said = run_stream(net, root, entries, "2026-12-24T0300Z-intel")
-        assert doc["status"] == "ok" and not doc["sources"]["epss"]["ok"] and doc["leads"], "no rule needs EPSS"
+        assert doc["status"] == "ok" and not doc["sources"]["epss"]["ok"] and {x["rule"] for x in doc["leads"]} == {"exploited-anywhere", "severe-in-a-well-known-product"}, "the fire goes on with the leads that need no EPSS value"
+        assert any("These rules ask for it and held for nothing: most-severe-and-likely-exploited" in h for h in doc["holes"]), doc["holes"]
         net.cve_list = vs.CveList(root / "none", "file:///nonexistent")
         doc, said = run_stream(net, root, entries)
         assert doc["status"] == "source-unread" and "NOT READ: cve-list" in said and [x["cves"][0]["id"] for x in doc["leads"]] == ["CVE-2099-10007", "CVE-2099-0001"], said
@@ -1942,9 +2047,14 @@ def test_what_brings_a_dropped_cve_back():
     news = lambda was=old, listed="", active="", public=False, severe=False, **f: vh.news({**was, "facts": {**was["facts"], **f}} if was["facts"] else was, listed, active, public, severe)  # noqa: E731
     assert news() == "" and news(listed="2026-12-20", active="2026-12-20") == "exploited" and news(active="2026-12-20") == "exploited"
     assert news(public=True) == "public-exploit" and news(public=True, cisa="poc") == "" and news(severe=True) == "critical" and news(severe=True, **{"cisa": "poc"}) == "critical"
-    judge = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24")
+    judge, alone = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24", {"CVE-2099-10001": 0.42}), vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24")
     now = row_of(flaw("CVE-2099-10001"))
     assert judge.new_score(now, None) and judge.new_score(now, 9.2) and not judge.new_score(now, 9.3) and not judge.new_score(row_of(flaw("CVE-2099-10001", score=8.9)), None), "news only when a rule needed the higher score"
+    assert not alone.new_score(now, None) and not alone.new_score(now, 9.2), "a product that is not on the list: no score is news while nobody calls the flaw likely to be exploited"
+    listed = row_of(flaw("CVE-2099-10001", vendor="Fortinet", product="FortiOS"))
+    assert alone.new_score(listed, None) and alone.new_score(listed, 6.9) and not alone.new_score(listed, 7.0) and not alone.new_score(listed, 8.9), "a listed product over the network: a rule took it from 7.0 on, so 9.8 after 8.9 is no news"
+    local = row_of(flaw("CVE-2099-10001", vendor="Fortinet", product="FortiOS", vector=CRITICAL.replace("AV:N", "AV:L")))
+    assert alone.new_score(local, 8.9) and not alone.new_score(local, 9.0), "and not over the network: from 9.0 on"
     assert news(listed="2026-12-20", active="2026-12-20", cisa="active") == "", "the fire knew that somebody exploits it"
     assert news(listed="2026-11-01", active="2026-11-01") == "" and news(listed="2026-12-07", active="2026-12-07") == "exploited", "a listing reaches the catalogue some days late"
     bare = {"at": "2026-10-21T02:56Z", "facts": None}
@@ -2098,6 +2208,7 @@ def test_a_watch_hands_its_lead_to_the_next_fire_once():
         assert look(NOW - timedelta(hours=9)) is False and "nothing was written" in heard[-1] and kept == (path.read_bytes(), history.read_bytes())
         net.cve_list = good
         commit(repo, "2026-12-25", flaw("CVE-2099-10012", published="2026-12-24", at="2026-12-24"), flaw("CVE-2099-10013", vendor="Nobody", product="Thing", score=4.0))
+        likely(net, "CVE-2099-10012", "CVE-2099-10013")
         assert look(NOW - timedelta(hours=8)) is True
         state = json.loads(path.read_text(encoding="utf-8"))
         lead = state["leads"][0]
