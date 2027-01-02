@@ -21,13 +21,17 @@ what fits into this copy in its own way, and records the decision in
 
 It only reads upstream. It fetches into a repository of its own under `.git/`,
 whose push address is switched off, and runs no git command there but the ones
-listed in READS and SETUP. It holds no code that writes to another repository or
-calls a web API, and it never reads upstream's own content (entries, run records,
-state): `config/fork-manifest.yaml` says which path is which.
+listed in READS and SETUP, each with the options listed in OPTIONS and no other.
+It holds no code that writes to another repository or calls a web API, and it
+never reads upstream's own content (entries, run records, state):
+`config/fork-manifest.yaml` says which path is which, and a path it has no line
+for is left out. A config file is shown by its keys only. A path that would
+leave this folder or name git's own is never listed and never written.
 
 A change is one upstream commit that touched a platform path, or for a source
-catalogue the whole difference since the last review (`<path>@<id>`). Files
-generated for one harness are left out: their sources are shown.
+catalogue the whole difference since the last review (`<path>@<id>`). What only
+a merge changed is one change too (`merged@<id>`). Files generated for one
+harness are left out: their sources are shown. A submodule is not read.
 
 It runs only where `config/instance.yaml` names an `upstream_url`. Guide:
 docs/private-deployment.md. Decision: docs/adr/0091.
@@ -44,6 +48,7 @@ import json
 import os
 import re
 import sys
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -60,6 +65,15 @@ NO_PUSH = "no-push://upstream-is-read-only"
 READS = ("rev-parse", "log", "ls-tree", "cat-file")
 SETUP = ("init", "config", "fetch")
 LOCAL_READS = ("rev-parse", "log", "ls-files")  # on this copy's own repository
+# The only options each command may carry. Whatever else starts with `-` is refused, so no caller can add
+# `--upload-pack=…`, `--output=…`, `-C <folder>` or `--exec=…`. A word ending in `=` allows any value.
+OPTIONS = {"rev-parse": ("-q", "--verify", "--git-common-dir", "--is-shallow-repository"),
+           "log": ("-z", "-1", "--no-merges", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format="),
+           "ls-tree": ("-r", "-z"), "cat-file": (), "ls-files": ("-z",), "init": ("-q", "--bare"), "config": (),
+           "fetch": ("-q", "--no-tags", "--no-write-fetch-head", "--filter=blob:none", "--stdin")}
+LEAD = ("--git-dir=.",)  # before the command
+SETTINGS = ("core.quotePath=false", "fetch.negotiationAlgorithm=noop")  # after a leading `-c`
+CONFIG_KEYS = ("remote.origin.url", "remote.origin.pushurl")  # the only settings `config` writes
 DECISIONS = ("adopted", "adapted", "not-relevant", "later")
 FINAL = DECISIONS[:3]  # `later` keeps a change listed
 DIFF_MAX = 160  # lines of one file's difference that `show` prints without --full
@@ -68,6 +82,7 @@ _BLOCK = re.compile(r"^(<!-- ORG-PROFILE:BEGIN (\S+) -->\n)(.*?)(^<!-- ORG-PROFI
 _SETTING = re.compile(r":\s*(true|false|-?\d+(\.\d+)?)\s*$")
 CHANGELOG = "prompts/CHANGELOG.md"
 CHANGELOG_HEAD = re.compile(r"^##\s+v?(\d+)\.(\d+)\s+—\s*(.*)$", re.M)
+_LOG_HEAD = re.compile(r"\x01([0-9a-f]{40,64})\x02(\d{4}-\d\d-\d\d)\x02(.*)", re.S)
 SHALLOW = ("is a shallow clone, and the review needs upstream's full history. Use the address of a full repository, or "
            "complete the clone with `git -C <its folder> fetch --unshallow`")
 
@@ -76,14 +91,65 @@ NO_BASE = ("{why}. `python3 tools/upstream_review.py compare` shows how this cop
            "and `python3 tools/upstream_review.py start <commit> --again` sets where the review begins")
 
 
+def _plain(text: str) -> str:
+    """Upstream's words without the characters that steer a terminal."""
+    return "".join(ch if ch == "\t" or (ord(ch) >= 32 and ord(ch) != 127 and not 0xD800 <= ord(ch) <= 0xDFFF) else "?"
+                   for ch in text)
+
+
 def _today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
 def _checked(allowed: tuple[str, ...], args: tuple[str, ...]) -> None:
-    cmd = fs._command(args)
+    """Refuse every git call but an allowed command with its listed options."""
+    rest = list(args)
+    while rest and rest[0].startswith("-"):
+        if rest[0] in LEAD:
+            del rest[:1]
+        elif rest[0] == "-c" and len(rest) > 1 and rest[1] in SETTINGS:
+            del rest[:2]
+        else:
+            raise fs.ForkError(f"git option {rest[0]} is not one this tool passes: it only reads upstream")
+    cmd = rest[0] if rest else ""
     if cmd not in allowed:
         raise fs.ForkError(f"git {cmd} is not a command this tool runs: it only reads upstream")
+    for arg in rest[1:]:
+        if arg == "--" and cmd == "log":
+            break  # paths follow
+        if arg.startswith("-") and not any(arg == o or (o.endswith("=") and arg.startswith(o)) for o in OPTIONS[cmd]):
+            raise fs.ForkError(f"git {cmd} {arg.split('=')[0]} is not an option this tool passes: it only reads upstream")
+    if cmd == "config" and (len(rest) != 3 or rest[1] not in CONFIG_KEYS):
+        raise fs.ForkError("git config: this tool sets the fetch and the push address of its own copy, nothing else")
+
+
+_HIDDEN = "\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u206a\u206b\u206c\u206d\u206e\u206f\ufeff"
+
+
+def unsafe(path: str) -> bool:
+    """A name no file of this copy may get from upstream: it leaves the folder,
+    names git's own folder (also as a file system may read it), or holds a
+    character that is no plain text."""
+    if not path or path.startswith("/") or "\\" in path or ":" in path.split("/")[0]:
+        return True
+    if any(ord(ch) < 32 or ord(ch) == 127 or 0xD800 <= ord(ch) <= 0xDFFF or ch in _HIDDEN for ch in path):
+        return True
+    for part in path.split("/"):
+        plain = part.casefold().rstrip(". ")
+        if part in ("", ".", "..") or plain in (".git", "git~1") or part != part.strip():
+            return True
+    return False
+
+
+def checked_address(url: str, branch: str) -> None:
+    """Refuse an address that carries a secret or is no plain repository address, and a branch that is no name."""
+    if re.match(r"(?i)^[a-z][a-z0-9+.-]*://[^/@]*@", url) and not url.lower().startswith("ssh://"):
+        # the value is never printed and never stored: it may be a token
+        raise fs.ForkError(f"upstream_url in {fs.INSTANCE} carries a user or a password. Write the address without them")
+    if url.startswith("-") or "::" in url or any(ord(ch) < 32 for ch in url):
+        raise fs.ForkError("the upstream address is none this tool fetches from: a web or ssh address, or a folder")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", branch) or ".." in branch:
+        raise fs.ForkError(f"upstream_branch in {fs.INSTANCE} is no branch name")
 
 
 def _local(root: Path, *args: str) -> str:
@@ -117,7 +183,9 @@ class Upstream:
     def __init__(self, root: Path, url: str, branch: str):
         common = Path(_local(root, "rev-parse", "--git-common-dir").strip())
         self.dir = (root / common if not common.is_absolute() else common) / SIDE
+        checked_address(url, branch)
         self.url, self.branch = url, branch
+        self.refused: set[str] = set()  # upstream paths with a name this copy never takes
 
     def git(self, *args: str, limit: int | None = None, **kw):
         """The one door to upstream's copy. It opens for READS and SETUP only."""
@@ -174,7 +242,11 @@ class Upstream:
             if rec:
                 meta, path = rec.split("\t", 1)
                 mode, kind, oid = meta.split(" ")
-                if kind == "blob":
+                if kind != "blob":
+                    continue  # a submodule is not read
+                if unsafe(path):
+                    self.refused.add(path)
+                else:
                     out[path] = (mode, oid)
         return out
 
@@ -218,19 +290,24 @@ class Upstream:
     def log(self, *spec: str) -> list[dict]:
         """Commits with the files each changed, oldest first, merges left out.
         [{commit, date, subject, files: [(path, before id, after id)]}]"""
-        out = self.git("-c", "core.quotePath=false", "log", "--no-merges", "--reverse", "--raw", "--no-abbrev",
-                       "--no-renames", "--format=%x01%H%x02%cs%x02%s", *spec)
-        commits = []
-        for chunk in out.split("\x01")[1:]:
-            head, *lines = chunk.split("\n")
-            commit, date, subject = head.split("\x02", 2)
-            files = []
-            for ln in lines:
-                if ln.startswith(":") and "\t" in ln:
-                    meta, path = ln.split("\t", 1)
-                    _, _, old, new, _ = meta[1:].split(" ")
-                    files.append((path, None if set(old) == {"0"} else old, None if set(new) == {"0"} else new))
-            commits.append({"commit": commit, "date": date, "subject": subject, "files": files})
+        out = self.git("log", "-z", "--no-merges", "--reverse", "--raw", "--no-abbrev", "--no-renames",
+                       "--format=%x01%H%x02%cs%x02%s", *spec)
+        commits: list[dict] = []
+        parts = iter(out.split("\0"))
+        for part in parts:
+            part = part.lstrip("\n")
+            head = _LOG_HEAD.match(part)
+            if head:  # a subject may hold any character, so the line is known by its whole form
+                commits.append({"commit": head.group(1), "date": head.group(2), "subject": _plain(head.group(3)), "files": []})
+            elif part.startswith(":") and commits:
+                path = next(parts, "")
+                old_mode, new_mode, old, new, _ = part[1:].split(" ")
+                if "160000" in (old_mode, new_mode):
+                    continue  # a submodule is not read
+                if unsafe(path):
+                    self.refused.add(path)
+                    continue
+                commits[-1]["files"].append((path, None if set(old) == {"0"} else old, None if set(new) == {"0"} else new))
         return commits
 
     def versions(self, paths: list[str]) -> dict[str, set[str]]:
@@ -243,7 +320,7 @@ class Upstream:
         return seen
 
     def message(self, commit: str) -> str:
-        return self.git("log", "-1", "--format=%B", commit).strip()
+        return "\n".join(_plain(ln) for ln in self.git("log", "-1", "--format=%B", commit).strip().splitlines())
 
 
 # --------------------------------------------------------------------------- what a path is, and what of it counts
@@ -254,14 +331,18 @@ class Scope:
 
     def __init__(self, man: fs.Manifest):
         self.man = man
+        self.unclassed: set[str] = set()
 
     def kind(self, path: str) -> str | None:
         """None for a path the review leaves out, else text, keys, recipes or by-hand."""
-        if compose_prompts.harness_generated(path):
+        if compose_prompts.harness_generated(path) or unsafe(path):
             return None
         rule = self.man.rule(path)
         if rule is None:
-            return "text"  # upstream ships it unclassified: shown, so that nothing is missed
+            # Upstream's manifest of today has no line for it: a path of its past, which may be content. Never
+            # read, and `status` names it so that nothing is missed without a word.
+            self.unclassed.add(path)
+            return None
         if rule["class"] == "instance":
             return None
         return rule.get("review") or "text"
@@ -274,7 +355,10 @@ def norm(kind: str, path: str, data: bytes | None) -> bytes | None:
              Every other value is the organization's own.
     recipes  the sources of a catalogue without their read state.
     text     the file as it is. A prompt loses the blocks that are rendered from
-             this copy's own config."""
+             this copy's own config, a definition the grants of its providers.
+
+    A config file or a catalogue that cannot be read this way is never shown as
+    it is: only a mark that changes with its content."""
     if data is None:
         return None
     try:
@@ -289,10 +373,18 @@ def norm(kind: str, path: str, data: bytes | None) -> bytes | None:
             rows = sorted(({k: v for k, v in s.items() if k not in fs.SOURCE_STATE}
                            for s in json.loads(data).get("sources", [])), key=lambda s: str(s.get("id")))
             return ("\n".join(json.dumps(s, ensure_ascii=False, sort_keys=True, indent=1) for s in rows) + "\n").encode()
-        if path in BLOCK_FILES and b"ORG-PROFILE:BEGIN" in data:
-            return _BLOCK.sub(lambda m: m.group(1) + m.group(4), data.decode("utf-8")).encode()
-    except (ValueError, AttributeError, fs.ForkError):
-        pass
+        if path in BLOCK_FILES:
+            text = _BLOCK.sub(lambda m: m.group(1) + m.group(4), data.decode("utf-8"))
+            line = compose_prompts._capabilities_line(text)
+            if line:  # the grants of an intel provider are composed from this copy's own profile
+                keep = [t.strip() for t in line.group(1).split(",")
+                        if t.strip() and not t.strip().startswith(compose_prompts.GRANT_PREFIXES)]
+                text = text[:line.start()] + "capabilities: " + ", ".join(keep) + text[line.end():]
+            return text.encode()
+    except (ValueError, AttributeError, LookupError, TypeError, fs.ForkError):
+        if kind in ("keys", "recipes") or path in BLOCK_FILES:
+            # never the file as it is: its values are upstream's organization's own
+            return f"(not readable as {kind}, content {hashlib.sha256(data).hexdigest()[:16]})\n".encode()
     return data
 
 
@@ -336,9 +428,19 @@ class Ledger:
                     "changes": [], "reviews": []}
         if self.path.is_file():
             try:
-                self.doc.update(json.loads(self.path.read_text(encoding="utf-8")))
+                doc = json.loads(self.path.read_text(encoding="utf-8"))
             except ValueError as exc:
                 raise fs.ForkError(f"{LEDGER} is no JSON: {exc}") from None
+            if not isinstance(doc, dict):
+                raise fs.ForkError(f"{LEDGER} is not the record this tool writes")
+            self.doc.update(doc)
+            for key in ("changes", "reviews"):
+                rows = self.doc[key]
+                if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows) or (
+                        key == "changes" and not all(isinstance(r.get("change"), str) and r.get("decision") in DECISIONS
+                                                     for r in rows)):
+                    raise fs.ForkError(f"{LEDGER}: `{key}` is not what this tool writes. "
+                                       "`python3 tools/fork_sync.py check` names each fault")
 
     def get(self, change: str) -> dict | None:
         return next((r for r in self.doc["changes"] if r.get("change") == change), None)
@@ -356,9 +458,11 @@ def ledger_problems(root: Path) -> list[str]:
     if not (root / LEDGER).is_file():
         return []
     try:
-        doc = Ledger(root).doc
-    except fs.ForkError as exc:
-        return [str(exc)]
+        doc = json.loads((root / LEDGER).read_text(encoding="utf-8"))
+    except ValueError as exc:
+        return [f"{LEDGER} is no JSON: {exc}"]
+    if not isinstance(doc, dict) or not isinstance(doc.get("changes", []), list) or not isinstance(doc.get("reviews", []), list):
+        return [f"{LEDGER} is not the record this tool writes"]
     out, seen = [], set()
     for r in doc.get("changes") or []:
         cid = r.get("change") if isinstance(r, dict) else None
@@ -383,6 +487,7 @@ def upstream_of(root: Path) -> dict:
     url = str(inst.get("upstream_url") or "").strip()
     if not url:
         raise fs.ForkError(f"upstream_url in {fs.INSTANCE} is empty: no upstream is configured, nothing to review")
+    checked_address(url, str(inst.get("upstream_branch") or "main"))
     return {"url": url, "branch": str(inst.get("upstream_branch") or "main"), "own": fs.own_paths(inst),
             "start": str(inst.get("start_commit") or inst.get("synced_commit") or "")}
 
@@ -449,26 +554,64 @@ class Review:
             have = {c["change"] for c in found}
             carried = [r["change"] for r in self.ledger.doc["changes"]
                        if r.get("decision") == "later" and r["change"] not in have and "@" not in r["change"]]
-            older = self._in_scope([c for sha in carried if self.up.resolve(sha) for c in self.up.log("-1", sha)])
-            self._changes = older + found + self.nets()
+            older = self._in_scope([c for sha in carried if self.up.resolve(sha) for c in self.one(sha)])
+            self._changes = older + found + self.merged(every) + self.nets()
         return self._changes
+
+    def one(self, sha: str) -> list[dict]:
+        """The commit by that id, nothing where it is a merge."""
+        return [c for c in self.up.log("-1", sha) if c["commit"] == sha]
+
+    def since(self, key: str) -> str:
+        """The upstream commit a change without a commit of its own (`<key>@<id>`)
+        is measured from: where an open `later` record of it began, else where
+        the review stands. So such a change stays listed after `close`."""
+        rec = next((r for r in self.ledger.doc["changes"] if r.get("decision") == "later" and not r.get("closed")
+                    and r["change"].split("@")[0] == key and "@" in r["change"] and r.get("from")), None)
+        return rec["from"] if rec and self.up.resolve(rec["from"]) else self.base
+
+    def merged(self, every: list[dict]) -> list[dict]:
+        """What differs between the two upstream commits and no listed commit
+        explains: a merge changed it. One change, so that nothing is missed."""
+        base = self.since("merged")
+        commits = every if base == self.base else self.up.log(f"{base}..{self.tip}")
+        made: dict[str, set] = {}
+        for c in commits:
+            for path, _old, new in c["files"]:
+                made.setdefault(path, set()).add(new)
+        old_tree, files = self.up.tree(base), []
+        for path in sorted({*old_tree, *self.tree}):
+            before, after = (t.get(path, ("", None))[1] for t in (old_tree, self.tree))
+            kind = self.scope.kind(path)
+            if before == after or kind in (None, "recipes") or after in made.get(path, ()):
+                continue
+            files.append({"path": path, "kind": kind, "before": before, "after": after})
+        self.up.prefetch(o for f in files if by_content(f["kind"], f["path"]) for o in (f["before"], f["after"]))
+        files = [f for f in files if not by_content(f["kind"], f["path"])
+                 or norm(f["kind"], f["path"], self.up.blob(f["path"], f["before"]))
+                 != norm(f["kind"], f["path"], self.up.blob(f["path"], f["after"]))]
+        if not files:
+            return []
+        mark = hashlib.sha1("\n".join(f"{f['path']} {f['after']}" for f in files).encode()).hexdigest()[:10]
+        return [{"change": f"merged@{mark}", "commit": "", "date": "", "from": base, "files": files,
+                 "subject": f"{len(files)} file(s) differ upstream that no listed commit explains: a merge changed them"}]
 
     def nets(self) -> list[dict]:
         """A catalogue as one change: how its recipes differ between the two upstream commits."""
-        base = self.up.tree(self.base)
-        out = []
-        for path in sorted({*base, *self.tree}):
-            if self.scope.kind(path) != "recipes":
-                continue
-            old, new = (t.get(path, ("", None))[1] for t in (base, self.tree))
+        out, trees = [], {}
+        for path in sorted(p for p in self.tree if self.scope.kind(p) == "recipes"):
+            base = self.since(path)
+            if base not in trees:
+                trees[base] = self.up.tree(base)
+            old, new = (t.get(path, ("", None))[1] for t in (trees[base], self.tree))
             a, b = (norm("recipes", path, self.up.blob(path, o)) for o in (old, new))
             if a != b:
                 out.append({"change": f"{path}@{hashlib.sha1(b or b'').hexdigest()[:10]}", "commit": "", "date": "",
-                            "subject": f"{path}: the recipes changed since the last review",
+                            "subject": f"{path}: the recipes changed since the last review", "from": base,
                             "files": [{"path": path, "kind": "recipes", "before": old, "after": new}]})
         return out
 
-    def open(self, undecided_only: bool = False) -> list[dict]:
+    def todo(self, undecided_only: bool = False) -> list[dict]:
         out = []
         for c in self.changes():
             rec = self.ledger.get(c["change"])
@@ -483,7 +626,11 @@ class Review:
         if hit:
             return hit
         if sha and "@" not in name:
-            got = self._in_scope(self.up.log("-1", sha))
+            commit = self.one(sha)
+            if not commit:
+                raise fs.ForkError(f"{name}: a merge. Its changes are listed under the commits it merged, and what "
+                                   "only the merge changed as `merged@…`")
+            got = self._in_scope(commit)
             if got:
                 return got[0]
             raise fs.ForkError(f"{name}: this upstream commit changed nothing the review reads")
@@ -559,26 +706,32 @@ def cmd_status(root: Path, a) -> int:
     at = r.ledger.doc.get("reviewed_at")
     print(f"  reviewed up to {r.base[:10]}" + (f" ({at})" if at else " (where this copy started)") + f", upstream is at {r.tip[:10]}")
     if r.base == r.tip:
-        carried = r.open()
+        carried = r.todo()
         print("  nothing new upstream" + (f", {len(carried)} change(s) decided `later` are still listed" if carried else ""))
         return 0
     base_tree = r.up.tree(r.base)
     old, new = ((r.up.blob(CHANGELOG, t.get(CHANGELOG, ("", None))[1]) or b"").decode("utf-8", "replace")
                 for t in (base_tree, r.tree))
     fs._show("upstream's prompt changelog since then", entries_since(new, newest_version(old)))
-    opened, undecided = r.open(), r.open(undecided_only=True)
+    opened, undecided = r.todo(), r.todo(undecided_only=True)
     net = [p for p in {*base_tree, *r.tree} if base_tree.get(p) != r.tree.get(p)
            and r.scope.kind(p) not in (None, "recipes")]
     print(f"  {len(undecided)} change(s) to decide, {len(opened) - len(undecided)} decided `later`, "
           f"{r.left_out} upstream commit(s) left out (its own content only)")
     print(f"  between the two upstream commits {len(net)} platform file(s) differ{fs._by_folder(net)}")
+    if r.scope.unclassed:
+        print(f"  left out, and never read: {len(r.scope.unclassed)} path(s) of upstream's past that its manifest no longer "
+              f"classes{fs._by_folder(sorted(r.scope.unclassed))}")
+    if r.up.refused:
+        print(f"  left out, and never written: {len(r.up.refused)} upstream path(s) with a name this copy does not take "
+              "(git's own folder, a way out of this folder, or a character that is no text)")
     print("  next: `python3 tools/upstream_review.py list`")
     return 0
 
 
 def cmd_list(root: Path, a) -> int:
     r = Review(root)
-    opened = r.open()
+    opened = r.todo()
     shown = opened[:a.next] if a.next else opened
     r.older(sorted({f["path"] for c in shown for f in c["files"] if not by_content(f["kind"], f["path"])}))
     for c in shown:
@@ -616,10 +769,14 @@ def cmd_show(root: Path, a) -> int:
         lines = diff(norm(kind, path, r.up.blob(path, f["before"])), norm(kind, path, r.up.blob(path, f["after"])),
                      "upstream before", "upstream after")
         cut = len(lines) - DIFF_MAX if not a.full else 0
-        print("\n".join(lines[:DIFF_MAX] if cut > 0 else lines))
+        print("\n".join(_plain(ln) for ln in (lines[:DIFF_MAX] if cut > 0 else lines)))
         if cut > 0:
             print(f"... {cut} more line(s): --full, or --path {path}")
     return 0
+
+
+def _plain_lines(data: bytes | None) -> str:
+    return "".join(_plain(ln) + "\n" for ln in (data or b"").decode("utf-8", "replace").splitlines())
 
 
 def _readable(r: Review, path: str) -> str:
@@ -638,22 +795,30 @@ def cmd_file(root: Path, a) -> int:
     if not a.diff:
         if theirs is None:
             raise fs.ForkError(f"{a.path}: upstream has no such file")
-        sys.stdout.write(theirs.decode("utf-8", "replace"))
+        if kind in ("keys", "recipes"):
+            print(f"# {a.path}: " + ("its keys and settings, the values are upstream's organization's own"
+                                     if kind == "keys" else "its sources without their read state"))
+        sys.stdout.write(_plain_lines(norm(kind, a.path, theirs)))
         return 0
     f = root / a.path
     mine = f.read_bytes() if f.is_file() else None
     print(f"{a.path}: here: {r.stand(a.path)}")
-    print("\n".join(diff(norm(kind, a.path, mine), norm(kind, a.path, theirs), "here", "upstream now")))
+    print("\n".join(_plain(ln) for ln in diff(norm(kind, a.path, mine), norm(kind, a.path, theirs), "here", "upstream now")))
     return 0
 
 
 def cmd_take(root: Path, a) -> int:
     r = Review(root)
-    left = 0
+    left, home = 0, root.resolve()
     for path in a.path:
         kind, entry, f = _readable(r, path), r.tree.get(path), root / path
         stand = r.stand(path)
-        if kind != "text":
+        held = next((rec for rec in r.ledger.doc["changes"] if rec.get("decision") in ("not-relevant", "adapted")
+                     and path in (rec.get("paths") or [])), None)
+        if unsafe(path) or f.is_symlink() or not f.parent.resolve().is_relative_to(home):
+            print(f"take: {path}: not taken, the path does not stay a plain file inside this copy")
+            left += 1
+        elif kind != "text":
             print(f"take: {path}: not taken, " + ("a person applies a workflow" if kind == "by-hand" else
                                                  "its values are this copy's own: add what is new by hand"))
             left += 1
@@ -666,15 +831,27 @@ def cmd_take(root: Path, a) -> int:
             print(f"take: {path}: not taken, this copy changed it. Build upstream's change into it by hand: "
                   f"`show <change> --path {path}` and `file {path} --diff`")
             left += 1
+        elif entry[0] == "120000":
+            print(f"take: {path}: not taken, a link upstream. Make it by hand if this copy wants it")
+            left += 1
+        elif held and not a.anyway:
+            print(f"take: {path}: not taken, this copy decided {held['decision']} about change {held['change'][:12]} to "
+                  "this file, and upstream's file holds that change too. Build the rest by hand, or --anyway takes it")
+            left += 1
         else:  # behind, or missing here
             new = r.up.blob(path, entry[1])
             if path in BLOCK_FILES and f.is_file():
                 mine = {m.group(2): m.group(3) for m in _BLOCK.finditer(f.read_text(encoding="utf-8"))}
                 new = _BLOCK.sub(lambda m: m.group(1) + mine.get(m.group(2), m.group(3)) + m.group(4),
                                  new.decode("utf-8")).encode()
-            f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_bytes(new)
-            f.chmod(0o755 if entry[0] == "100755" else 0o644)
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(new)
+                f.chmod(0o755 if entry[0] == "100755" else 0o644)
+            except OSError as exc:
+                print(f"take: {path}: not taken, it cannot be written here ({exc.strerror})")
+                left += 1
+                continue
             print(f"take: {path}: written ({'new here' if stand == 'missing here' else 'was an earlier upstream version'})")
     return 1 if left else 0
 
@@ -682,7 +859,7 @@ def cmd_take(root: Path, a) -> int:
 def cmd_decide(root: Path, a) -> int:
     r = Review(root)
     if a.same:
-        todo = [c for c in r.open(undecided_only=True) if set(r.stands(c)) <= {"same", "gone"}]
+        todo = [c for c in r.todo(undecided_only=True) if set(r.stands(c)) <= {"same", "gone"}]
         decision, reason = "adopted", a.reason or "every file already equals upstream's"
     else:
         if not a.change or not a.decision or not (a.reason or "").strip():
@@ -693,19 +870,25 @@ def cmd_decide(root: Path, a) -> int:
         if was and was["decision"] in FINAL and not a.again:
             raise fs.ForkError(f"{c['change'][:12]} was decided {was['decision']} on {was.get('decided_at')}: nothing is "
                                "judged twice. --again replaces the record")
+        key = c["change"].split("@")[0] if "@" in c["change"] else None
+        for rec in r.ledger.doc["changes"]:  # one open record per change without a commit of its own
+            if key and rec["change"] != c["change"] and "@" in rec["change"] and rec["change"].split("@")[0] == key \
+                    and rec["decision"] == "later" and not rec.get("closed"):
+                rec["closed"] = f"replaced by {c['change']}"
         r.ledger.put({"change": c["change"], "date": c["date"], "subject": c["subject"], "decision": decision,
-                      "reason": reason, "local": sorted(a.local or []), "decided_at": _today(), "run": a.run or ""})
+                      "reason": reason, "local": sorted(a.local or []), "decided_at": _today(), "run": a.run or "",
+                      "paths": sorted(f["path"] for f in c["files"]), **({"from": c["from"]} if key else {})})
         print(f"decide: {c['change'][:12]} {decision}: {c['subject'][:80]}")
     if todo:
         r.ledger.doc["upstream"] = r.url
         r.ledger.save()
-    print(f"decide: {len(todo)} record(s) written to {LEDGER}, {len(r.open(undecided_only=True))} change(s) left to decide")
+    print(f"decide: {len(todo)} record(s) written to {LEDGER}, {len(r.todo(undecided_only=True))} change(s) left to decide")
     return 0
 
 
 def cmd_close(root: Path, a) -> int:
     r = Review(root)
-    left = r.open(undecided_only=True)
+    left = r.todo(undecided_only=True)
     if left:
         print(f"close: {len(left)} change(s) have no decision yet, the review stays at {r.base[:10]}. "
               "What is decided stays decided, and the next review goes on here")
@@ -801,6 +984,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--diff", action="store_true", help="how this copy's file differs from it")
     p = sub.add_parser("take", help="write upstream's version of a file here, where this copy never changed it")
     p.add_argument("path", nargs="+")
+    p.add_argument("--anyway", action="store_true",
+                   help="although this copy decided not-relevant or adapted about an earlier change to the file")
     p = sub.add_parser("decide", help="record what this copy does with a change")
     p.add_argument("change", nargs="*")
     p.add_argument("--as", dest="decision", choices=DECISIONS)
@@ -831,6 +1016,10 @@ def main(argv: list[str] | None = None) -> int:
                 "log": cmd_log}[a.cmd](root, a)
     except (fs.ForkError, compose_prompts.ProfileError) as exc:
         print(f"upstream_review: {exc}", file=sys.stderr)
+        return 2
+    except Exception:  # noqa: BLE001 (a fault of this tool is never read as an answer about the review)
+        traceback.print_exc()
+        print("upstream_review: stopped on a fault of its own, nothing was decided by this call", file=sys.stderr)
         return 2
 
 

@@ -157,6 +157,8 @@ def read_instance(root: Path) -> dict | None:
 
 def own_paths(inst: dict | None) -> list[str]:
     own = (inst or {}).get("own_paths") or []
+    if isinstance(own, str):  # one path written without the list
+        own = [own]
     return [p for p in own if isinstance(p, str) and p.strip("*/ ")]
 
 
@@ -196,8 +198,15 @@ def yaml_keys(lines: list[str]) -> dict[tuple, tuple[int, int, str]]:
                 j = i
                 while j < len(lines) and (blank(lines[j]) if val == "" else not lines[j].strip()):
                     j += 1
-                kind = "text" if val == "|" else "list" if lines[j].lstrip().startswith("- ") else "map"
-                if kind == "map":
+                if val == "|":
+                    kind = "text"
+                elif j >= len(lines) or (indent(lines[j]) <= ind and not lines[j].lstrip().startswith("- ")):
+                    kind = "value"  # a key without a value: the next line is no child of it
+                else:
+                    kind = "list" if lines[j].lstrip().startswith("- ") else "map"
+                if kind == "value":
+                    pass
+                elif kind == "map":
                     i = mapping(j, indent(lines[j]), path)
                 else:
                     end = i

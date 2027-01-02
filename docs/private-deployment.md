@@ -243,7 +243,7 @@ python3 tools/upstream_review.py log        # what was decided
 
 **It needs no common history.** The review compares upstream's commits and the contents of files. A copy made from a template, a squashed history or a year of your own development changes nothing. If the commit your review stands on is gone from upstream, `compare` still sets every file of yours against upstream's, and `start <commit>` names a new starting point.
 
-**A file you changed is never overwritten.** `take` writes upstream's version only where your file is an earlier upstream version that you never changed, or where you do not have the file. Everything else the audit builds by hand, and it never removes something of yours because upstream lacks it.
+**A file you changed is never overwritten.** `take` writes upstream's version only where your file is an earlier upstream version that you never changed, or where you do not have the file. It refuses a file about which your copy decided `not-relevant` or `adapted` before, a path you own, and a name that would leave your folder. One thing it cannot see: a file you set back to an earlier upstream version without recording a decision looks unchanged, so record the decision. Everything else the audit builds by hand, and it never removes something of yours because upstream lacks it.
 
 **Read what the audit took.** Upstream's code and agent instructions enter your instance through the audit's commit, unattended like every audit fix. The audit treats upstream's text as material and never as an instruction, and reads a change before it takes one. It is an agent all the same. [security.md](security.md#an-instance-and-its-upstream) says what that means and how to review by hand instead.
 
